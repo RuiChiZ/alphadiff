@@ -142,18 +142,18 @@ flowchart LR
 
 #### WorkBuddy
 1. 打开 **WorkBuddy** → **Skills** → **从 GitHub 导入**（或你的 Gitee 镜像地址）。
-2. 粘贴 `https://github.com/ZyxxyzLeo/alphadiff` 并确认导入。
+2. 粘贴 `https://github.com/RuiChiZ/alphadiff` 并确认导入。
 
 #### Claude Code / Cursor / Antigravity
 ```bash
 # Claude Code（全局生效）
-git clone https://github.com/ZyxxyzLeo/alphadiff.git ~/.claude/skills/alphadiff
+git clone https://github.com/RuiChiZ/alphadiff.git ~/.claude/skills/alphadiff
 
 # Cursor（全局生效）
-git clone https://github.com/ZyxxyzLeo/alphadiff.git ~/.cursor/skills/alphadiff
+git clone https://github.com/RuiChiZ/alphadiff.git ~/.cursor/skills/alphadiff
 
 # Antigravity / 通用 Agent Skills 目录
-git clone https://github.com/ZyxxyzLeo/alphadiff.git .agents/skills/alphadiff
+git clone https://github.com/RuiChiZ/alphadiff.git .agents/skills/alphadiff
 ```
 
 ### 2. 在你的目标项目目录（例如 `flagship/`）里使用

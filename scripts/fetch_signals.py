@@ -41,7 +41,7 @@ from state_parser import (  # noqa: E402
     today_iso,
 )
 
-USER_AGENT = "alphadiff-radar/0.2 (+https://github.com/ZyxxyzLeo/alphadiff)"
+USER_AGENT = "alphadiff-radar/0.2 (+https://github.com/RuiChiZ/alphadiff)"
 
 DEPENDENCY_MANIFESTS = [
     "package.json",

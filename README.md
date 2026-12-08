@@ -142,21 +142,21 @@ flowchart LR
 
 #### WorkBuddy
 1. Open **WorkBuddy** → **Skills** → **Import from GitHub** (or your Gitee mirror URL).
-2. Paste `https://github.com/ZyxxyzLeo/alphadiff` and confirm import.
+2. Paste `https://github.com/RuiChiZ/alphadiff` and confirm import.
 
 #### Claude Code
 ```bash
 # User-level (works in every project, e.g. flagship/)
-git clone https://github.com/ZyxxyzLeo/alphadiff.git ~/.claude/skills/alphadiff
+git clone https://github.com/RuiChiZ/alphadiff.git ~/.claude/skills/alphadiff
 ```
 
 #### Cursor / Antigravity / Other `SKILL.md` Agents
 ```bash
 # Cursor
-git clone https://github.com/ZyxxyzLeo/alphadiff.git ~/.cursor/skills/alphadiff
+git clone https://github.com/RuiChiZ/alphadiff.git ~/.cursor/skills/alphadiff
 
 # Antigravity / generic Agent Skills directory
-git clone https://github.com/ZyxxyzLeo/alphadiff.git .agents/skills/alphadiff
+git clone https://github.com/RuiChiZ/alphadiff.git .agents/skills/alphadiff
 ```
 
 ### 2. Run Inside Your Project Directory (e.g. `flagship/`)
