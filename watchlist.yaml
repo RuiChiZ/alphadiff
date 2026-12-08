@@ -1,0 +1,42 @@
+# alphadiff Watchlist Configuration
+# Used by `alphadiff update` (Mode B) to run incremental semantic diffs.
+
+project:
+  name: "example-ai-devtools"
+  brief: "./01_brief.md"
+  references: "./02_references.md"
+  spec: "./03_product_spec.md"
+
+cadence: "weekly" # daily | weekly | biweekly | monthly
+last_checked: "2026-01-15" # Global cursor (YYYY-MM-DD); updated after each `alphadiff update`
+
+watch_focus:
+  - "architecture-and-runtime"
+  - "dependency-shifts"
+  - "top-upvoted-open-issues"
+  - "pricing-and-packaging"
+  - "hn-developer-sentiment"
+
+targets:
+  - name: "example-competitor-a"
+    repo: "org-a/competitor-a"
+    url: "https://github.com/org-a/competitor-a"
+    category: "direct-competitor" # direct-competitor | adjacent | OSS-building-block
+    last_checked: "2026-01-15"
+    watch_focus:
+      - "commits-and-releases"
+      - "package-dependencies"
+      - "upvoted-issues"
+      - "hn-discussions"
+    notes: "Primary OSS benchmark for workflow UX and plugin ecosystem."
+
+  - name: "example-competitor-b"
+    repo: "org-b/competitor-b"
+    url: "https://github.com/org-b/competitor-b"
+    category: "adjacent"
+    last_checked: "2026-01-15"
+    watch_focus:
+      - "architecture-and-runtime"
+      - "breaking-changes"
+      - "upvoted-issues"
+    notes: "Strong CLI ergonomics; watch how they handle local-first state and diffing."
