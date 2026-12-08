@@ -1,0 +1,95 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 360" width="1200" height="360" role="img" aria-label="alphadiff — Git-native project discovery &amp; competitor radar skill for AI coding agents">
+  <defs>
+    <linearGradient id="bg" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#0B0F17"/>
+      <stop offset="55%" stop-color="#0F172A"/>
+      <stop offset="100%" stop-color="#111827"/>
+    </linearGradient>
+    <linearGradient id="accent" x1="0%" y1="0%" x2="100%" y2="0%">
+      <stop offset="0%" stop-color="#34D399"/>
+      <stop offset="50%" stop-color="#38BDF8"/>
+      <stop offset="100%" stop-color="#A78BFA"/>
+    </linearGradient>
+    <radialGradient id="glow1" cx="18%" cy="25%" r="42%">
+      <stop offset="0%" stop-color="#10B981" stop-opacity="0.18"/>
+      <stop offset="100%" stop-color="#10B981" stop-opacity="0"/>
+    </radialGradient>
+    <radialGradient id="glow2" cx="85%" cy="75%" r="45%">
+      <stop offset="0%" stop-color="#38BDF8" stop-opacity="0.16"/>
+      <stop offset="100%" stop-color="#38BDF8" stop-opacity="0"/>
+    </radialGradient>
+    <pattern id="grid" width="32" height="32" patternUnits="userSpaceOnUse">
+      <path d="M 32 0 L 0 0 0 32" fill="none" stroke="#94A3B8" stroke-opacity="0.06" stroke-width="1"/>
+    </pattern>
+  </defs>
+
+  <!-- Canvas -->
+  <rect width="1200" height="360" rx="18" fill="url(#bg)"/>
+  <rect width="1200" height="360" rx="18" fill="url(#grid)"/>
+  <rect width="1200" height="360" rx="18" fill="url(#glow1)"/>
+  <rect width="1200" height="360" rx="18" fill="url(#glow2)"/>
+  <rect x="1" y="1" width="1198" height="358" rx="17" fill="none" stroke="#334155" stroke-opacity="0.7" stroke-width="1.5"/>
+
+  <!-- Left column: Brand & tagline -->
+  <g transform="translate(64, 62)">
+    <!-- Pill tag -->
+    <rect x="0" y="0" width="232" height="28" rx="14" fill="#1E293B" stroke="#334155" stroke-width="1"/>
+    <circle cx="16" cy="14" r="4.5" fill="#34D399"/>
+    <text x="30" y="18.5" fill="#CBD5E1" font-family="ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace" font-size="12.5" font-weight="600" letter-spacing="0.4">AGENT SKILL · APACHE-2.0</text>
+
+    <!-- Title -->
+    <text x="0" y="102" fill="#F8FAFC" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Inter, Helvetica, Arial, sans-serif" font-size="68" font-weight="800" letter-spacing="-2.5">alpha<tspan fill="url(#accent)">diff</tspan></text>
+
+    <!-- Subtitle -->
+    <text x="2" y="144" fill="#94A3B8" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Inter, Helvetica, Arial, sans-serif" font-size="20" font-weight="500">Git-native project discovery &amp; competitor radar</text>
+    <text x="2" y="172" fill="#94A3B8" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Inter, Helvetica, Arial, sans-serif" font-size="20" font-weight="500">skill for AI coding agents.</text>
+
+    <!-- 3 Feature Chips -->
+    <g transform="translate(0, 206)" font-family="ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace" font-size="12.5" font-weight="600">
+      <rect x="0" y="0" width="168" height="32" rx="8" fill="#064E3B" fill-opacity="0.45" stroke="#10B981" stroke-opacity="0.5"/>
+      <text x="14" y="20.5" fill="#6EE7B7">01 Gate-First Scope</text>
+
+      <rect x="180" y="0" width="176" height="32" rx="8" fill="#0C4A6E" fill-opacity="0.45" stroke="#38BDF8" stroke-opacity="0.5"/>
+      <text x="194" y="20.5" fill="#7DD3FC">02 OSS Signal Hunt</text>
+
+      <rect x="368" y="0" width="166" height="32" rx="8" fill="#3B0764" fill-opacity="0.45" stroke="#A78BFA" stroke-opacity="0.5"/>
+      <text x="382" y="20.5" fill="#DDD6FE">03 Semantic Diffs</text>
+    </g>
+  </g>
+
+  <!-- Right column: Terminal Semantic Diff Preview Card -->
+  <g transform="translate(658, 46)">
+    <rect x="0" y="0" width="484" height="268" rx="14" fill="#090D16" stroke="#334155" stroke-width="1.2"/>
+    <!-- Window chrome -->
+    <rect x="0" y="0" width="484" height="36" rx="14" fill="#111827"/>
+    <rect x="0" y="22" width="484" height="14" fill="#111827"/>
+    <line x1="0" y1="36" x2="484" y2="36" stroke="#1F2937" stroke-width="1"/>
+    <circle cx="20" cy="18" r="5" fill="#EF4444" fill-opacity="0.8"/>
+    <circle cx="38" cy="18" r="5" fill="#F59E0B" fill-opacity="0.8"/>
+    <circle cx="56" cy="18" r="5" fill="#10B981" fill-opacity="0.8"/>
+    <text x="76" y="22" fill="#94A3B8" font-family="ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace" font-size="12">diffs/diff_20261208.md</text>
+    <text x="412" y="22" fill="#34D399" font-family="ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace" font-size="11.5" font-weight="600">Δ 7d radar</text>
+
+    <!-- Terminal Content -->
+    <g font-family="ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace" font-size="12.5">
+      <text x="20" y="64" fill="#64748B">$ alphadiff update --since 2026-12-01</text>
+      <text x="20" y="86" fill="#94A3B8">Scanning 4 repos · 87 commits · 14 issues · 3 HN</text>
+      <text x="20" y="106" fill="#475569">Filtered 79 noise commits (chore/deps/lint)</text>
+
+      <!-- Diff Line 1: Copy -->
+      <rect x="16" y="122" width="452" height="34" rx="6" fill="#064E3B" fill-opacity="0.45"/>
+      <text x="26" y="143" fill="#34D399" font-weight="700">+ [COPY]</text>
+      <text x="126" y="143" fill="#E2E8F0">Local SQLite state cache (PR #418)</text>
+
+      <!-- Diff Line 2: Counter -->
+      <rect x="16" y="164" width="452" height="34" rx="6" fill="#78350F" fill-opacity="0.42"/>
+      <text x="26" y="185" fill="#FBBF24" font-weight="700">~ [COUNTER]</text>
+      <text x="126" y="185" fill="#E2E8F0">Zero-config CLI init shipped v2.4</text>
+
+      <!-- Diff Line 3: Ignore -->
+      <rect x="16" y="206" width="452" height="34" rx="6" fill="#1E293B" fill-opacity="0.7"/>
+      <text x="26" y="227" fill="#94A3B8" font-weight="700">- [IGNORE]</text>
+      <text x="126" y="227" fill="#94A3B8">Enterprise SSO (out of Non-Goals)</text>
+    </g>
+  </g>
+</svg>
