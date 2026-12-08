@@ -1,0 +1,881 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>alphadiff — Product Intelligence Brief</title>
+<style>
+  :root {
+    --paper: #faf9f6;
+    --surface: #ffffff;
+    --surface-soft: #f3f4f6;
+    --border: #e5e7eb;
+    --border-strong: #cbd5e1;
+    --ink: #0f172a;
+    --ink-2: #334155;
+    --muted: #64748b;
+    --emerald: #047857;
+    --emerald-bg: #ecfdf5;
+    --emerald-bd: #a7f3d0;
+    --amber: #b45309;
+    --amber-bg: #fffbeb;
+    --amber-bd: #fde68a;
+    --rose: #be123c;
+    --rose-bg: #fff1f2;
+    --rose-bd: #fecdd3;
+    --sky: #0369a1;
+    --sky-bg: #f0f9ff;
+    --sky-bd: #bae6fd;
+    --ours-bg: #f0fdf4;
+    --shadow: 0 1px 3px rgba(15, 23, 42, 0.05), 0 4px 16px rgba(15, 23, 42, 0.03);
+    --radius: 14px;
+    --sans: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", Inter, Roboto, sans-serif;
+    --mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+  }
+
+  html[data-theme="dark"] {
+    --paper: #0c1017;
+    --surface: #131a26;
+    --surface-soft: #1b2434;
+    --border: #253145;
+    --border-strong: #374763;
+    --ink: #f1f5f9;
+    --ink-2: #cbd5e1;
+    --muted: #94a3b8;
+    --emerald: #34d399;
+    --emerald-bg: rgba(16, 185, 129, 0.14);
+    --emerald-bd: rgba(52, 211, 153, 0.35);
+    --amber: #fbbf24;
+    --amber-bg: rgba(245, 158, 11, 0.14);
+    --amber-bd: rgba(251, 191, 36, 0.35);
+    --rose: #fb7185;
+    --rose-bg: rgba(244, 63, 94, 0.14);
+    --rose-bd: rgba(251, 113, 133, 0.35);
+    --sky: #38bdf8;
+    --sky-bg: rgba(56, 189, 248, 0.14);
+    --sky-bd: rgba(56, 189, 248, 0.35);
+    --ours-bg: rgba(16, 185, 129, 0.08);
+    --shadow: 0 2px 12px rgba(0, 0, 0, 0.35);
+  }
+
+  * { box-sizing: border-box; }
+  html { scroll-behavior: smooth; }
+  body {
+    margin: 0;
+    background: var(--paper);
+    color: var(--ink);
+    font-family: var(--sans);
+    font-size: 15px;
+    line-height: 1.7;
+    -webkit-font-smoothing: antialiased;
+  }
+  a { color: var(--sky); text-decoration: none; }
+  a:hover { text-decoration: underline; }
+  button { font-family: inherit; }
+
+  /* Sticky Top Navigation */
+  .topbar {
+    position: sticky; top: 0; z-index: 40;
+    background: color-mix(in srgb, var(--paper) 90%, transparent);
+    backdrop-filter: blur(12px);
+    border-bottom: 1px solid var(--border);
+  }
+  .topbar-inner {
+    max-width: 1080px; margin: 0 auto; padding: 10px 24px;
+    display: flex; align-items: center; justify-content: space-between; gap: 14px; flex-wrap: wrap;
+  }
+  .brand-row { display: flex; align-items: center; gap: 10px; }
+  .brand-name { font-weight: 800; font-size: 17px; letter-spacing: -0.5px; color: var(--ink); }
+  .brand-name span { color: var(--emerald); }
+  .nav-links { display: flex; align-items: center; gap: 4px; flex-wrap: wrap; }
+  .nav-links a {
+    padding: 5px 10px; border-radius: 8px; font-size: 13px; font-weight: 500;
+    color: var(--muted); transition: all 0.15s ease;
+  }
+  .nav-links a:hover { background: var(--surface-soft); color: var(--ink); text-decoration: none; }
+
+  .controls { display: flex; align-items: center; gap: 8px; }
+  .seg {
+    display: inline-flex; background: var(--surface-soft); border: 1px solid var(--border);
+    border-radius: 8px; padding: 2px;
+  }
+  .seg button {
+    border: none; background: transparent; color: var(--muted);
+    padding: 4px 9px; border-radius: 6px; font-size: 12px; font-weight: 600; cursor: pointer;
+  }
+  .seg button.active { background: var(--surface); color: var(--ink); box-shadow: 0 1px 2px rgba(0,0,0,0.08); }
+  .icon-btn {
+    padding: 5px 10px; border-radius: 8px; border: 1px solid var(--border);
+    background: var(--surface); color: var(--ink-2); font-size: 12.5px; font-weight: 600;
+    cursor: pointer; display: inline-flex; align-items: center; gap: 5px;
+  }
+  .icon-btn:hover { border-color: var(--border-strong); background: var(--surface-soft); }
+
+  /* Main Reading Container */
+  .page { max-width: 1080px; margin: 0 auto; padding: 34px 24px 110px; }
+
+  /* Hero Header */
+  .hero {
+    padding-bottom: 26px; margin-bottom: 30px;
+    border-bottom: 1px solid var(--border);
+  }
+  .kicker {
+    display: inline-flex; align-items: center; gap: 8px; flex-wrap: wrap;
+    font-size: 12.5px; font-weight: 600; color: var(--muted); margin-bottom: 10px;
+  }
+  .pill {
+    display: inline-flex; align-items: center; gap: 5px;
+    padding: 2px 9px; border-radius: 999px; font-size: 12px; font-weight: 600;
+    background: var(--surface-soft); border: 1px solid var(--border); color: var(--ink-2);
+  }
+  .pill.github { background: #1e293b; color: #f8fafc; border-color: #334155; }
+  .pill.gitee { background: var(--rose-bg); color: var(--rose); border-color: var(--rose-bd); }
+  .hero h1 {
+    margin: 0 0 10px; font-size: 32px; line-height: 1.24; font-weight: 800; letter-spacing: -0.7px;
+  }
+  .hero-sub { margin: 0; font-size: 16px; color: var(--ink-2); max-width: 820px; }
+
+  /* Section Headings */
+  .section { margin-bottom: 44px; scroll-margin-top: 76px; }
+  .sec-head {
+    display: flex; align-items: baseline; justify-content: space-between; gap: 12px; flex-wrap: wrap;
+    margin-bottom: 16px;
+  }
+  .sec-num {
+    font-family: var(--mono); font-size: 12px; font-weight: 700; color: var(--emerald);
+    text-transform: uppercase; letter-spacing: 0.6px; margin-right: 8px;
+  }
+  .sec-title { margin: 0; font-size: 21px; font-weight: 800; letter-spacing: -0.4px; }
+  .sec-hint { font-size: 13.5px; color: var(--muted); margin: 4px 0 0; }
+
+  /* Verdict Callout */
+  .verdict-box {
+    background: var(--surface); border: 1px solid var(--border); border-left: 4px solid var(--emerald);
+    border-radius: var(--radius); padding: 20px 24px; box-shadow: var(--shadow); margin-bottom: 16px;
+  }
+  .verdict-lead { font-size: 18px; font-weight: 700; line-height: 1.5; margin: 0; color: var(--ink); }
+
+  .trio { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 14px; }
+  @media (max-width: 840px) { .trio { grid-template-columns: 1fr; } }
+  .callout {
+    background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius);
+    padding: 16px 18px; box-shadow: var(--shadow);
+  }
+  .callout.opp { border-top: 3px solid var(--emerald); }
+  .callout.thr { border-top: 3px solid var(--amber); }
+  .callout.trp { border-top: 3px solid var(--rose); }
+  .callout-label { font-size: 12px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.5px; margin-bottom: 6px; }
+  .callout.opp .callout-label { color: var(--emerald); }
+  .callout.thr .callout-label { color: var(--amber); }
+  .callout.trp .callout-label { color: var(--rose); }
+  .callout p { margin: 0; font-size: 14.5px; color: var(--ink-2); }
+
+  /* Capability Matrix Table */
+  .table-wrap {
+    background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius);
+    box-shadow: var(--shadow); overflow-x: auto;
+  }
+  table.matrix { width: 100%; border-collapse: collapse; min-width: 680px; }
+  table.matrix th, table.matrix td {
+    padding: 13px 15px; text-align: left; vertical-align: top;
+    border-bottom: 1px solid var(--border);
+  }
+  table.matrix thead th {
+    background: var(--surface-soft); font-size: 13px; font-weight: 700; color: var(--ink);
+  }
+  table.matrix th.ours, table.matrix td.ours { background: var(--ours-bg); }
+  table.matrix tr:last-child td { border-bottom: none; }
+  .dim-name { font-weight: 700; color: var(--ink); font-size: 14px; }
+  .dim-why { font-size: 12.5px; color: var(--muted); margin-top: 2px; }
+  .cell-note { font-size: 13px; color: var(--ink-2); margin-top: 5px; line-height: 1.45; }
+
+  .status-tag {
+    display: inline-flex; align-items: center; gap: 4px;
+    padding: 2px 8px; border-radius: 6px; font-size: 11.5px; font-weight: 700;
+  }
+  .status-tag.leading { background: var(--emerald-bg); color: var(--emerald); border: 1px solid var(--emerald-bd); }
+  .status-tag.parity { background: var(--sky-bg); color: var(--sky); border: 1px solid var(--sky-bd); }
+  .status-tag.partial { background: var(--amber-bg); color: var(--amber); border: 1px solid var(--amber-bd); }
+  .status-tag.missing { background: var(--surface-soft); color: var(--muted); border: 1px solid var(--border); }
+  .status-tag.pain { background: var(--rose-bg); color: var(--rose); border: 1px solid var(--rose-bd); }
+
+  /* Voice of Customer Quote Wall */
+  .voc-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; }
+  @media (max-width: 820px) { .voc-grid { grid-template-columns: 1fr; } }
+  .quote-card {
+    background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius);
+    padding: 18px 20px; box-shadow: var(--shadow); display: flex; flex-direction: column; justify-content: space-between; gap: 12px;
+  }
+  .quote-meta { display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap; }
+  .quote-text {
+    margin: 0; padding: 10px 14px; border-left: 3px solid var(--border-strong);
+    background: var(--surface-soft); border-radius: 0 8px 8px 0;
+    font-size: 14px; color: var(--ink); font-style: italic;
+  }
+  .quote-so-what {
+    font-size: 13.5px; color: var(--ink-2); padding-top: 8px; border-top: 1px dashed var(--border);
+  }
+  .quote-so-what strong { color: var(--emerald); }
+
+  /* Tech Stack X-Ray */
+  .stack-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; }
+  @media (max-width: 820px) { .stack-grid { grid-template-columns: 1fr; } }
+  .stack-card {
+    background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius);
+    padding: 18px 20px; box-shadow: var(--shadow);
+  }
+  .stack-card.ours { border-color: var(--emerald-bd); background: linear-gradient(180deg, var(--ours-bg), var(--surface) 42%); }
+  .stack-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap; margin-bottom: 10px; }
+  .stack-name { font-size: 16px; font-weight: 800; }
+  .chips { display: flex; flex-wrap: wrap; gap: 6px; margin: 10px 0 12px; }
+  .chip {
+    padding: 2px 8px; border-radius: 6px; font-family: var(--mono); font-size: 11.5px;
+    background: var(--surface-soft); border: 1px solid var(--border); color: var(--ink-2);
+  }
+  .stack-kv { font-size: 13.5px; color: var(--ink-2); margin: 6px 0; }
+  .stack-kv strong { color: var(--ink); }
+
+  /* Action Decision Cards */
+  .filter-pills { display: flex; gap: 6px; flex-wrap: wrap; }
+  .fpill {
+    padding: 5px 12px; border-radius: 999px; border: 1px solid var(--border);
+    background: var(--surface); color: var(--muted); font-size: 12.5px; font-weight: 600; cursor: pointer;
+  }
+  .fpill.active { background: var(--ink); color: var(--surface); border-color: var(--ink); }
+
+  .dec-list { display: flex; flex-direction: column; gap: 14px; }
+  .dec-card {
+    background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius);
+    padding: 18px 20px; box-shadow: var(--shadow); transition: border-color 0.15s ease;
+  }
+  .dec-card.selected { border-color: var(--emerald); box-shadow: 0 0 0 2px var(--emerald-bg); }
+  .dec-top { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; flex-wrap: wrap; margin-bottom: 12px; }
+  .dec-title-wrap { display: flex; align-items: flex-start; gap: 10px; flex: 1; }
+  .dec-check { width: 18px; height: 18px; margin-top: 3px; accent-color: var(--emerald); cursor: pointer; }
+  .dec-title { margin: 0; font-size: 16px; font-weight: 700; line-height: 1.4; }
+  .dec-badges { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+  .vbadge {
+    padding: 2px 9px; border-radius: 6px; font-size: 11.5px; font-weight: 700; font-family: var(--mono);
+  }
+  .vbadge.Copy { background: var(--emerald-bg); color: var(--emerald); border: 1px solid var(--emerald-bd); }
+  .vbadge.Counter { background: var(--amber-bg); color: var(--amber); border: 1px solid var(--amber-bd); }
+  .vbadge.Avoid, .vbadge.Ignore { background: var(--rose-bg); color: var(--rose); border: 1px solid var(--rose-bd); }
+
+  .dec-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; padding-left: 28px; }
+  @media (max-width: 820px) { .dec-grid { grid-template-columns: 1fr; padding-left: 0; } }
+  .dec-block { background: var(--surface-soft); border-radius: 10px; padding: 11px 13px; font-size: 13.5px; color: var(--ink-2); }
+  .dec-block-label { font-size: 11px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.4px; color: var(--muted); margin-bottom: 4px; }
+
+  /* Clean Citation Link Chip (never ugly raw URLs) */
+  .cite {
+    display: inline-flex; align-items: center; gap: 4px;
+    padding: 2px 8px; border-radius: 6px; font-size: 12px; font-weight: 600;
+    background: var(--sky-bg); color: var(--sky); border: 1px solid var(--sky-bd);
+    margin-top: 6px;
+  }
+  .cite:hover { text-decoration: none; filter: brightness(0.95); }
+
+  /* Appendix */
+  details.appendix {
+    background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius);
+    padding: 14px 18px;
+  }
+  details.appendix summary { cursor: pointer; font-weight: 700; color: var(--ink-2); font-size: 14px; }
+  .appendix-list { margin: 12px 0 0; padding-left: 18px; font-size: 13.5px; color: var(--ink-2); }
+  .appendix-list li { margin-bottom: 6px; }
+
+  /* Floating Sprint Bar */
+  .sprint-bar {
+    position: fixed; left: 50%; transform: translateX(-50%); bottom: 18px; z-index: 50;
+    display: none; align-items: center; gap: 14px;
+    padding: 11px 18px; border-radius: 12px;
+    background: var(--ink); color: var(--surface);
+    box-shadow: 0 12px 32px rgba(15, 23, 42, 0.35);
+  }
+  .sprint-btn {
+    border: none; background: var(--emerald); color: #fff;
+    padding: 7px 14px; border-radius: 8px; font-size: 13px; font-weight: 700; cursor: pointer;
+  }
+  .sprint-btn:hover { filter: brightness(1.08); }
+
+  .toast {
+    position: fixed; right: 20px; bottom: 20px; z-index: 60; display: none;
+    padding: 10px 16px; border-radius: 10px; background: var(--ink); color: var(--surface);
+    font-size: 13px; font-weight: 600; box-shadow: 0 10px 28px rgba(0,0,0,0.28);
+  }
+
+  /* Print / PDF Ready */
+  @media print {
+    .topbar, .sprint-bar, .toast, .filter-pills, .dec-check { display: none !important; }
+    body { background: #fff; color: #000; font-size: 12.5px; }
+    .page { max-width: 100%; padding: 0; }
+    .card, .verdict-box, .callout, .quote-card, .stack-card, .dec-card, .table-wrap {
+      box-shadow: none !important; break-inside: avoid;
+    }
+  }
+</style>
+</head>
+<body>
+  <header class="topbar">
+    <div class="topbar-inner">
+      <div class="brand-row">
+        <div class="brand-name">alpha<span>diff</span></div>
+        <nav class="nav-links" id="navLinks"></nav>
+      </div>
+      <div class="controls">
+        <div class="seg" role="group" aria-label="Language">
+          <button id="btnEn" onclick="setLang('en')">EN</button>
+          <button id="btnZh" onclick="setLang('zh')">中文</button>
+        </div>
+        <button class="icon-btn" id="btnTheme" onclick="toggleTheme()">🌙</button>
+        <button class="icon-btn" id="btnPrint" onclick="window.print()">🖨 PDF</button>
+      </div>
+    </div>
+  </header>
+
+  <main class="page">
+    <section class="hero" id="sec-top"></section>
+
+    <section class="section" id="sec-verdict">
+      <div class="sec-head">
+        <div>
+          <h2 class="sec-title"><span class="sec-num">01</span><span id="hVerdict"></span></h2>
+          <p class="sec-hint" id="subVerdict"></p>
+        </div>
+      </div>
+      <div id="verdictBody"></div>
+    </section>
+
+    <section class="section" id="sec-matrix">
+      <div class="sec-head">
+        <div>
+          <h2 class="sec-title"><span class="sec-num">02</span><span id="hMatrix"></span></h2>
+          <p class="sec-hint" id="subMatrix"></p>
+        </div>
+        <div class="filter-pills">
+          <button class="fpill active" id="mfAll" onclick="setMatrixFilter('all')"></button>
+          <button class="fpill" id="mfGap" onclick="setMatrixFilter('gaps')"></button>
+        </div>
+      </div>
+      <div class="table-wrap" id="matrixBody"></div>
+    </section>
+
+    <section class="section" id="sec-voc">
+      <div class="sec-head">
+        <div>
+          <h2 class="sec-title"><span class="sec-num">03</span><span id="hVoc"></span></h2>
+          <p class="sec-hint" id="subVoc"></p>
+        </div>
+      </div>
+      <div class="voc-grid" id="vocBody"></div>
+    </section>
+
+    <section class="section" id="sec-stack">
+      <div class="sec-head">
+        <div>
+          <h2 class="sec-title"><span class="sec-num">04</span><span id="hStack"></span></h2>
+          <p class="sec-hint" id="subStack"></p>
+        </div>
+      </div>
+      <div class="stack-grid" id="stackBody"></div>
+    </section>
+
+    <section class="section" id="sec-actions">
+      <div class="sec-head">
+        <div>
+          <h2 class="sec-title"><span class="sec-num">05</span><span id="hActions"></span></h2>
+          <p class="sec-hint" id="subActions"></p>
+        </div>
+        <div class="filter-pills" id="actionFilters"></div>
+      </div>
+      <div class="dec-list" id="actionsBody"></div>
+    </section>
+
+    <section class="section" id="sec-appendix">
+      <details class="appendix">
+        <summary id="hAppendix"></summary>
+        <div id="appendixBody"></div>
+      </details>
+    </section>
+  </main>
+
+  <div class="sprint-bar" id="sprintBar">
+    <span id="sprintCount"></span>
+    <button class="sprint-btn" id="btnCopySprint" onclick="copySprintBrief()"></button>
+  </div>
+  <div class="toast" id="toast"></div>
+
+<script>
+  window.__ALPHADIFF_REPORT__ = {"meta": {"project": "alphadiff", "mode": "0-to-1 Deep X-Ray (Live Dogfooding)", "date": "2026-12-08", "window": "2026-09-01 → 2026-12-08", "forges": ["github", "gitee"], "title": {"zh": "alphadiff 竞品深度 X 光简报（对比 GitHub Spec Kit & Gitee Jpom）", "en": "alphadiff Deep X-Ray Brief (vs. GitHub Spec Kit & Gitee Jpom)"}, "subtitle": {"zh": "基于真实源码依赖、高赞 Issue 评论区原话与近 90 天 Release 全文提炼，聚焦「立项前探索缺口」「中文/Gitee 团队体验」与「无痛增量演进」。", "en": "Synthesized from real manifests, verbatim Open Issue threads, and 90-day Releases — focused on pre-spec discovery gaps, Chinese/Gitee team workflows, and incremental diffing."}}, "executive_verdict": {"headline": {"zh": "GitHub 官方 Spec Kit（★154k）已把“立项前深度探索（pre-specify explore）”标为 out-of-scope，且对非拉丁语系与国内 Gitee 生态极不友好——这正是 alphadiff 最锋利的差异化切口。", "en": "GitHub's Spec Kit (★154k) explicitly marked pre-specify exploration as out-of-scope and struggles with non-Latin/Gitee workflows — leaving a wide-open wedge for alphadiff's Gate-First Discovery + Editorial HTML Brief."}, "opportunity": {"zh": "Spec Kit 社区高赞诉求 #3478（立项前思考阶段）和 #4156（不重写旧文档的增量演进）长期未满足；alphadiff 用「先扫本地代码 + 4 问收敛 Gate + 增量语义 Diff」精准承接这一空白。", "en": "Top Spec Kit pain points (#3478 pre-spec thinking, #4156 non-destructive spec evolution) remain unaddressed; alphadiff owns this exact gap with Local-First Gate + Incremental Semantic Diffs."}, "threat": {"zh": "Spec Kit 刚在 2026-12 合并了简体中文社区 preset（#5756）与浏览器审阅插件 specview（#5636），正在向中文用户和可视化审阅延伸，必须保持 alphadiff 零依赖即开即用的体验代差。", "en": "Spec Kit just merged a Simplified Chinese preset (#5756) and browser reviewer specview (#5636) in Dec 2026 — alphadiff must defend its zero-dependency, PM-ready editorial brief advantage."}, "trap": {"zh": "绝不要把 alphadiff 做成需要 uv/Node/15+ 依赖安装的重型 CLI 或覆盖式文档生成器——Spec Kit 的历史覆盖痛点（#4156）和重安装门槛正是用户流失主因。", "en": "Never bloat alphadiff into a heavy multi-dependency CLI or destructive doc rewriter — Spec Kit's artifact-overwriting frustration (#4156) and heavy install friction are proven churn drivers."}}, "capability_matrix": {"competitors": [{"name": "spec-kit", "platform": "github", "stars": "154.4k"}, {"name": "Jpom", "platform": "gitee", "stars": "Gitee"}], "rows": [{"dimension": {"zh": "立项前强收敛探索（Pre-Spec Gate）", "en": "Pre-Spec Discovery Gate"}, "why": {"zh": "避免模糊想法直接被塞进僵硬的 PRD 模板，减少返工", "en": "Prevents vague ideas from being forced into premature specs"}, "ours": {"status": "leading", "note": {"zh": "先离线扫本项目代码，最多 4 个高杠杆选择题锁死定位与 Non-Goals", "en": "Scans local repo offline first; ≤4 strategic questions lock Positioning & Non-Goals"}}, "competitors": {"spec-kit": {"status": "pain", "note": {"zh": "用户提议加 /speckit.explore 阶段，官方打标 triage-out-of-scope", "en": "Users requested /speckit.explore; maintainers marked triage-out-of-scope"}, "cite": "Issue #3478", "url": "https://github.com/github/spec-kit/issues/3478"}, "Jpom": {"status": "missing", "note": {"zh": "聚焦构建部署运维，无产品立项调研流", "en": "Focused on DevOps deployment; no product discovery workflow"}}}}, {"dimension": {"zh": "GitHub + Gitee 双平台深度抓取", "en": "GitHub + Gitee Dual-Forge X-Ray"}, "why": {"zh": "国内团队大量私有/生态仓库托管在 Gitee，且常遇 VPN 代理冲突", "en": "Chinese teams split across Gitee & GitHub and hit proxy/TLS timeouts"}, "ours": {"status": "leading", "note": {"zh": "原生支持 GitHub REST + Gitee OpenAPI v5，带代理/直连自动回退", "en": "Native GitHub REST + Gitee API v5 with automatic direct/proxy fallback"}}, "competitors": {"spec-kit": {"status": "missing", "note": {"zh": "深度绑定 GitHub（#4423 才刚剥离核心里的 GitHub Issues 命令），无 Gitee 适配", "en": "Heavily GitHub-centric (#4423); no native Gitee forge support"}, "cite": "Issue #4423", "url": "https://github.com/github/spec-kit/issues/4423"}, "Jpom": {"status": "partial", "note": {"zh": "原生兼容 Gitee 仓库，但 v2.11.13 曾爆出 Gitee 私人令牌发版认证回归 Bug", "en": "Native Gitee support, though v2.11.13 hit a Gitee token auth regression"}, "cite": "Issue IKTO5Q", "url": "https://gitee.com/dromara/Jpom/issues/IKTO5Q"}}}, {"dimension": {"zh": "PM 可直接评审的可视化交付物", "en": "PM-Ready Visual Deliverable"}, "why": {"zh": "纯 Markdown 文本墙无法在评审会直接扫读、拍板和转发", "en": "Raw Markdown walls fail in executive & PM review meetings"}, "ours": {"status": "leading", "note": {"zh": "零服务单文件暖白纸感 HTML 简报，内置 EN/中文切换、勾选导出迭代指令与 PDF 打印", "en": "Zero-server single-file editorial HTML brief with EN/中文 toggle, sprint checkboxes & PDF print"}}, "competitors": {"spec-kit": {"status": "partial", "note": {"zh": "默认纯 Markdown 文件，2026-12 刚靠社区插件 specview 补齐浏览器查看", "en": "Markdown-first; relies on new community extension specview (#5636) for browser viewing"}, "cite": "v1.4.6 #5636", "url": "https://github.com/github/spec-kit/releases/tag/v1.4.6"}, "Jpom": {"status": "parity", "note": {"zh": "内置完整 Vue Web 控制台，但表格列宽失控曾导致关键定时列被挤出屏外", "en": "Full Vue Web UI, though wide columns pushed key status off-screen (#IL0MN0)"}, "cite": "PR #297", "url": "https://gitee.com/dromara/Jpom/pulls/297"}}}, {"dimension": {"zh": "增量语义演进（不丢失历史）", "en": "Non-Destructive Incremental Diffs"}, "why": {"zh": "需求与竞品每周都在变，覆盖重写会导致决策脉络丢失", "en": "Requirements & rivals shift weekly; overwriting destroys decision history"}, "ours": {"status": "leading", "note": {"zh": "基于 watchlist.yaml 游标只抓增量，按日期沉淀 diffs/diff_YYYYMMDD.md", "en": "Cursor-based incremental fetch into dated diffs/diff_YYYYMMDD.md reports"}}, "competitors": {"spec-kit": {"status": "pain", "note": {"zh": "需求变更时只能重写 spec.md 或新开目录，无法清晰看到删了什么", "en": "Requirement changes overwrite spec.md or spawn new folders; history vanishes"}, "cite": "Issue #4156", "url": "https://github.com/github/spec-kit/issues/4156"}, "Jpom": {"status": "parity", "note": {"zh": "v2.11.16 新增流水线版本快照与差异构建，但面向部署产物而非产品情报", "en": "v2.11.16 added build snapshots & diff builds for artifacts, not product intel"}, "cite": "v2.11.16", "url": "https://gitee.com/dromara/Jpom/releases/tag/v2.11.16"}}}, {"dimension": {"zh": "中文 / 非拉丁语系与零依赖安装", "en": "CJK Support & Zero-Dep Setup"}, "why": {"zh": "决定国内同事在 Windows/WorkBuddy 上能否 30 秒直接跑通", "en": "Determines whether teammates run it in 30 seconds on Windows/WorkBuddy"}, "ours": {"status": "leading", "note": {"zh": "纯 Python 3 标准库（0 第三方包），全链路 UTF-8 + 中英双语简报", "en": "Pure Python 3 stdlib (zero pip installs), UTF-8 safe & bilingual EN/中文 brief"}}, "competitors": {"spec-kit": {"status": "pain", "note": {"zh": "需 uv 安装 15+ 依赖；git 扩展曾因正则过滤非拉丁字符建出残缺分支 001-", "en": "Requires uv + 15+ deps; git extension stripped non-Latin branch names into '001-'"}, "cite": "Issue #5553", "url": "https://github.com/github/spec-kit/issues/5553"}, "Jpom": {"status": "leading", "note": {"zh": "v2.11.14 推出免 JDK 单二进制 Go Agent，原生中文优先", "en": "v2.11.14 shipped zero-JDK single-binary Go agent with native Chinese UX"}, "cite": "v2.11.14", "url": "https://gitee.com/dromara/Jpom/releases/tag/v2.11.14"}}}]}, "voice_of_customer": [{"target": "spec-kit", "platform": "github", "theme": {"zh": "缺少立项前探索阶段", "en": "Missing Pre-Spec Exploration"}, "upvotes": 5, "comments": 3, "quote": "There is no phase for thinking through the problem before committing to a specification. This forces premature structuring: vague ideas get squeezed into spec templates... The result is lower-quality specs that miss hidden complexity and require more downstream rework.", "translation": {"zh": "在正式写 Spec 之前没有把问题想透的阶段，模糊想法被迫硬塞进模板，导致 Spec 质量低、漏掉隐藏复杂度、下游大量返工。", "en": ""}, "implication": {"zh": "直接验证了 alphadiff 的核心定位——把「Phase 1 强收敛 Gate + Deep X-Ray」作为 Spec 之前的必备前置层，而不是和 Spec Kit 拼下游任务拆解。", "en": "Directly validates alphadiff's positioning as the pre-spec discovery & evidence layer upstream of SDD tools."}, "cite_label": "spec-kit #3478", "url": "https://github.com/github/spec-kit/issues/3478"}, {"target": "spec-kit", "platform": "github", "theme": {"zh": "历史规格碎片化与覆盖痛点", "en": "Fragmented & Overwritten Specs"}, "upvotes": 12, "comments": 6, "quote": "The pain of having to reverse-engineer module state from 5 different historical feature specs was getting out of hand.", "translation": {"zh": "必须从 5 份零散的历史功能文档里反向拼凑当前模块状态，这种痛苦已经失控了。", "en": ""}, "implication": {"zh": "alphadiff 必须坚持「1 份活的 03_product_spec.md 基线 + 按日期追加 diffs/diff_YYYYMMDD.md」，绝不每次跑调研就另建一堆碎片目录。", "en": "Keep one living 03_product_spec.md baseline plus append-only dated diffs/ — never scatter fragmented folders."}, "cite_label": "spec-kit #1100", "url": "https://github.com/github/spec-kit/issues/1100"}, {"target": "spec-kit", "platform": "github", "theme": {"zh": "本地化模板升级即锁死", "en": "Localized Template Lock-in"}, "upvotes": 8, "comments": 7, "quote": "Since my stakeholders are not familiar with English I had to produce a localized version of the templates, and I think I'm stuck with that particular version forever now.", "translation": {"zh": "因为干系人不熟英文，我不得不自己维护一套翻译模板，结果被永久锁死在旧版本上没法跟进上游升级。", "en": ""}, "implication": {"zh": "alphadiff 报告层原生支持双语 JSON（{zh, en}）与一键 EN/中文切换，团队无需 fork 改模板就能同时给中文 PM 和英文研发看。", "en": "Native bilingual JSON ({zh, en}) with 1-click EN/中文 toggle eliminates the need to fork templates for local stakeholders."}, "cite_label": "spec-kit #1210", "url": "https://github.com/github/spec-kit/issues/1210"}, {"target": "Jpom", "platform": "gitee", "theme": {"zh": "Gitee 令牌认证静默坑 & 表格可读性", "en": "Gitee Token Friction & Table UX"}, "upvotes": 0, "comments": 5, "quote": "通过 gitee 私人秘钥可以获取授权项目，但是在发版时提示认证失败无法获取分支，被迫回退旧版本；另外产物列变长后把核心的定时构建列挤出了可视区。", "translation": {"zh": "", "en": "Gitee private token fetched repo list fine but failed auth during release, forcing downgrade; wide columns also pushed critical status columns off-screen."}, "implication": {"zh": "Gitee 适配必须在错误提示里明确区分网络/代理超时与 Token 权限不足；HTML 矩阵必须限制列宽并用干净的短标签徽章替代长 URL。", "en": "Distinguish proxy timeouts vs. token scope errors clearly in Gitee warnings, and replace long URLs with compact citation chips."}, "cite_label": "Jpom #IKTO5Q", "url": "https://gitee.com/dromara/Jpom/issues/IKTO5Q"}], "stack_xray": [{"name": "alphadiff", "is_ours": true, "language": "Python 3 (Stdlib)", "license": "Apache-2.0", "summary": {"zh": "零第三方依赖 Agent Skill + 双平台深度 X 光脚本 + 单文件出版物级 HTML 简报。", "en": "Zero-dependency Agent Skill + GitHub/Gitee Deep X-Ray + single-file editorial HTML brief."}, "stack": ["python3-stdlib", "urllib", "SKILL.md", "single-file-html", "git-native-md"], "recent_bet": {"zh": "v0.3 砍掉重交互表单，转向「先扫本地项目 + 深度扒 Issue 原话/依赖栈 + 免服务可读简报」。", "en": "v0.3 pivots from heavy forms to local repo scan + deep issue/manifest X-Ray + zero-server editorial brief."}, "tradeoff": {"zh": "高度依赖调用方 LLM 遵循 Anti-Fluff 约束来生成高质量 report_data.json。", "en": "Synthesis depth relies on the host coding agent following the Anti-Fluff Contract when writing report_data.json."}}, {"name": "spec-kit", "repo": "github/spec-kit", "platform": "github", "url": "https://github.com/github/spec-kit", "language": "Python", "license": "MIT", "stars": "154.4k", "summary": {"zh": "GitHub 官方 Spec 驱动开发工具集，主打可扩展的 Extension / Preset / Integration 生态。", "en": "GitHub's official Spec-Driven Development toolkit built around Extensions, Presets & Integrations."}, "stack": ["typer>=0.24", "click>=8.2", "rich", "pyyaml", "mcp>=2.2", "pydantic>=2.13", "lark", "cryptography"], "recent_bet": {"zh": "近 90 天狂推社区 Extension/Preset 目录（v1.4.3–v1.4.8），密集修 Windows UTF-8 与多仓库编排。", "en": "Shipped community extension/preset catalogs (v1.4.3–v1.4.8) and heavy Windows UTF-8 fixes."}, "tradeoff": {"zh": "依赖重（15+ 包 + uv）、核心流程拒绝加入立项前探索阶段（#3478），非英文分支与历史修订痛点明显。", "en": "Heavy CLI dependency tree, explicitly rejects pre-spec exploration (#3478), and struggles with CJK & spec revisions."}}, {"name": "Jpom", "repo": "dromara/Jpom", "platform": "gitee", "url": "https://gitee.com/dromara/Jpom", "language": "Java / Go / Vue", "license": "MIT", "stars": "Gitee", "summary": {"zh": "国内头部开源项目构建与运维平台，近年快速补齐 Go 单二进制插件端与 MCP Server。", "en": "Leading Chinese DevOps/build platform on Gitee, rapidly expanding into Go agents and MCP."}, "stack": ["spring-boot", "hutool-bom", "fastjson2", "eclipse-jgit", "h2 / postgresql", "go-agent", "web-vue", "jpom-mcp-server"], "recent_bet": {"zh": "v2.11.14 推出免 JDK Go Agent 与只读默认 MCP Server；v2.11.16 推出多仓流水线编排与断点续传升级。", "en": "v2.11.14 launched zero-JDK Go agent & read-only-by-default MCP server; v2.11.16 added multi-repo pipelines."}, "tradeoff": {"zh": "Java 服务端架构较重且曾因 fastjson2 / 鉴权边界触发高危 CVE（2.11.13 紧急修复）。", "en": "Heavier Java server footprint; hit severe CVE/auth regressions requiring urgent 2.11.13 security patch."}}], "decisions": [{"id": "DEC-01", "verdict": "Counter", "priority": "P0", "effort": "S", "title": {"zh": "把「立项前探索 + 真实证据对比」钉死为 alphadiff 第一卖点，直接接住 Spec Kit 拒做的 #3478", "en": "Own the Pre-Spec Discovery & Evidence layer that Spec Kit marked out-of-scope (#3478)"}, "competitor_move": {"zh": "Spec Kit 明确把 /speckit.explore 标记为 triage-out-of-scope，坚持从已成型的想法直接进入 specify。", "en": "Spec Kit closed pre-spec exploration as out-of-scope, forcing raw ideas straight into spec templates."}, "our_gap": {"zh": "alphadiff v0.2 虽然有 Phase 1 Gate，但未先扫描本项目代码导致问题偏空泛。", "en": "alphadiff v0.2 had a Gate, but skipped local repo scanning so questions felt abstract."}, "plan": {"zh": "v0.3 已落地 --scan-local-only 预扫描，并在 SKILL.md 强制先总结当前项目事实再问 ≤4 个选择题，产出可直接喂给 Spec Kit/研发。", "en": "Shipped --scan-local-only pre-scan in v0.3; agent summarizes local repo truth first, then asks ≤4 sharp questions."}, "cite_label": "spec-kit #3478", "url": "https://github.com/github/spec-kit/issues/3478"}, {"id": "DEC-02", "verdict": "Copy", "priority": "P1", "effort": "S", "title": {"zh": "借鉴 Jpom MCP 的「默认只读、写操作显式授权」与 Spec Kit 的 UTF-8 防御经验", "en": "Adopt Jpom's read-only-by-default safety model & Spec Kit's Windows UTF-8 hardening"}, "competitor_move": {"zh": "Jpom v2.11.14 的 jpom-mcp-server 默认只读，写操作必须显式开启；Spec Kit v1.4.5–v1.4.7 连续修复 Windows 下 UTF-8 BOM 与 stdout 编码问题。", "en": "Jpom's MCP server defaults to read-only; Spec Kit v1.4.5–1.4.7 fixed Windows UTF-8 BOM & pipe encoding bugs."}, "our_gap": {"zh": "Windows PowerShell 默认非 UTF-8 输出时，中文仓库路径和 Gitee 中文 Issue 容易在旧脚本里出现乱码。", "en": "Windows PowerShell legacy encodings can garble Chinese Gitee issue titles in CLI summaries."}, "plan": {"zh": "在 fetch_signals.py 与 build_report.py 中全部显式使用 encoding='utf-8'，且默认不修改 watchlist 游标（需显式 --update-cursor）。", "en": "Enforce explicit UTF-8 everywhere and keep cursor updates opt-in (--update-cursor)."}, "cite_label": "Jpom v2.11.14", "url": "https://gitee.com/dromara/Jpom/releases/tag/v2.11.14"}, {"id": "DEC-03", "verdict": "Avoid", "priority": "P0", "effort": "S", "title": {"zh": "坚决避免「覆盖式重写 Spec」与「强依赖本地后台服务」", "en": "Avoid destructive spec rewrites and mandatory local servers just to read reports"}, "competitor_move": {"zh": "Spec Kit 用户在 #4156 吐槽需求一改就覆盖旧 spec.md 导致历史消失；我们自己 v0.2 的 serve.py 也因启动摩擦被实测吐槽。", "en": "Spec Kit #4156 shows users hate destructive rewrites; our own v0.2 serve.py added unwanted startup friction."}, "our_gap": {"zh": "v0.2 过度强调本地 Web Server 表单交互，反而牺牲了单文件报告的可读性与可转发性。", "en": "v0.2 over-indexed on local server forms at the expense of report readability and shareability."}, "plan": {"zh": "v0.3 默认交付免服务的出版物级单文件 alphadiff-report.html，历史 Diff 永远按日期追加在 diffs/，不覆盖旧记录。", "en": "Default to zero-server editorial alphadiff-report.html; keep diffs/ strictly append-only."}, "cite_label": "spec-kit #4156", "url": "https://github.com/github/spec-kit/issues/4156"}], "appendix": {"noise_filtered": ["github/spec-kit: 过滤 8 条 chore/bump/merge 噪音提交，保留 17 条有效提交、8 条高赞 Open Issues 与 6 个近期 Release。", "dromara/Jpom (Gitee): 过滤 9 条噪音提交，保留 16 条有效提交、5 条 Open Issues/评论与 4 个近期 Release。"], "raw_sources": [{"repo": "github/spec-kit", "note": "v1.4.8 Release & pyproject.toml manifest", "cite": "v1.4.8", "url": "https://github.com/github/spec-kit/releases/tag/v1.4.8"}, {"repo": "dromara/Jpom", "note": "v2.11.16 Release & pom.xml manifest", "cite": "v2.11.16", "url": "https://gitee.com/dromara/Jpom/releases/tag/v2.11.16"}]}};
+
+  const UI = {
+    en: {
+      nav: [
+        ['#sec-verdict', 'Verdict'],
+        ['#sec-matrix', 'Matrix'],
+        ['#sec-voc', 'User Pain'],
+        ['#sec-stack', 'Tech X-Ray'],
+        ['#sec-actions', 'Action Plan'],
+      ],
+      printBtn: '🖨 Print / PDF',
+      hVerdict: '30-Second Executive Verdict',
+      subVerdict: 'Bottom-line strategic judgment anchored to your actual repository.',
+      oppLabel: 'Biggest Opportunity',
+      thrLabel: 'Biggest Competitive Threat',
+      trpLabel: 'Top Trap to Avoid',
+      hMatrix: 'Head-to-Head Capability Matrix',
+      subMatrix: 'Concrete product capabilities compared directly against your current project.',
+      mfAll: 'All Capabilities',
+      mfGap: 'Gaps & Competitor Pain Only',
+      colDim: 'Capability Dimension',
+      oursTag: 'Ours',
+      stLabels: { leading: 'Leading', parity: 'Parity', partial: 'Partial', missing: 'Missing', pain: 'User Pain' },
+      hVoc: 'Voice of Customer — Verbatim Pain Points',
+      subVoc: 'Unfiltered complaints & unmet demands extracted directly from GitHub / Gitee Issues & HN.',
+      soWhat: 'Implication for us:',
+      hStack: 'Architecture & Tech Stack X-Ray',
+      subStack: 'Extracted directly from real manifests & directory trees — zero marketing guesswork.',
+      betLabel: 'Last 90d Engineering Bet:',
+      tradeoffLabel: 'Architectural Trade-off:',
+      hActions: 'Actionable Sprint Decision Queue',
+      subActions: 'Check the items you want in the next sprint, then copy the execution brief straight to your coding agent.',
+      fAll: 'All',
+      fCopy: 'Copy',
+      fCounter: 'Counter',
+      fAvoid: 'Avoid',
+      lblMove: 'Competitor Evidence',
+      lblGap: 'Current Gap in Our Repo',
+      lblNext: 'Concrete Execution Plan',
+      hAppendix: 'Evidence Appendix & Noise Filter Audit',
+      noiseSummary: 'Noise Filter Summary',
+      sprintSelected: 'selected for next sprint',
+      copySprint: '📋 Copy Sprint Brief for Agent',
+      toastCopied: 'Copied sprint execution brief to clipboard!',
+      emptyText: 'No data recorded for this section yet.',
+    },
+    zh: {
+      nav: [
+        ['#sec-verdict', '核心结论'],
+        ['#sec-matrix', '能力矩阵'],
+        ['#sec-voc', '用户原话'],
+        ['#sec-stack', '技术拆解'],
+        ['#sec-actions', '行动清单'],
+      ],
+      printBtn: '🖨 导出 PDF',
+      hVerdict: '30 秒执行摘要',
+      subVerdict: '锚定本项目当前真实代码现状的一句话战略判断。',
+      oppLabel: '最大切入机会',
+      thrLabel: '最大竞争威胁',
+      trpLabel: '头号避坑警告',
+      hMatrix: '能力对打矩阵（我们 vs 竞品）',
+      subMatrix: '按具体产品能力逐项实测对比，拒绝空泛套话。',
+      mfAll: '全部维度',
+      mfGap: '仅看差距与竞品痛点',
+      colDim: '能力维度',
+      oursTag: '本项目',
+      stLabels: { leading: '领先', parity: '齐平', partial: '部分支持', missing: '缺失', pain: '竞品重灾区' },
+      hVoc: '真实用户原话痛点墙（Voice of Customer）',
+      subVoc: '直接摘录自 GitHub / Gitee 高赞 Issue 评论区与 HN 讨论的原汁原味吐槽。',
+      soWhat: '对我们的启示：',
+      hStack: '架构与技术栈 X 光拆解',
+      subStack: '直接从竞品真实依赖清单与目录树解析，不信官网营销词。',
+      betLabel: '近 90 天核心工程押注：',
+      tradeoffLabel: '架构取舍与短板：',
+      hActions: '可执行迭代决策清单（Copy · Counter · Avoid）',
+      subActions: '勾选希望纳入本迭代的决策，底部一键复制成研发/Agent 执行指令。',
+      fAll: '全部',
+      fCopy: 'Copy 吸收',
+      fCounter: 'Counter 反制',
+      fAvoid: 'Avoid 避坑',
+      lblMove: '竞品做法与实证',
+      lblGap: '本项目当前差距',
+      lblNext: '具体落地改法',
+      hAppendix: '原始证据附录与噪音过滤审计',
+      noiseSummary: '噪音过滤统计',
+      sprintSelected: '项已勾选纳入本迭代',
+      copySprint: '📋 复制本迭代指令给 Agent',
+      toastCopied: '已复制迭代执行指令到剪贴板！',
+      emptyText: '本节暂无数据。',
+    }
+  };
+
+  const DATA = window.__ALPHADIFF_REPORT__ || {};
+  let LANG = 'zh';
+  try {
+    const saved = localStorage.getItem('alphadiff_report_lang');
+    if (saved === 'en' || saved === 'zh') LANG = saved;
+    else if (navigator.language && !navigator.language.toLowerCase().startsWith('zh')) LANG = 'en';
+  } catch (e) {}
+
+  let THEME = 'light';
+  try {
+    const savedT = localStorage.getItem('alphadiff_report_theme');
+    if (savedT === 'dark' || savedT === 'light') THEME = savedT;
+  } catch (e) {}
+
+  let MATRIX_FILTER = 'all';
+  let ACTION_FILTER = 'all';
+  let SELECTED = new Set();
+  const storageKey = 'alphadiff_sprint_' + ((DATA.meta && DATA.meta.project) || 'default');
+  try {
+    const s = JSON.parse(localStorage.getItem(storageKey) || '[]');
+    if (Array.isArray(s)) SELECTED = new Set(s);
+  } catch (e) {}
+
+  function esc(s) {
+    return String(s || '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+  }
+
+  // Supports plain string OR bilingual object { en: "...", zh: "..." }
+  function pick(val) {
+    if (val == null) return '';
+    if (typeof val === 'object' && !Array.isArray(val)) {
+      return val[LANG] || val.zh || val.en || '';
+    }
+    return String(val);
+  }
+
+  function t(key) { return UI[LANG][key] || UI.en[key] || key; }
+
+  function setLang(l) {
+    LANG = l;
+    try { localStorage.setItem('alphadiff_report_lang', l); } catch (e) {}
+    document.documentElement.lang = l === 'zh' ? 'zh-CN' : 'en';
+    render();
+  }
+
+  function toggleTheme() {
+    THEME = THEME === 'light' ? 'dark' : 'light';
+    try { localStorage.setItem('alphadiff_report_theme', THEME); } catch (e) {}
+    applyTheme();
+  }
+
+  function applyTheme() {
+    document.documentElement.setAttribute('data-theme', THEME);
+    document.getElementById('btnTheme').textContent = THEME === 'light' ? '🌙' : '☀️';
+  }
+
+  function setMatrixFilter(f) {
+    MATRIX_FILTER = f;
+    document.getElementById('mfAll').classList.toggle('active', f === 'all');
+    document.getElementById('mfGap').classList.toggle('active', f === 'gaps');
+    renderMatrix();
+  }
+
+  function setActionFilter(f) {
+    ACTION_FILTER = f;
+    renderActions();
+  }
+
+  function toggleDecision(id) {
+    if (SELECTED.has(id)) SELECTED.delete(id);
+    else SELECTED.add(id);
+    try { localStorage.setItem(storageKey, JSON.stringify([...SELECTED])); } catch (e) {}
+    renderActions();
+    updateSprintBar();
+  }
+
+  function citeChip(label, url) {
+    if (!url) return '';
+    const text = label || (url.includes('gitee.com') ? 'Gitee ↗' : (url.includes('ycombinator') ? 'HN ↗' : 'GitHub ↗'));
+    return `<a class="cite" href="${esc(url)}" target="_blank" rel="noreferrer">${esc(text)} ↗</a>`;
+  }
+
+  function forgePill(platform) {
+    const p = (platform || 'github').toLowerCase();
+    return p === 'gitee'
+      ? '<span class="pill gitee">Gitee</span>'
+      : '<span class="pill github">GitHub</span>';
+  }
+
+  function render() {
+    applyTheme();
+    document.getElementById('btnEn').classList.toggle('active', LANG === 'en');
+    document.getElementById('btnZh').classList.toggle('active', LANG === 'zh');
+    document.getElementById('btnPrint').textContent = t('printBtn');
+    document.getElementById('navLinks').innerHTML = t('nav').map(([href, label]) => `<a href="${href}">${label}</a>`).join('');
+
+    const meta = DATA.meta || {};
+    document.title = `${meta.project || 'alphadiff'} — ${pick(meta.title) || 'Product Intelligence Brief'}`;
+
+    document.getElementById('sec-top').innerHTML = `
+      <div class="kicker">
+        <span class="pill">${esc(meta.project || 'Project')}</span>
+        <span class="pill">${esc(meta.mode || 'Intelligence Brief')}</span>
+        <span>${esc(meta.date || '')}${meta.window ? ' · ' + esc(meta.window) : ''}</span>
+        ${(meta.forges || []).map(f => forgePill(f)).join('')}
+      </div>
+      <h1>${esc(pick(meta.title) || (meta.project || 'Project') + ' Competitive Intelligence Brief')}</h1>
+      <p class="hero-sub">${esc(pick(meta.subtitle) || '')}</p>
+    `;
+
+    // Section Headings
+    document.getElementById('hVerdict').textContent = t('hVerdict');
+    document.getElementById('subVerdict').textContent = t('subVerdict');
+    document.getElementById('hMatrix').textContent = t('hMatrix');
+    document.getElementById('subMatrix').textContent = t('subMatrix');
+    document.getElementById('mfAll').textContent = t('mfAll');
+    document.getElementById('mfGap').textContent = t('mfGap');
+    document.getElementById('hVoc').textContent = t('hVoc');
+    document.getElementById('subVoc').textContent = t('subVoc');
+    document.getElementById('hStack').textContent = t('hStack');
+    document.getElementById('subStack').textContent = t('subStack');
+    document.getElementById('hActions').textContent = t('hActions');
+    document.getElementById('subActions').textContent = t('subActions');
+    document.getElementById('hAppendix').textContent = t('hAppendix');
+
+    renderVerdict();
+    renderMatrix();
+    renderVoc();
+    renderStack();
+    renderActions();
+    renderAppendix();
+    updateSprintBar();
+  }
+
+  function renderVerdict() {
+    const v = DATA.executive_verdict || {};
+    document.getElementById('verdictBody').innerHTML = `
+      <div class="verdict-box">
+        <p class="verdict-lead">${esc(pick(v.headline) || t('emptyText'))}</p>
+      </div>
+      <div class="trio">
+        <div class="callout opp">
+          <div class="callout-label">✦ ${t('oppLabel')}</div>
+          <p>${esc(pick(v.opportunity) || '-')}</p>
+        </div>
+        <div class="callout thr">
+          <div class="callout-label">⚡ ${t('thrLabel')}</div>
+          <p>${esc(pick(v.threat) || '-')}</p>
+        </div>
+        <div class="callout trp">
+          <div class="callout-label">✕ ${t('trpLabel')}</div>
+          <p>${esc(pick(v.trap) || '-')}</p>
+        </div>
+      </div>
+    `;
+  }
+
+  function renderMatrix() {
+    const mx = DATA.capability_matrix || {};
+    const cols = mx.competitors || [];
+    const rows = (mx.rows || []).filter(r => {
+      if (MATRIX_FILTER === 'all') return true;
+      const st = (r.ours && r.ours.status) || '';
+      const compPain = Object.values(r.competitors || {}).some(c => c.status === 'pain');
+      return st === 'missing' || st === 'partial' || compPain;
+    });
+    if (rows.length === 0) {
+      document.getElementById('matrixBody').innerHTML = `<div style="padding:24px;color:var(--muted);text-align:center;">${t('emptyText')}</div>`;
+      return;
+    }
+    const ourName = (DATA.meta && DATA.meta.project) || 'Ours';
+    const stLabels = t('stLabels');
+
+    function renderCell(cell) {
+      if (!cell) return '<span style="color:var(--muted)">—</span>';
+      const st = (cell.status || 'partial').toLowerCase();
+      return `
+        <span class="status-tag ${esc(st)}">${esc(stLabels[st] || st)}</span>
+        ${cell.note ? `<div class="cell-note">${esc(pick(cell.note))}</div>` : ''}
+        ${cell.url ? citeChip(pick(cell.cite) || 'Source', cell.url) : ''}
+      `;
+    }
+
+    document.getElementById('matrixBody').innerHTML = `
+      <table class="matrix">
+        <thead>
+          <tr>
+            <th style="width:22%;">${t('colDim')}</th>
+            <th class="ours" style="width:22%;">${esc(ourName)} <span class="pill" style="margin-left:4px;">${t('oursTag')}</span></th>
+            ${cols.map(c => `<th>${esc(c.name)} ${forgePill(c.platform)}${c.stars ? ` <span style="font-weight:500;color:var(--muted);font-size:12px;">★${esc(c.stars)}</span>` : ''}</th>`).join('')}
+          </tr>
+        </thead>
+        <tbody>
+          ${rows.map(r => `
+            <tr>
+              <td>
+                <div class="dim-name">${esc(pick(r.dimension))}</div>
+                ${r.why ? `<div class="dim-why">${esc(pick(r.why))}</div>` : ''}
+              </td>
+              <td class="ours">${renderCell(r.ours)}</td>
+              ${cols.map(c => `<td>${renderCell((r.competitors || {})[c.name])}</td>`).join('')}
+            </tr>
+          `).join('')}
+        </tbody>
+      </table>
+    `;
+  }
+
+  function renderVoc() {
+    const items = DATA.voice_of_customer || [];
+    if (items.length === 0) {
+      document.getElementById('vocBody').innerHTML = `<div style="color:var(--muted);">${t('emptyText')}</div>`;
+      return;
+    }
+    document.getElementById('vocBody').innerHTML = items.map(it => `
+      <article class="quote-card">
+        <div>
+          <div class="quote-meta">
+            <div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;">
+              ${forgePill(it.platform)}
+              <strong>${esc(it.target)}</strong>
+              ${it.theme ? `<span class="pill">${esc(pick(it.theme))}</span>` : ''}
+            </div>
+            <span style="font-size:12.5px;font-weight:600;color:var(--muted);">
+              ${it.upvotes ? `👍 ${it.upvotes}` : ''} ${it.comments ? `· 💬 ${it.comments}` : ''}
+            </span>
+          </div>
+          <blockquote class="quote-text" style="margin-top:10px;">“${esc(pick(it.quote))}”</blockquote>
+          ${it.translation ? `<p style="margin:8px 0 0;font-size:13.5px;color:var(--muted);">${esc(pick(it.translation))}</p>` : ''}
+        </div>
+        <div>
+          <div class="quote-so-what"><strong>${t('soWhat')}</strong> ${esc(pick(it.implication))}</div>
+          ${citeChip(pick(it.cite_label) || it.target, it.url)}
+        </div>
+      </article>
+    `).join('');
+  }
+
+  function renderStack() {
+    const items = DATA.stack_xray || [];
+    if (items.length === 0) {
+      document.getElementById('stackBody').innerHTML = `<div style="color:var(--muted);">${t('emptyText')}</div>`;
+      return;
+    }
+    document.getElementById('stackBody').innerHTML = items.map(s => `
+      <article class="stack-card ${s.is_ours ? 'ours' : ''}">
+        <div class="stack-head">
+          <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
+            <span class="stack-name">${esc(s.name)}</span>
+            ${s.is_ours ? `<span class="pill">${t('oursTag')}</span>` : forgePill(s.platform)}
+          </div>
+          <span style="font-size:12.5px;color:var(--muted);font-family:var(--mono);">
+            ${esc(s.language || '')}${s.license ? ' · ' + esc(s.license) : ''}${s.stars ? ' · ★' + esc(s.stars) : ''}
+          </span>
+        </div>
+        <div style="font-size:13.5px;color:var(--muted);">${esc(pick(s.summary))}</div>
+        <div class="chips">${(s.stack || []).map(dep => `<span class="chip">${esc(dep)}</span>`).join('')}</div>
+        ${s.recent_bet ? `<div class="stack-kv"><strong>${t('betLabel')}</strong> ${esc(pick(s.recent_bet))}</div>` : ''}
+        ${s.tradeoff ? `<div class="stack-kv"><strong>${t('tradeoffLabel')}</strong> ${esc(pick(s.tradeoff))}</div>` : ''}
+        ${s.url ? citeChip(s.repo || s.name, s.url) : ''}
+      </article>
+    `).join('');
+  }
+
+  function renderActions() {
+    const all = DATA.decisions || [];
+    const counts = {
+      all: all.length,
+      Copy: all.filter(x => x.verdict === 'Copy').length,
+      Counter: all.filter(x => x.verdict === 'Counter').length,
+      Avoid: all.filter(x => x.verdict === 'Avoid' || x.verdict === 'Ignore').length,
+    };
+    document.getElementById('actionFilters').innerHTML = [
+      ['all', `${t('fAll')} (${counts.all})`],
+      ['Copy', `${t('fCopy')} (${counts.Copy})`],
+      ['Counter', `${t('fCounter')} (${counts.Counter})`],
+      ['Avoid', `${t('fAvoid')} (${counts.Avoid})`],
+    ].map(([k, label]) => `<button class="fpill ${ACTION_FILTER===k?'active':''}" onclick="setActionFilter('${k}')">${label}</button>`).join('');
+
+    const list = all.filter(x => {
+      if (ACTION_FILTER === 'all') return true;
+      if (ACTION_FILTER === 'Avoid') return x.verdict === 'Avoid' || x.verdict === 'Ignore';
+      return x.verdict === ACTION_FILTER;
+    });
+
+    if (list.length === 0) {
+      document.getElementById('actionsBody').innerHTML = `<div style="color:var(--muted);">${t('emptyText')}</div>`;
+      return;
+    }
+
+    document.getElementById('actionsBody').innerHTML = list.map((d, idx) => {
+      const id = d.id || ('DEC-' + (idx + 1));
+      const checked = SELECTED.has(id);
+      return `
+        <article class="dec-card ${checked ? 'selected' : ''}">
+          <div class="dec-top">
+            <div class="dec-title-wrap">
+              <input type="checkbox" class="dec-check" ${checked ? 'checked' : ''} onchange="toggleDecision('${esc(id)}')" />
+              <h3 class="dec-title">${esc(pick(d.title))}</h3>
+            </div>
+            <div class="dec-badges">
+              <span class="vbadge ${esc(d.verdict)}">${esc(d.verdict)}</span>
+              ${d.priority ? `<span class="pill">${esc(d.priority)}</span>` : ''}
+              ${d.effort ? `<span class="pill">Effort: ${esc(d.effort)}</span>` : ''}
+            </div>
+          </div>
+          <div class="dec-grid">
+            <div class="dec-block">
+              <div class="dec-block-label">${t('lblMove')}</div>
+              <div>${esc(pick(d.competitor_move))}</div>
+              ${d.url ? citeChip(pick(d.cite_label) || d.source_repo || 'Evidence', d.url) : ''}
+            </div>
+            <div class="dec-block">
+              <div class="dec-block-label">${t('lblGap')}</div>
+              <div>${esc(pick(d.our_gap))}</div>
+            </div>
+            <div class="dec-block">
+              <div class="dec-block-label">${t('lblNext')}</div>
+              <div>${esc(pick(d.plan))}</div>
+            </div>
+          </div>
+        </article>
+      `;
+    }).join('');
+  }
+
+  function renderAppendix() {
+    const app = DATA.appendix || {};
+    const noise = app.noise_filtered || [];
+    const refs = app.raw_sources || [];
+    document.getElementById('appendixBody').innerHTML = `
+      ${noise.length ? `<h4 style="margin:14px 0 6px;font-size:13.5px;">${t('noiseSummary')}</h4><ul class="appendix-list">${noise.map(n => `<li>${esc(pick(n))}</li>`).join('')}</ul>` : ''}
+      ${refs.length ? `<ul class="appendix-list">${refs.map(r => `<li><strong>${esc(r.repo || r.label)}</strong>: ${esc(pick(r.note))} ${r.url ? citeChip(r.cite || 'Link', r.url) : ''}</li>`).join('')}</ul>` : ''}
+      ${(!noise.length && !refs.length) ? `<p style="color:var(--muted);font-size:13.5px;">${t('emptyText')}</p>` : ''}
+    `;
+  }
+
+  function updateSprintBar() {
+    const bar = document.getElementById('sprintBar');
+    if (SELECTED.size === 0) {
+      bar.style.display = 'none';
+      return;
+    }
+    bar.style.display = 'flex';
+    document.getElementById('sprintCount').textContent = `${SELECTED.size} ${t('sprintSelected')}`;
+    document.getElementById('btnCopySprint').textContent = t('copySprint');
+  }
+
+  async function copySprintBrief() {
+    const proj = (DATA.meta && DATA.meta.project) || 'current project';
+    const picked = (DATA.decisions || []).filter((d, idx) => SELECTED.has(d.id || ('DEC-' + (idx + 1))));
+    const lines = [
+      LANG === 'zh'
+        ? `请基于 alphadiff 调研结论，在项目「${proj}」中推进以下已拍板项：`
+        : `Implement/record these approved alphadiff sprint decisions for "${proj}":`,
+      ''
+    ];
+    picked.forEach((d, i) => {
+      lines.push(`${i + 1}. [${d.verdict} · ${d.priority || 'P1'} · Effort ${d.effort || 'M'}] ${pick(d.title)}`);
+      lines.push(`   - Gap: ${pick(d.our_gap)}`);
+      lines.push(`   - Plan: ${pick(d.plan)}`);
+      if (d.url) lines.push(`   - Evidence: ${d.url}`);
+    });
+    const text = lines.join('\n');
+    try {
+      await navigator.clipboard.writeText(text);
+      const toast = document.getElementById('toast');
+      toast.textContent = t('toastCopied');
+      toast.style.display = 'block';
+      clearTimeout(toast._t);
+      toast._t = setTimeout(() => { toast.style.display = 'none'; }, 3000);
+    } catch (e) {
+      prompt('Copy brief:', text);
+    }
+  }
+
+  render();
+</script>
+</body>
+</html>

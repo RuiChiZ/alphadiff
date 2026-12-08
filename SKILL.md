@@ -1,126 +1,196 @@
 ---
 name: alphadiff
 description: >-
-  Git-native project discovery & competitor radar skill for AI coding agents
-  with Dual-Forge support (GitHub + Gitee) and a Dual-Mode Interactive HTML
-  Workbench. Use for (Mode A) Gate-First 0-to-1 project scoping, real OSS signal
-  hunting, and evidence-backed product specs, or (Mode B) incremental periodic
-  semantic diffs via `alphadiff update`.
+  Git-native project discovery & competitor intelligence skill for AI coding
+  agents (GitHub + Gitee dual-forge). Scans your own repo first, performs Deep
+  Repo X-Ray on competitors (README, directory tree, real dependency manifests,
+  issue bodies/comments, releases, HN), enforces an Anti-Fluff Contract, and
+  delivers a single-file editorial HTML intelligence brief (`alphadiff-report.html`)
+  with EN/中文 toggle and PDF export.
 license: Apache-2.0
 ---
 
-# alphadiff — Interactive Git-Native Project Discovery & Competitor Radar
+# alphadiff v0.3 — PM-Grade Project Discovery & Competitor Intelligence
 
-You are operating the `alphadiff` workflow. Your job is to turn vague product ideas into evidence-backed specifications and maintain a low-noise, interactive competitor radar across **both GitHub and Gitee**.
-
-## Core Operating Principles
-
-1. **Gate before search**: Never start web, GitHub, or Gitee research before `01_brief.md` is confirmed and saved.
-2. **Interactive UI over Markdown walls**: Markdown and YAML are the Git-native storage format, NOT the user experience. Always compile `alphadiff-ui.html` (via `scripts/build_ui.py`) or launch the live localhost workbench (via `scripts/serve.py`) so the user can scope, filter, and triage `Copy / Counter / Ignore` visually.
-3. **Dual-Forge native (GitHub + Gitee)**: Treat `github.com` and `gitee.com` as first-class citizens in `watchlist.yaml`, signal collection (`scripts/fetch_signals.py`), and citation links.
-4. **Evidence over vibes**: Every claim, feature recommendation, or anti-pattern MUST cite a verifiable source (GitHub/Gitee URL, commit SHA, PR/Issue link, release tag, or HN thread). Never fabricate URLs, stars, or metrics.
-5. **Signal over noise**: Prioritize real engineering activity (90-day commits, dependency manifest shifts, upvoted/active Open Issues, HN discussions) over marketing copy.
+You are acting as a **Staff Product Manager + Principal Systems Engineer** running `alphadiff`.
+Your deliverable MUST be something a PM or Tech Lead actually opens, shares in a review meeting, and uses to decide next week's sprint — **NOT generic AI fluff and NOT a raw Markdown wall**.
 
 ---
 
-## Bundled Zero-Dependency Scripts
+## The Anti-Fluff Contract (NON-NEGOTIABLE)
 
-All scripts live inside this skill's `scripts/` directory and use **Python 3 stdlib only** (zero `pip install` needed). Let `<SKILL_DIR>` be the directory containing this `SKILL.md` and `<PROJECT_DIR>` be the user's active project (e.g., `flagship/`):
+Before writing a single conclusion, enforce these 5 hard rules:
 
-- **Fetch real GitHub + Gitee + HN signals**:
-  ```bash
-  python <SKILL_DIR>/scripts/fetch_signals.py --project <PROJECT_DIR>
-  ```
-  - Auto-detects `platform: github` vs `platform: gitee` per target in `watchlist.yaml`.
-  - Uses `GITHUB_TOKEN` / `GH_TOKEN` (or `gh auth token`) for GitHub REST API and `GITEE_TOKEN` for Gitee OpenAPI v5 (both optional for public repos).
-  - Writes `.alphadiff/latest_signals.json` and `.alphadiff/signals_YYYYMMDD.json`.
-- **Build standalone offline Interactive Workbench (`alphadiff-ui.html`)**:
-  ```bash
-  python <SKILL_DIR>/scripts/build_ui.py --project <PROJECT_DIR>
-  ```
-- **Start Live Bidirectional Workbench (`http://127.0.0.1:4173`)**:
-  ```bash
-  python <SKILL_DIR>/scripts/serve.py --project <PROJECT_DIR>
-  ```
-  - Enables 1-click saving of `01_brief.md`, adding/removing GitHub & Gitee targets in `watchlist.yaml`, live `Sync GitHub & Gitee`, and 1-click `Copy / Counter / Ignore` triage directly back to `diffs/diff_YYYYMMDD.md` and `03_product_spec.md`.
+1. **Anchor against OUR repo first**: Never analyze competitors in a vacuum. Scan the user's current project directory (`--scan-local-only`) so every matrix row and action item states the **concrete gap in our actual codebase**.
+2. **Ban empty corporate platitudes**: NEVER write vague statements like *"improve UX"*, *"optimize performance"*, *"build ecosystem"*, or *"add integrations"*. Every point MUST name:
+   - The **exact capability or failure** (e.g., *"cold start takes 8s because it loads full embeddings synchronously"*),
+   - The **verifiable source** (Issue #, PR #, Release tag, manifest dependency, or HN thread URL),
+   - The **concrete move** for our project with Priority (`P0/P1/P2`) and Effort (`S/M/L`).
+3. **Real Voice of Customer (Verbatim Quotes)**: In the Voice of Customer section, quote **real user complaints or feature requests** extracted from `.alphadiff/latest_signals.json` (Issue body excerpts, top comments, or HN threads) with upvote/comment counts and clickable links. Never invent quotes.
+4. **Code Truth over Landing Pages**: Extract competitors' real architecture and stack from their actual `package.json`, `pyproject.toml`, `Cargo.toml`, `go.mod`, `requirements.txt`, `pom.xml`, and top-level directory tree (both **GitHub** and **Gitee**).
+5. **Deliver an Editorial HTML Brief, Not a Markdown Dump**: Keep Markdown/YAML in Git as the durable ledger, AND ALWAYS compile and open `alphadiff-report.html` via `scripts/build_report.py --project <PROJECT_DIR> --open` (zero local server required).
 
 ---
 
-## Mode Selection
+## Bundled Zero-Dependency Scripts (Python 3 Stdlib Only)
 
-- **Mode A — 0-to-1 Discovery**: Triggered when scoping a new project or when `<PROJECT_DIR>/01_brief.md` does not yet exist.
-- **Mode B — Periodic Semantic Diff (`alphadiff update`)**: Triggered when the user runs `alphadiff update` or asks to check incremental changes since `last_checked` (requires existing `01_brief.md` and `watchlist.yaml`).
-- **Workbench Open (`alphadiff ui`)**: Triggered when the user asks to open or refresh the interactive UI — run `scripts/build_ui.py` (and `scripts/serve.py` if local interactive editing is requested).
+Let `<SKILL_DIR>` be the directory containing this `SKILL.md` and `<PROJECT_DIR>` be the active project (e.g., `flagship/`):
+
+```bash
+# 1. Phase 1 Safe Local Scan (offline — scans ONLY the user's own project directory)
+python <SKILL_DIR>/scripts/fetch_signals.py --project <PROJECT_DIR> --scan-local-only
+
+# 2. Phase 2 / Mode B Deep Repo X-Ray (GitHub REST API + Gitee OpenAPI v5 + HN)
+python <SKILL_DIR>/scripts/fetch_signals.py --project <PROJECT_DIR>
+
+# 3. Compile & Auto-Open the Editorial HTML Report (Zero Server Required!)
+python <SKILL_DIR>/scripts/build_report.py --project <PROJECT_DIR> --open
+```
+
+- **Dual-Forge Auth**: Public GitHub and Gitee repos work out of the box. For private repos or higher limits, honor `GITHUB_TOKEN` / `GH_TOKEN` (or `gh auth token`) and `GITEE_TOKEN`.
+- **Optional Live Workbench**: Only if the user explicitly asks to edit `01_brief.md` / `watchlist.yaml` in a local web server, you may run `python <SKILL_DIR>/scripts/serve.py --project <PROJECT_DIR>`. Default delivery is the zero-friction single-file `alphadiff-report.html`.
 
 ---
 
-## Mode A: 0-to-1 Project Discovery
+## Mode A: 0-to-1 Discovery & Head-to-Head Baseline
 
-Execute the three phases strictly in order.
+### Phase 1: Context-Aware Gate (HARD GATE — NO EXTERNAL SEARCH)
 
-### Phase 1: Gate-First Scoping (HARD GATE)
+> **CRITICAL RULE**: Do NOT run external web search, GitHub/Gitee APIs, or competitor fetching during Phase 1.
 
-> **CRITICAL RULE — NO SEARCH ALLOWED**: Do NOT call any web search, `fetch_signals.py`, GitHub/Gitee API, MCP, or browser tool during Phase 1. Remain strictly offline until the user explicitly confirms `01_brief.md`.
+1. Run the offline local scan on `<PROJECT_DIR>`:
+   ```bash
+   python <SKILL_DIR>/scripts/fetch_signals.py --project <PROJECT_DIR> --scan-local-only
+   ```
+   Read `.alphadiff/local_profile.json` (and any existing README / key source files) so you already understand 80% of what `<PROJECT_DIR>` is today.
+2. Present a crisp 3-line summary of what you observed in `<PROJECT_DIR>`, then ask **at most 4 high-leverage strategic questions** (using fast `[A/B/C]` choices where possible) to lock only what is genuinely undecided:
+   - **Target Users & Primary Workflow**
+   - **Core Positioning Wedge** (why switch to us?)
+   - **Non-Goals** (what we explicitly refuse to build)
+   - **Known Benchmark Repos** (optional GitHub or Gitee URLs the user already cares about)
+3. Once the user confirms, save `<PROJECT_DIR>/01_brief.md` (using `templates/01_brief.md`). Only after `01_brief.md` is confirmed and saved may you enter Phase 2.
 
-1. Read whatever context the user already provided.
-2. Identify only missing dimensions among:
-   - **Target Users** (who specifically uses this and in what workflow)
-   - **Core Scenarios / JTBD** (top 1–3 concrete jobs to be done)
-   - **Positioning** (category, angle, and why now)
-   - **Non-Goals** (explicitly out-of-scope features, platforms, or audiences)
-3. Offer the user **either**:
-   - Quick structured Q&A right in chat (**at most 4 high-leverage questions**, using crisp numbered options `[A/B/C]` where helpful), **OR**
-   - Opening the Phase 1 Gate form in the Interactive Workbench (`python <SKILL_DIR>/scripts/serve.py --project <PROJECT_DIR>`).
-4. Once the user confirms, write `<PROJECT_DIR>/01_brief.md` using `templates/01_brief.md` (if not already saved from the UI). Only after `01_brief.md` is confirmed and saved may you enter Phase 2.
+### Phase 2: Deep Repo X-Ray (GitHub + Gitee)
 
-### Phase 2: High-Signal OSS Hunting (GitHub + Gitee)
-
-Using `01_brief.md` (especially Positioning and Non-Goals) as your filter:
-
-1. Identify 3–7 high-relevance repositories across **GitHub and/or Gitee** (plus any internal/ecosystem Gitee repos the user mentions).
-2. Write the initial `<PROJECT_DIR>/watchlist.yaml` with `platform: github` or `platform: gitee`, `repo`, `url`, `category`, `watch_focus`, and initial `last_checked` (90 days ago for initial hunt, then updated to today after capture).
-3. Run the deterministic collector so zero commits, dependency shifts, or issues are hallucinated:
+1. Select 2–5 high-signal direct/adjacent competitor repositories across **GitHub and/or Gitee** aligned with `01_brief.md`.
+2. Write `<PROJECT_DIR>/watchlist.yaml` with `platform: github` or `platform: gitee`, `repo`, `url`, `category`, and initial `last_checked` (90 days ago for initial scan).
+3. Run the Deep X-Ray collector:
    ```bash
    python <SKILL_DIR>/scripts/fetch_signals.py --project <PROJECT_DIR>
    ```
-   Supplement with targeted HN / community search if needed.
-4. Synthesize the verified signals (90-day commit velocity, dependency shifts in `package.json`/`pyproject.toml`/`Cargo.toml`/`go.mod`/`requirements.txt`/`pom.xml`, top open issues/PRs, releases, and HN discussions) into `<PROJECT_DIR>/02_references.md` using `templates/02_references.md`.
-5. Set `last_checked` in `watchlist.yaml` to today's ISO date (`YYYY-MM-DD`).
+4. Read `.alphadiff/latest_signals.json` thoroughly:
+   - Inspect each competitor's `readme_excerpt`, `top_level_tree`, `tech_stack` (real dependencies), `releases`, `commits`, `issues` (including `body_excerpt` and `top_comments`), and `hn_threads`.
+   - Write `<PROJECT_DIR>/02_references.md` and advance `last_checked` in `watchlist.yaml` to today (`YYYY-MM-DD`).
 
-### Phase 3: Product Spec Synthesis & Interactive Handoff
+### Phase 3: Anti-Fluff Synthesis & Editorial HTML Delivery
 
-1. Synthesize `01_brief.md` + `02_references.md` + `.alphadiff/latest_signals.json` into `<PROJECT_DIR>/03_product_spec.md` using `templates/03_product_spec.md`.
-2. Categorize every product point into exactly one of three mandatory buckets:
-   - **Must-Have** (table-stakes baseline)
-   - **Differentiators** (sharp wedges exploiting competitor blind spots)
-   - **Anti-Patterns** (proven traps to deliberately avoid, aligned with Non-Goals)
-   Every bullet MUST cite a verifiable GitHub/Gitee/HN URL (flag unverified ideas as `[Hypothesis — needs validation]`).
-3. **Always render the Interactive Workbench**:
+1. Write `<PROJECT_DIR>/03_product_spec.md` categorizing every point into **Must-Have**, **Differentiators**, and **Anti-Patterns** with clickable URLs.
+2. Author `<PROJECT_DIR>/.alphadiff/report_data.json` following the **Report JSON Schema** below. Every string field may be either a plain string OR a bilingual object `{"zh": "...", "en": "..."}` (use bilingual objects whenever the user communicates in Chinese so the report's `EN / 中文` switcher translates both UI and insights cleanly!).
+3. Compile and open the publication-grade report immediately:
    ```bash
-   python <SKILL_DIR>/scripts/build_ui.py --project <PROJECT_DIR>
+   python <SKILL_DIR>/scripts/build_report.py --project <PROJECT_DIR> --open
    ```
-   Tell the user they can open `<PROJECT_DIR>/alphadiff-ui.html` immediately (Static Mode) or run `python <SKILL_DIR>/scripts/serve.py --project <PROJECT_DIR>` (Live Mode) to inspect the 3-column Spec Kanban and triage items directly.
+4. In chat, reply with a **5-line executive punchline** + the clickable path to `alphadiff-report.html`. Do NOT dump a 500-line Markdown wall into chat.
 
 ---
 
 ## Mode B: Periodic Semantic Diff (`alphadiff update`)
 
-Execute when invoked via `alphadiff update`:
-
-1. **Load state**: Read `01_brief.md` and `watchlist.yaml`. If missing, guide the user to Mode A first.
-2. **Fetch incremental deltas only (GitHub + Gitee)**:
+1. Read `<PROJECT_DIR>/01_brief.md` and `<PROJECT_DIR>/watchlist.yaml`.
+2. Run incremental Deep X-Ray (fetches strictly after `last_checked` on both GitHub & Gitee):
    ```bash
    python <SKILL_DIR>/scripts/fetch_signals.py --project <PROJECT_DIR>
    ```
-   Inspect **only changes strictly after `last_checked`** for each target (GitHub REST API for `github`, Gitee OpenAPI v5 for `gitee`).
-3. **Filter noise & classify semantic impact**:
-   - Drop cosmetic formatting, minor patch bumps, CI/CD chores, and irrelevant PRs (log counts in the Filtered Noise Log).
-   - Tag every meaningful shift with an explicit verdict and verifiable URL:
-     - **`Copy`** — adopt/absorb into our product.
-     - **`Counter`** — defend/sharpen our differentiator.
-     - **`Ignore`** — log and skip (explain link to Non-Goals).
-4. **Write report, advance cursor, & refresh Interactive Workbench**:
-   - Write `<PROJECT_DIR>/diffs/diff_YYYYMMDD.md` following `templates/diff_report.md`.
-   - Advance `last_checked` in `watchlist.yaml` to today (`YYYY-MM-DD`).
-   - Run `python <SKILL_DIR>/scripts/build_ui.py --project <PROJECT_DIR>` so `<PROJECT_DIR>/alphadiff-ui.html` reflects the latest radar & diff cards.
-   - Present a crisp executive summary (`Copy` / `Counter` / `Ignore` counts) and point the user to the interactive UI to approve/promote any spec changes (do not silently overwrite `03_product_spec.md` without confirmation or Live UI click).
+3. Read `.alphadiff/latest_signals.json`, discard chore/lint/patch noise, and classify every meaningful change into **`Copy`**, **`Counter`**, or **`Avoid`** (mapped to `Ignore` in Markdown if blocked by Non-Goals).
+4. Write `<PROJECT_DIR>/diffs/diff_YYYYMMDD.md` and update `last_checked` in `watchlist.yaml` to today (`YYYY-MM-DD`).
+5. Update `<PROJECT_DIR>/.alphadiff/report_data.json` with the incremental verdict, updated matrix deltas, new Voice of Customer quotes, and sprint decisions, then run:
+   ```bash
+   python <SKILL_DIR>/scripts/build_report.py --project <PROJECT_DIR> --open
+   ```
+
+---
+
+## Report JSON Schema (`.alphadiff/report_data.json`)
+
+Write valid JSON matching this structure before running `scripts/build_report.py`:
+
+```json
+{
+  "meta": {
+    "project": "flagship",
+    "mode": "0-to-1 Deep X-Ray | Weekly Diff",
+    "date": "YYYY-MM-DD",
+    "window": "YYYY-MM-DD → YYYY-MM-DD",
+    "forges": ["github", "gitee"],
+    "title": { "zh": "flagship 竞品深度情报简报", "en": "flagship Competitive Intelligence Brief" },
+    "subtitle": { "zh": "一句话说明本次对打的 3 个核心竞品与聚焦问题", "en": "..." }
+  },
+  "executive_verdict": {
+    "headline": { "zh": "一句敢下判断的结论，禁止废话", "en": "..." },
+    "opportunity": { "zh": "具体可切入的市场缺口", "en": "..." },
+    "threat": { "zh": "最紧迫的竞品动作", "en": "..." },
+    "trap": { "zh": "竞品踩过、我们坚决不碰的坑", "en": "..." }
+  },
+  "capability_matrix": {
+    "competitors": [
+      { "name": "CompA", "platform": "github", "stars": "12.4k" },
+      { "name": "CompB", "platform": "gitee", "stars": "4.8k" }
+    ],
+    "rows": [
+      {
+        "dimension": { "zh": "具体能力维度", "en": "Concrete Capability" },
+        "why": { "zh": "为什么影响留存/转化", "en": "Why it matters" },
+        "ours": { "status": "leading|parity|partial|missing|pain", "note": { "zh": "基于我们仓库的真实现状", "en": "..." } },
+        "competitors": {
+          "CompA": { "status": "pain", "note": { "zh": "具体表现", "en": "..." }, "cite": "Issue #142", "url": "https://..." },
+          "CompB": { "status": "leading", "note": { "zh": "具体表现", "en": "..." }, "cite": "v2.4", "url": "https://..." }
+        }
+      }
+    ]
+  },
+  "voice_of_customer": [
+    {
+      "target": "CompA",
+      "platform": "github",
+      "theme": { "zh": "冷启动慢", "en": "Slow Cold Start" },
+      "upvotes": 84,
+      "comments": 29,
+      "quote": "Verbatim quote from real Issue body/comment or HN thread",
+      "translation": { "zh": "（若原文为英文，这里给精准中文意译）", "en": "" },
+      "implication": { "zh": "对 flagship 的具体产品启示", "en": "..." },
+      "cite_label": "CompA #142",
+      "url": "https://..."
+    }
+  ],
+  "stack_xray": [
+    {
+      "name": "flagship",
+      "is_ours": true,
+      "language": "Python",
+      "license": "Apache-2.0",
+      "summary": { "zh": "基于本地代码扫描的真实架构定位", "en": "..." },
+      "stack": ["python-stdlib", "sqlite"],
+      "recent_bet": { "zh": "当前核心押注", "en": "..." },
+      "tradeoff": { "zh": "当前明显短板", "en": "..." }
+    }
+  ],
+  "decisions": [
+    {
+      "id": "DEC-01",
+      "verdict": "Copy|Counter|Avoid",
+      "priority": "P0|P1|P2",
+      "effort": "S|M|L",
+      "title": { "zh": "具体可执行标题", "en": "..." },
+      "competitor_move": { "zh": "竞品真实做法与数据", "en": "..." },
+      "our_gap": { "zh": "flagship 当前具体缺口", "en": "..." },
+      "plan": { "zh": "具体到模块/交互/验收标准的改法", "en": "..." },
+      "cite_label": "PR #418",
+      "url": "https://..."
+    }
+  ],
+  "appendix": {
+    "noise_filtered": ["owner/repo: filtered 42 chore/lint commits"],
+    "raw_sources": [{ "repo": "owner/repo", "note": "v2.4 release notes", "cite": "v2.4", "url": "https://..." }]
+  }
+}
+```
