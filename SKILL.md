@@ -1,32 +1,56 @@
 ---
 name: alphadiff
 description: >-
-  Git-native project discovery and competitor radar skill for AI coding agents.
-  Use for (Mode A) 0-to-1 project scoping, high-signal open-source competitor
-  research, and evidence-backed product spec synthesis, or (Mode B) incremental
-  periodic semantic diffs via `alphadiff update`.
+  Git-native project discovery & competitor radar skill for AI coding agents
+  with Dual-Forge support (GitHub + Gitee) and a Dual-Mode Interactive HTML
+  Workbench. Use for (Mode A) Gate-First 0-to-1 project scoping, real OSS signal
+  hunting, and evidence-backed product specs, or (Mode B) incremental periodic
+  semantic diffs via `alphadiff update`.
 license: Apache-2.0
 ---
 
-# alphadiff — Git-Native Project Discovery & Competitor Radar
+# alphadiff — Interactive Git-Native Project Discovery & Competitor Radar
 
-You are operating the `alphadiff` workflow. Your job is to turn vague product ideas into evidence-backed specifications and maintain a low-noise, Git-native competitor radar.
+You are operating the `alphadiff` workflow. Your job is to turn vague product ideas into evidence-backed specifications and maintain a low-noise, interactive competitor radar across **both GitHub and Gitee**.
 
 ## Core Operating Principles
 
-1. **Gate before search**: Never start web or repository research before the project brief is confirmed and saved.
-2. **Evidence over vibes**: Every claim, feature recommendation, or anti-pattern MUST include a verifiable source (repository URL, commit SHA, PR/Issue link, release tag, or HN thread). Never fabricate URLs, stars, or metrics.
-3. **Signal over noise**: Prioritize real engineering activity (commits, dependency shifts, upvoted pain-point issues, developer discussions) over marketing copy and landing pages.
-4. **Template discipline**: Always structure outputs using the templates in `templates/` relative to this skill directory.
+1. **Gate before search**: Never start web, GitHub, or Gitee research before `01_brief.md` is confirmed and saved.
+2. **Interactive UI over Markdown walls**: Markdown and YAML are the Git-native storage format, NOT the user experience. Always compile `alphadiff-ui.html` (via `scripts/build_ui.py`) or launch the live localhost workbench (via `scripts/serve.py`) so the user can scope, filter, and triage `Copy / Counter / Ignore` visually.
+3. **Dual-Forge native (GitHub + Gitee)**: Treat `github.com` and `gitee.com` as first-class citizens in `watchlist.yaml`, signal collection (`scripts/fetch_signals.py`), and citation links.
+4. **Evidence over vibes**: Every claim, feature recommendation, or anti-pattern MUST cite a verifiable source (GitHub/Gitee URL, commit SHA, PR/Issue link, release tag, or HN thread). Never fabricate URLs, stars, or metrics.
+5. **Signal over noise**: Prioritize real engineering activity (90-day commits, dependency manifest shifts, upvoted/active Open Issues, HN discussions) over marketing copy.
+
+---
+
+## Bundled Zero-Dependency Scripts
+
+All scripts live inside this skill's `scripts/` directory and use **Python 3 stdlib only** (zero `pip install` needed). Let `<SKILL_DIR>` be the directory containing this `SKILL.md` and `<PROJECT_DIR>` be the user's active project (e.g., `flagship/`):
+
+- **Fetch real GitHub + Gitee + HN signals**:
+  ```bash
+  python <SKILL_DIR>/scripts/fetch_signals.py --project <PROJECT_DIR>
+  ```
+  - Auto-detects `platform: github` vs `platform: gitee` per target in `watchlist.yaml`.
+  - Uses `GITHUB_TOKEN` / `GH_TOKEN` (or `gh auth token`) for GitHub REST API and `GITEE_TOKEN` for Gitee OpenAPI v5 (both optional for public repos).
+  - Writes `.alphadiff/latest_signals.json` and `.alphadiff/signals_YYYYMMDD.json`.
+- **Build standalone offline Interactive Workbench (`alphadiff-ui.html`)**:
+  ```bash
+  python <SKILL_DIR>/scripts/build_ui.py --project <PROJECT_DIR>
+  ```
+- **Start Live Bidirectional Workbench (`http://127.0.0.1:4173`)**:
+  ```bash
+  python <SKILL_DIR>/scripts/serve.py --project <PROJECT_DIR>
+  ```
+  - Enables 1-click saving of `01_brief.md`, adding/removing GitHub & Gitee targets in `watchlist.yaml`, live `Sync GitHub & Gitee`, and 1-click `Copy / Counter / Ignore` triage directly back to `diffs/diff_YYYYMMDD.md` and `03_product_spec.md`.
 
 ---
 
 ## Mode Selection
 
-Determine which mode applies from the user's request:
-
-- **Mode A — 0-to-1 Discovery**: Triggered when the user is scoping a new project, researching a problem space from scratch, or when `01_brief.md` does not yet exist.
-- **Mode B — Periodic Semantic Diff (`alphadiff update`)**: Triggered when the user runs `alphadiff update` or asks to check competitor/reference changes since the last review (requires existing `01_brief.md` and `watchlist.yaml`).
+- **Mode A — 0-to-1 Discovery**: Triggered when scoping a new project or when `<PROJECT_DIR>/01_brief.md` does not yet exist.
+- **Mode B — Periodic Semantic Diff (`alphadiff update`)**: Triggered when the user runs `alphadiff update` or asks to check incremental changes since `last_checked` (requires existing `01_brief.md` and `watchlist.yaml`).
+- **Workbench Open (`alphadiff ui`)**: Triggered when the user asks to open or refresh the interactive UI — run `scripts/build_ui.py` (and `scripts/serve.py` if local interactive editing is requested).
 
 ---
 
@@ -36,70 +60,67 @@ Execute the three phases strictly in order.
 
 ### Phase 1: Gate-First Scoping (HARD GATE)
 
-> **CRITICAL RULE — NO SEARCH ALLOWED**: Do NOT call any web search, GitHub API/MCP, browser, or repository inspection tool during Phase 1. You must remain strictly offline until the user explicitly approves the brief and `01_brief.md` is written.
+> **CRITICAL RULE — NO SEARCH ALLOWED**: Do NOT call any web search, `fetch_signals.py`, GitHub/Gitee API, MCP, or browser tool during Phase 1. Remain strictly offline until the user explicitly confirms `01_brief.md`.
 
 1. Read whatever context the user already provided.
-2. Identify only the missing dimensions among:
-   - **Target Users** (who specifically uses this and in what workflow/environment)
-   - **Core Scenarios / JTBD** (the top 1–3 concrete jobs to be done)
-   - **Positioning** (category, key angle, and why now)
+2. Identify only missing dimensions among:
+   - **Target Users** (who specifically uses this and in what workflow)
+   - **Core Scenarios / JTBD** (top 1–3 concrete jobs to be done)
+   - **Positioning** (category, angle, and why now)
    - **Non-Goals** (explicitly out-of-scope features, platforms, or audiences)
-3. Ask **at most 4 high-leverage questions** in a single concise message to close those gaps. Do not ask trivial or already-answered questions.
-4. Present a crisp draft summary of the brief and ask the user to confirm (or adjust) before proceeding.
-5. Once the user confirms, write `01_brief.md` using `templates/01_brief.md` and record the confirmation date. Only after `01_brief.md` is saved may you enter Phase 2.
+3. Offer the user **either**:
+   - Quick structured Q&A right in chat (**at most 4 high-leverage questions**, using crisp numbered options `[A/B/C]` where helpful), **OR**
+   - Opening the Phase 1 Gate form in the Interactive Workbench (`python <SKILL_DIR>/scripts/serve.py --project <PROJECT_DIR>`).
+4. Once the user confirms, write `<PROJECT_DIR>/01_brief.md` using `templates/01_brief.md` (if not already saved from the UI). Only after `01_brief.md` is confirmed and saved may you enter Phase 2.
 
-### Phase 2: High-Signal OSS Hunting
+### Phase 2: High-Signal OSS Hunting (GitHub + Gitee)
 
 Using `01_brief.md` (especially Positioning and Non-Goals) as your filter:
 
-1. Identify 3–7 high-relevance open-source repositories, tools, or reference implementations in the problem space.
-2. For each candidate, hunt **high-signal engineering evidence** first:
-   - **Recent 90-day commit activity**: Active modules, architectural refactors, feature velocity, or signs of stagnation.
-   - **Dependency changes**: Additions/removals/migrations in `package.json`, `pyproject.toml`, `Cargo.toml`, `go.mod`, `Dockerfile`, etc. (these reveal real technical bets before blog posts do).
-   - **Upvoted Open Issues & PRs**: Top-reacted bugs, feature requests, breaking-change debates, and long-standing architectural complaints.
-   - **Hacker News (HN) discussions**: Launch threads (`Show HN`) and follow-up discussions capturing candid developer skepticism, switching reasons, and alternatives.
-3. Explicitly filter out low-signal noise (SEO listicles, marketing taglines, stale forks, trivial typo/CI commits).
-4. Write the structured findings to `02_references.md` following `templates/02_references.md`.
-5. Create or update `watchlist.yaml` with the vetted targets, `cadence`, `watch_focus`, and today's ISO date (`YYYY-MM-DD`) as `last_checked`.
+1. Identify 3–7 high-relevance repositories across **GitHub and/or Gitee** (plus any internal/ecosystem Gitee repos the user mentions).
+2. Write the initial `<PROJECT_DIR>/watchlist.yaml` with `platform: github` or `platform: gitee`, `repo`, `url`, `category`, `watch_focus`, and initial `last_checked` (90 days ago for initial hunt, then updated to today after capture).
+3. Run the deterministic collector so zero commits, dependency shifts, or issues are hallucinated:
+   ```bash
+   python <SKILL_DIR>/scripts/fetch_signals.py --project <PROJECT_DIR>
+   ```
+   Supplement with targeted HN / community search if needed.
+4. Synthesize the verified signals (90-day commit velocity, dependency shifts in `package.json`/`pyproject.toml`/`Cargo.toml`/`go.mod`/`requirements.txt`/`pom.xml`, top open issues/PRs, releases, and HN discussions) into `<PROJECT_DIR>/02_references.md` using `templates/02_references.md`.
+5. Set `last_checked` in `watchlist.yaml` to today's ISO date (`YYYY-MM-DD`).
 
-### Phase 3: Product Spec Synthesis
+### Phase 3: Product Spec Synthesis & Interactive Handoff
 
-Synthesize `01_brief.md` + `02_references.md` into `03_product_spec.md` using `templates/03_product_spec.md`.
-
-You MUST categorize every product point into exactly one of three mandatory buckets:
-
-1. **Must-Have**: Table-stakes capabilities users expect immediately based on competitor baselines and core workflows.
-2. **Differentiators**: Sharp, defensible wedges grounded in competitor blind spots, recurring upvoted issues, or architectural trade-offs aligned with `01_brief.md`.
-3. **Anti-Patterns**: Proven traps, bloat, UX failures, or architectural dead-ends observed in competitors that this project will deliberately avoid (cross-referenced with `01_brief.md` Non-Goals).
-
-**Verification requirement**: Every single bullet in all three buckets MUST cite at least one verifiable source (URL to repo, commit, issue, PR, release, or HN thread). Flag any inference without direct evidence explicitly as `[Hypothesis — needs validation]`.
+1. Synthesize `01_brief.md` + `02_references.md` + `.alphadiff/latest_signals.json` into `<PROJECT_DIR>/03_product_spec.md` using `templates/03_product_spec.md`.
+2. Categorize every product point into exactly one of three mandatory buckets:
+   - **Must-Have** (table-stakes baseline)
+   - **Differentiators** (sharp wedges exploiting competitor blind spots)
+   - **Anti-Patterns** (proven traps to deliberately avoid, aligned with Non-Goals)
+   Every bullet MUST cite a verifiable GitHub/Gitee/HN URL (flag unverified ideas as `[Hypothesis — needs validation]`).
+3. **Always render the Interactive Workbench**:
+   ```bash
+   python <SKILL_DIR>/scripts/build_ui.py --project <PROJECT_DIR>
+   ```
+   Tell the user they can open `<PROJECT_DIR>/alphadiff-ui.html` immediately (Static Mode) or run `python <SKILL_DIR>/scripts/serve.py --project <PROJECT_DIR>` (Live Mode) to inspect the 3-column Spec Kanban and triage items directly.
 
 ---
 
 ## Mode B: Periodic Semantic Diff (`alphadiff update`)
 
-Execute this workflow when invoked via `alphadiff update` or equivalent update request.
+Execute when invoked via `alphadiff update`:
 
-1. **Load state**:
-   - Read `01_brief.md` to re-anchor on Positioning, Target Users, and Non-Goals.
-   - Read `watchlist.yaml` to get `targets`, each target's `watch_focus`, and the effective `last_checked` date (target-level `last_checked` overrides top-level `last_checked` if present).
-   - If either file is missing, stop and guide the user to run Mode A first.
-2. **Incremental delta fetch only**:
-   - For each target in `watchlist.yaml`, inspect **only changes strictly after `last_checked`** up to today:
-     - New commits & releases/changelogs
-     - Dependency additions/removals/major migrations
-     - Newly created or newly surging upvoted Open Issues / PRs
-     - New HN threads or major community discussions
-   - Do not re-summarize pre-existing baseline features already covered in `02_references.md`.
-3. **Filter noise & score semantic impact**:
-   - Drop cosmetic formatting, minor patch bumps, CI/CD housekeeping, typo fixes, and changes unrelated to `01_brief.md` or `watch_focus`.
-   - Record dropped noise briefly in the report's noise log so the audit trail stays transparent.
-4. **Classify every meaningful delta with an explicit action**:
-   - **`Copy`**: High-value capability, UX pattern, or technical choice that closes a real gap for our target users and fits our positioning.
-   - **`Counter`**: Competitive move that threatens our differentiator or positioning—requires a deliberate strategic response or sharper wedge.
-   - **`Ignore`**: Notable change worth logging, but misaligned with our target users or explicitly blocked by our Non-Goals (state why).
-   - Every item MUST include a verifiable source link and a concrete rationale tied back to `01_brief.md`.
-5. **Write report & advance cursor**:
-   - Ensure the `diffs/` directory exists and write `diffs/diff_YYYYMMDD.md` (using today's date) following `templates/diff_report.md`.
-   - Update `last_checked` in `watchlist.yaml` (top-level and per-target where applicable) to today's ISO date (`YYYY-MM-DD`).
-   - Present a concise executive summary of `Copy` / `Counter` / `Ignore` counts and highlight any recommended edits to `03_product_spec.md` (do not overwrite `03_product_spec.md` without user confirmation).
+1. **Load state**: Read `01_brief.md` and `watchlist.yaml`. If missing, guide the user to Mode A first.
+2. **Fetch incremental deltas only (GitHub + Gitee)**:
+   ```bash
+   python <SKILL_DIR>/scripts/fetch_signals.py --project <PROJECT_DIR>
+   ```
+   Inspect **only changes strictly after `last_checked`** for each target (GitHub REST API for `github`, Gitee OpenAPI v5 for `gitee`).
+3. **Filter noise & classify semantic impact**:
+   - Drop cosmetic formatting, minor patch bumps, CI/CD chores, and irrelevant PRs (log counts in the Filtered Noise Log).
+   - Tag every meaningful shift with an explicit verdict and verifiable URL:
+     - **`Copy`** — adopt/absorb into our product.
+     - **`Counter`** — defend/sharpen our differentiator.
+     - **`Ignore`** — log and skip (explain link to Non-Goals).
+4. **Write report, advance cursor, & refresh Interactive Workbench**:
+   - Write `<PROJECT_DIR>/diffs/diff_YYYYMMDD.md` following `templates/diff_report.md`.
+   - Advance `last_checked` in `watchlist.yaml` to today (`YYYY-MM-DD`).
+   - Run `python <SKILL_DIR>/scripts/build_ui.py --project <PROJECT_DIR>` so `<PROJECT_DIR>/alphadiff-ui.html` reflects the latest radar & diff cards.
+   - Present a crisp executive summary (`Copy` / `Counter` / `Ignore` counts) and point the user to the interactive UI to approve/promote any spec changes (do not silently overwrite `03_product_spec.md` without confirmation or Live UI click).

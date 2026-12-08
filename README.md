@@ -4,23 +4,24 @@
 
 # alphadiff
 
-**Git-native project discovery & competitor radar skill for AI coding agents.**
+**Git-native project discovery & competitor radar skill for AI coding agents — with a Dual-Mode Interactive Workbench and native GitHub + Gitee support.**
 
-*Stop letting AI agents hallucinate PRDs from SEO blog posts. Scope tightly, mine real engineering signals, and diff your competitors like code.*
+*Markdown is for Git. Real product decisions deserve an interactive workbench.*
 
 <p>
   <a href="LICENSE"><img src="https://img.shields.io/badge/License-Apache--2.0-34D399?style=for-the-badge" alt="License: Apache-2.0"></a>
   <a href="SKILL.md"><img src="https://img.shields.io/badge/Agent_Skill-SKILL.md-38BDF8?style=for-the-badge" alt="Agent Skill Spec"></a>
-  <img src="https://img.shields.io/badge/Works_With-WorkBuddy_%7C_Claude_Code_%7C_Cursor-A78BFA?style=for-the-badge" alt="Compatible Agents">
-  <img src="https://img.shields.io/badge/Dependencies-Zero-64748B?style=for-the-badge" alt="Zero Dependencies">
+  <img src="https://img.shields.io/badge/Forges-GitHub_%2B_Gitee-F43F5E?style=for-the-badge" alt="GitHub and Gitee Support">
+  <img src="https://img.shields.io/badge/UI-Dual--Mode_Workbench-A78BFA?style=for-the-badge" alt="Dual-Mode Interactive UI">
+  <img src="https://img.shields.io/badge/Dependencies-Zero_(Python_Stdlib)-64748B?style=for-the-badge" alt="Zero Dependencies">
 </p>
 
 <p>
   <a href="#why-alphadiff">Why alphadiff</a> ·
-  <a href="#how-it-works">How It Works</a> ·
+  <a href="#interactive-workbench-dual-mode">Interactive Workbench</a> ·
+  <a href="#github--gitee-dual-forge-engine">GitHub + Gitee Engine</a> ·
+  <a href="#how-it-works">Architecture</a> ·
   <a href="#quick-start">Quick Start</a> ·
-  <a href="#what-it-outputs">Output Preview</a> ·
-  <a href="#repository-structure">Structure</a> ·
   <a href="#roadmap">Roadmap</a>
 </p>
 
@@ -30,44 +31,69 @@
 
 ## Why `alphadiff`?
 
-When you ask an AI coding agent to *"research competitors and help me design a new tool"*, the default failure mode is painfully predictable:
+Reading 800-line AI-generated Markdown walls to make product decisions is broken. Letting agents blindly Google SEO blogs before locking your scope is even worse.
 
-| Typical AI Research Prompt | `alphadiff` Skill |
+| Typical AI Research Prompt | `alphadiff` v0.2 |
 | :--- | :--- |
-| Immediately Googles landing pages & SEO listicles before understanding your scope | **Gate-First Scoping** — asks **at most 4 high-leverage questions**; **zero search** until `01_brief.md` is confirmed |
-| Summarizes marketing taglines and outdated feature tables | **High-Signal OSS Hunting** — inspects **last 90-day commits**, dependency shifts, upvoted Open Issues, and HN threads |
-| Outputs a bloated 15-page wishlist with unverified claims | **Evidence-Locked Spec** — forces every point into **`Must-Have`**, **`Differentiators`**, or **`Anti-Patterns`** with verifiable URLs |
-| Goes stale the day after launch; re-running repeats the same noise | **Git-Style Semantic Diffs** — `alphadiff update` fetches **only deltas since `last_checked`** and tags every shift **`Copy`**, **`Counter`**, or **`Ignore`** |
-| Trapped in ephemeral chat history | **100% Git-Native** — clean, diffable Markdown & YAML committed right alongside your code |
+| Dumps walls of unreadable Markdown in chat | **Dual-Mode Interactive Workbench** — visual Scoping Gate form, 3-column Spec Kanban, GitHub/Gitee Radar Matrix, and 1-click **`Copy` / `Counter` / `Ignore`** triage |
+| Only understands GitHub (or guesses from stale web search) | **Native GitHub + Gitee Dual-Forge Collector** — deterministic Python stdlib script queries **GitHub REST API** & **Gitee OpenAPI v5** directly for commits, dependency manifest diffs, open issues, PRs, releases, and HN threads |
+| Googles landing pages before understanding your constraints | **Gate-First Scoping** — ≤ 4 high-leverage questions; **zero search** until `01_brief.md` is locked |
+| Unverified wishlists with hallucinated links | **Evidence-Locked Spec** — every item forced into **`Must-Have`**, **`Differentiators`**, or **`Anti-Patterns`** with clickable citations |
+| Stale the day after creation | **Git-Style Semantic Diffs** — `alphadiff update` scans strictly after `last_checked`, filters lint/chore noise, and writes `diffs/diff_YYYYMMDD.md` |
 
 ---
 
-## Core Capabilities
+## Interactive Workbench (Dual-Mode)
 
-### 1. Gate-First Scoping (`Mode A · Phase 1`)
-Before running a single query, `alphadiff` puts your agent behind a **Hard Gate**:
-- Locks down **Target Users**, **Core Scenarios (JTBD)**, **Positioning**, and explicit **Non-Goals** in **≤ 4 sharp questions**.
-- Strictly forbids any web or repo search until you approve and save `01_brief.md`.
-- Eliminates scope drift and prevents competitor feature-envy before research even starts.
+`alphadiff` keeps Markdown & YAML as the **Git-native source of truth**, while giving humans a fast, zero-dependency visual UI (`templates/ui_app.html`) that works in **two seamless modes**:
 
-### 2. High-Signal OSS Hunting (`Mode A · Phase 2 & 3`)
-Codebases don't lie; landing pages do. `alphadiff` prioritizes verifiable engineering truth:
-- **90-Day Commit Velocity** — what maintainers are *actually* shipping vs. what's abandoned.
-- **Dependency Shifts** — real bets exposed in `package.json`, `pyproject.toml`, `Cargo.toml`, and `go.mod`.
-- **Upvoted Open Issues & PRs** — where users are actively bleeding and incumbents are slow to respond.
-- **Hacker News Threads** — candid developer skepticism, switching triggers, and hidden alternatives.
+| Mode | How to Open | What You Can Do |
+| :--- | :--- | :--- |
+| **Live Auto-Write Mode** *(Recommended)* | `python scripts/serve.py --project ./flagship` (opens `http://127.0.0.1:4173`) | Edit & lock `01_brief.md` in a form · Add/remove **GitHub & Gitee** targets · Click **↻ Sync GitHub & Gitee** live · Click **`+ Copy` / `~ Counter` / `- Ignore`** to write straight to `diffs/diff_YYYYMMDD.md` & `03_product_spec.md` with zero copy-pasting |
+| **Static Offline Mode** *(Zero Server)* | `python scripts/build_ui.py --project ./flagship` → open `alphadiff-ui.html` directly in browser or WorkBuddy preview | Full 4-tab interactive dashboard offline (search, forge filter, Spec Kanban, Diff timeline) · Click decisions locally and hit **📋 Copy Decisions for Agent** to send them back in 1 paste |
 
-Findings land in `02_references.md` + `watchlist.yaml`, then synthesize into `03_product_spec.md` across three mandatory buckets (**Must-Have** / **Differentiators** / **Anti-Patterns**), where every claim must carry a clickable source.
+### 4 Purpose-Built Views
+1. **`01 · Scoping Gate`** — Interactive Phase 1 brief editor & Gate Lock switch (`01_brief.md`).
+2. **`02 · Radar & Live Triage`** — KPI strip, **GitHub** & **Gitee** target cards, signal type filters (`Release` / `Dep Shift` / `Issue` / `Commit` / `HN`), and 1-click `Copy / Counter / Ignore` triage buttons.
+3. **`03 · Product Spec Board`** — 3-column Kanban board (**Must-Have** · **Differentiators** · **Anti-Patterns**) with live search, clickable evidence URLs, and quick-add form.
+4. **`04 · Semantic Diffs`** — Versioned timeline switcher across `diffs/diff_YYYYMMDD.md` reports with verdict filters.
 
-### 3. Git-Style Semantic Diffs (`Mode B · alphadiff update`)
-Treat competitive intelligence like `git diff` instead of another unread newsletter:
-- Reads `01_brief.md` + `watchlist.yaml` and scans **strictly after `last_checked`**.
-- Strips away chore/lint/patch-bump noise and logs what was filtered.
-- Writes a dated `diffs/diff_YYYYMMDD.md` tagging every meaningful market move with an unambiguous verdict:
-  - **`Copy`** — closes a real gap for your target users; worth absorbing.
-  - **`Counter`** — pressures one of your differentiators; demands a deliberate response.
-  - **`Ignore`** — notable shift, but blocked by your Non-Goals; logged and skipped.
-- Advances `last_checked` automatically so next week's run stays razor-thin.
+---
+
+## GitHub + Gitee Dual-Forge Engine
+
+Teams in China and global OSS projects often split across **Gitee** and **GitHub**. `scripts/fetch_signals.py` natively supports both with **zero third-party dependencies**:
+
+```yaml
+targets:
+  - name: "global-benchmark"
+    platform: "github"                      # Uses GitHub REST API v3
+    repo: "org-a/competitor-a"
+    url: "https://github.com/org-a/competitor-a"
+    last_checked: "2026-11-15"
+
+  - name: "domestic-benchmark"
+    platform: "gitee"                       # Uses Gitee OpenAPI v5
+    repo: "org-b/competitor-b"
+    url: "https://gitee.com/org-b/competitor-b"
+    last_checked: "2026-11-15"
+```
+
+- **Auto-detection**: Even if `platform` is omitted, URLs containing `gitee.com` route automatically to Gitee OpenAPI v5 (`https://gitee.com/api/v5`).
+- **Real engineering signals collected per repo**:
+  - Non-noise commits since `last_checked` (automatically filters `chore:`, `ci:`, `docs:`, `lint:`, merge commits, and patch bumps)
+  - Dependency manifest shifts (`package.json`, `pyproject.toml`, `Cargo.toml`, `go.mod`, `requirements.txt`, `pom.xml`)
+  - Top active/upvoted Open Issues & Pull Requests
+  - Releases & changelogs since `last_checked`
+  - Optional Hacker News discussions via Algolia API
+- **Authentication (optional for public repos)**:
+  ```bash
+  # GitHub (automatically falls back to `gh auth token` if installed)
+  export GITHUB_TOKEN="ghp_..."
+
+  # Gitee (for private repos or higher API rate limits)
+  export GITEE_TOKEN="your_gitee_personal_access_token"
+  ```
 
 ---
 
@@ -77,134 +103,88 @@ Treat competitive intelligence like `git diff` instead of another unread newslet
 flowchart LR
     subgraph A["Mode A · 0-to-1 Discovery"]
         direction TB
-        P1["Phase 1: Hard Gate\n≤ 4 questions · No search"] --> B["01_brief.md\n(User Confirmed)"]
-        B --> P2["Phase 2: OSS Hunting\n90d commits · deps · issues · HN"]
+        P1["Phase 1: Hard Gate\nInteractive Form or ≤4 Qs\n(No Search Allowed)"] --> B["01_brief.md\n(Locked)"]
+        B --> P2["Phase 2: Dual-Forge Hunt\nscripts/fetch_signals.py\nGitHub API + Gitee API v5 + HN"]
         P2 --> R["02_references.md\n+ watchlist.yaml"]
         R --> P3["Phase 3: Spec Synthesis\nMust-Have · Differentiators · Anti-Patterns"]
-        P3 --> S["03_product_spec.md\n(Every point cited)"]
+        P3 --> S["03_product_spec.md"]
+    end
+
+    subgraph UI["Dual-Mode Interactive Workbench"]
+        direction TB
+        LIVE["serve.py (localhost:4173)\nLive Sync & Auto-Write"]
+        STAT["build_ui.py → alphadiff-ui.html\nOffline Preview & Copy Prompt"]
     end
 
     subgraph BMode["Mode B · alphadiff update"]
         direction TB
-        U["Trigger: alphadiff update"] --> D["Incremental Fetch\nOnly changes > last_checked"]
-        D --> F["Noise Filter\nDrop chores / lint / patch bumps"]
+        U["Incremental Delta Fetch\nChanges > last_checked"] --> F["Noise Filter\nDrop chores / lint / merges"]
         F --> OUT["diffs/diff_YYYYMMDD.md\nCopy · Counter · Ignore"]
-        OUT --> CUR["Update last_checked\nin watchlist.yaml"]
+        OUT --> CUR["Advance last_checked\nin watchlist.yaml"]
     end
 
+    S --> UI
     B -.-> U
     R -.-> U
+    OUT --> UI
+    LIVE -.->|"1-click Triage & Gate Lock"| S
 ```
 
 ---
 
 ## Quick Start
 
-`alphadiff` is a **pure, zero-dependency Agent Skill** built on the standard `SKILL.md` format. Pick your agent and get running in 30 seconds:
+### 1. Install the Skill into Your Coding Agent
 
-### WorkBuddy
-1. Open **WorkBuddy** → **Skills** → **Import from GitHub**.
-2. Paste the repository URL:
-   ```text
-   https://github.com/ZyxxyzLeo/alphadiff
-   ```
-3. Confirm import, then invoke directly in chat.
+#### WorkBuddy
+1. Open **WorkBuddy** → **Skills** → **Import from GitHub** (or your Gitee mirror URL).
+2. Paste `https://github.com/ZyxxyzLeo/alphadiff` and confirm import.
 
-### Claude Code
+#### Claude Code
 ```bash
-# User-level (available in every repo)
+# User-level (works in every project, e.g. flagship/)
 git clone https://github.com/ZyxxyzLeo/alphadiff.git ~/.claude/skills/alphadiff
-
-# Or project-level
-git clone https://github.com/ZyxxyzLeo/alphadiff.git .claude/skills/alphadiff
 ```
 
-### Cursor
+#### Cursor / Antigravity / Other `SKILL.md` Agents
 ```bash
-# Project-level
-git clone https://github.com/ZyxxyzLeo/alphadiff.git .cursor/skills/alphadiff
-
-# Or user-level
+# Cursor
 git clone https://github.com/ZyxxyzLeo/alphadiff.git ~/.cursor/skills/alphadiff
-```
 
-### Antigravity / Codex / Other `SKILL.md` Agents
-```bash
+# Antigravity / generic Agent Skills directory
 git clone https://github.com/ZyxxyzLeo/alphadiff.git .agents/skills/alphadiff
 ```
 
-### First Prompts to Try
+### 2. Run Inside Your Project Directory (e.g. `flagship/`)
+
+```bash
+# Launch the Live Interactive Workbench for flagship/ (auto-opens browser)
+python /path/to/alphadiff/scripts/serve.py --project ./flagship
+
+# Or fetch GitHub + Gitee signals and compile a standalone offline HTML snapshot
+python /path/to/alphadiff/scripts/fetch_signals.py --project ./flagship
+python /path/to/alphadiff/scripts/build_ui.py --project ./flagship
+```
+
+Or simply prompt your agent inside `flagship/`:
 
 ```text
-# Mode A — Start a disciplined 0-to-1 project discovery
-Use alphadiff to scope and research my new project: a local-first eval harness for LLM prompts.
+# Mode A — Start 0-to-1 discovery
+Use alphadiff to scope flagship and launch the interactive workbench.
 
-# Mode B — Run your weekly competitive radar diff
+# Mode B — Weekly GitHub + Gitee competitor diff
 alphadiff update
 ```
 
----
+### Optional: Dual-Remote Sync (GitHub + Gitee)
 
-## What It Outputs
+Keep your own `alphadiff` fork or `flagship` project mirrored across both GitHub and Gitee:
 
-<details>
-<summary><strong>Preview: <code>diffs/diff_20261208.md</code> (Mode B Semantic Diff Report)</strong></summary>
-
-```markdown
-# Semantic Diff Report — 2026-12-08
-
-- **Window Covered**: 2026-12-01 → 2026-12-08
-- **Targets Checked**: 4
-
-## 1. Executive Summary
-- **Copy**: 1 item
-- **Counter**: 1 item
-- **Ignore**: 1 item
-- **Headline Takeaway**: Competitor A shipped local SQLite caching to solve their #1 latency complaint; Competitor B launched a zero-config CLI init overlapping our onboarding wedge.
-
-## 2. Semantic Changes & Action Recommendations
-
-### Copy (Adopt / Absorb)
-- **[competitor-a] Local SQLite response cache for offline replay**
-  - **Evidence**: https://github.com/org-a/competitor-a/pull/418
-  - **Impact on Us**: Directly solves our Scenario 2 (offline prompt iteration).
-  - **Recommended Action**: Add deterministic local cache to `MH-03`.
-
-### Counter (Defend / Differentiate)
-- **[competitor-b] Zero-config CLI init in v2.4.0**
-  - **Evidence**: https://github.com/org-b/competitor-b/releases/tag/v2.4.0
-  - **Impact on Us**: Narrows our setup-speed differentiator (`DF-01`).
-  - **Recommended Action**: Double down on Git-native diffable YAML specs (their init still requires cloud login).
-
-### Ignore (Log & Skip)
-- **[competitor-a] Enterprise SAML SSO module**
-  - **Evidence**: https://github.com/org-a/competitor-a/commit/9f2a1c0
-  - **Why Ignore**: Explicitly excluded by `01_brief.md` Non-Goal #2 (solo & small-team local workflow).
+```bash
+git remote add gitee https://gitee.com/<your-username>/alphadiff.git
+git push origin main
+git push gitee main
 ```
-
-</details>
-
-<details>
-<summary><strong>Preview: <code>03_product_spec.md</code> (Mode A Evidence-Locked Spec)</strong></summary>
-
-```markdown
-## 1. Must-Have (Table Stakes)
-| ID | Capability | User Scenario | Verifiable Evidence | Priority |
-| :--- | :--- | :--- | :--- | :--- |
-| `MH-01` | Sub-second local CLI run | Scenario 1 | `org-a/repo#142` (84 👍 complaining about 8s cold start) | `P0` |
-
-## 2. Differentiators (Wedges & Advantages)
-| ID | Differentiator | Blind Spot Exploited | Verifiable Evidence | Defensibility |
-| :--- | :--- | :--- | :--- | :--- |
-| `DF-01` | Git-native YAML/MD state | Incumbents lock state in SaaS DBs | HN thread `item?id=41982011` | Zero vendor lock-in |
-
-## 3. Anti-Patterns (Deliberate Avoidances)
-| ID | Anti-Pattern | Observed Failure Mode | Verifiable Evidence | Related Non-Goal |
-| :--- | :--- | :--- | :--- | :--- |
-| `AP-01` | Mandatory cloud account | Top churn reason in OSS launches | `org-b/repo#209` (61 👍) | Non-Goal #1 (Local-first) |
-```
-
-</details>
 
 ---
 
@@ -213,52 +193,34 @@ alphadiff update
 ```text
 alphadiff/
 ├── assets/
-│   └── banner.svg             # Crisp vector hero banner (GitHub light & dark ready)
+│   └── banner.svg             # Vector hero banner (GitHub light & dark ready)
+├── scripts/
+│   ├── state_parser.py        # Zero-dep Markdown / YAML / JSON state engine
+│   ├── fetch_signals.py       # Dual-Forge collector (GitHub REST + Gitee API v5 + HN)
+│   ├── build_ui.py            # Compiles standalone offline `alphadiff-ui.html`
+│   └── serve.py               # Localhost interactive workbench with live file writeback
 ├── templates/
-│   ├── 01_brief.md            # Phase 1 Gate-confirmed project brief template
+│   ├── ui_app.html            # Dual-Mode Interactive Workbench UI
+│   ├── 01_brief.md            # Phase 1 Gate brief template
 │   ├── 02_references.md       # Phase 2 high-signal OSS research template
 │   ├── 03_product_spec.md     # Phase 3 Must-Have / Differentiators / Anti-Patterns spec
-│   └── diff_report.md         # Mode B incremental semantic diff report template
-├── SKILL.md                   # Core agent instructions (Mode A & Mode B state machine)
-├── watchlist.yaml             # Example competitor radar manifest with last_checked cursor
+│   └── diff_report.md         # Mode B incremental semantic diff template
+├── SKILL.md                   # Agent skill instructions (Mode A, Mode B, Dual-Forge, UI)
+├── watchlist.yaml             # Dual-forge example manifest (GitHub + Gitee)
 ├── LICENSE                    # Apache-2.0
 └── README.md
-```
-
-When run inside your own project repository, `alphadiff` produces clean, version-controlled artifacts:
-
-```text
-your-project/
-├── 01_brief.md
-├── 02_references.md
-├── 03_product_spec.md
-├── watchlist.yaml
-└── diffs/
-    ├── diff_20261208.md
-    └── diff_20261215.md
 ```
 
 ---
 
 ## Roadmap
 
-- [x] Standard `SKILL.md` spec with Mode A (Gate-First 0-to-1) and Mode B (`alphadiff update`)
-- [x] Structured Markdown templates (`01_brief`, `02_references`, `03_product_spec`, `diff_report`)
-- [x] Multi-agent setup guides (WorkBuddy, Claude Code, Cursor, Antigravity)
-- [ ] GitHub Actions cron recipe for automated weekly `alphadiff update` PRs
-- [ ] Optional GitHub MCP / `gh` CLI signal collector prompts for zero-hallucination commit & issue extraction
+- [x] Gate-First 0-to-1 Discovery (`Mode A`) & Incremental Semantic Diff (`Mode B`)
+- [x] **Dual-Forge Collector** (`GitHub REST API` + `Gitee OpenAPI v5` + HN Algolia) with zero dependencies
+- [x] **Dual-Mode Interactive Workbench** (Live localhost writeback + Offline static HTML snapshot)
+- [ ] GitLab / self-hosted Gitea forge adapter
+- [ ] GitHub Actions & Gitee Go workflow templates for automated weekly diff PRs
 - [ ] Curated community `watchlist.yaml` presets (AI Agents, DevTools, Local-First Apps)
-
----
-
-## Contributing
-
-Contributions are welcome! Whether it's a sharper prompt guardrail, a better template, a GitHub Action automation recipe, or an example `watchlist.yaml`:
-
-1. Fork the repository
-2. Create a feature branch (`git checkout -b feat/your-improvement`)
-3. Commit your changes (`git commit -m "feat: add ..."`)
-4. Open a Pull Request
 
 ---
 
@@ -268,5 +230,5 @@ Released under the [Apache License 2.0](LICENSE).
 
 <div align="center">
   <br />
-  <sub>If <code>alphadiff</code> saves you from building the wrong thing, consider dropping a ⭐ on the repo.</sub>
+  <sub>If <code>alphadiff</code> saves you from reading Markdown walls and building the wrong thing, consider dropping a ⭐ on the repo.</sub>
 </div>

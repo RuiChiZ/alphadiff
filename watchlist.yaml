@@ -1,14 +1,15 @@
 # alphadiff Watchlist Configuration
-# Used by `alphadiff update` (Mode B) to run incremental semantic diffs.
+# Supports both GitHub (platform: github) and Gitee (platform: gitee) targets.
+# Used by `alphadiff update` (Mode B) and `scripts/fetch_signals.py`.
 
 project:
-  name: "example-ai-devtools"
+  name: "flagship"
   brief: "./01_brief.md"
   references: "./02_references.md"
   spec: "./03_product_spec.md"
 
 cadence: "weekly" # daily | weekly | biweekly | monthly
-last_checked: "2026-01-15" # Global cursor (YYYY-MM-DD); updated after each `alphadiff update`
+last_checked: "2026-11-15" # Global cursor (YYYY-MM-DD); updated after each `alphadiff update`
 
 watch_focus:
   - "architecture-and-runtime"
@@ -18,25 +19,27 @@ watch_focus:
   - "hn-developer-sentiment"
 
 targets:
-  - name: "example-competitor-a"
+  - name: "example-github-competitor"
+    platform: "github"
     repo: "org-a/competitor-a"
     url: "https://github.com/org-a/competitor-a"
     category: "direct-competitor" # direct-competitor | adjacent | OSS-building-block
-    last_checked: "2026-01-15"
+    last_checked: "2026-11-15"
     watch_focus:
       - "commits-and-releases"
       - "package-dependencies"
       - "upvoted-issues"
       - "hn-discussions"
-    notes: "Primary OSS benchmark for workflow UX and plugin ecosystem."
+    notes: "Primary GitHub OSS benchmark for workflow UX and plugin ecosystem."
 
-  - name: "example-competitor-b"
+  - name: "example-gitee-competitor"
+    platform: "gitee"
     repo: "org-b/competitor-b"
-    url: "https://github.com/org-b/competitor-b"
-    category: "adjacent"
-    last_checked: "2026-01-15"
+    url: "https://gitee.com/org-b/competitor-b"
+    category: "direct-competitor"
+    last_checked: "2026-11-15"
     watch_focus:
-      - "architecture-and-runtime"
-      - "breaking-changes"
+      - "commits-and-releases"
+      - "package-dependencies"
       - "upvoted-issues"
-    notes: "Strong CLI ergonomics; watch how they handle local-first state and diffing."
+    notes: "Primary Gitee ecosystem reference; set GITEE_TOKEN env var for private repos or higher rate limits."

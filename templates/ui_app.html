@@ -1,0 +1,937 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>alphadiff — Interactive Project Discovery &amp; Competitor Radar</title>
+<style>
+  :root {
+    --bg: #0b0f17;
+    --surface: #111827;
+    --surface-2: #161f32;
+    --border: #243045;
+    --text: #f1f5f9;
+    --muted: #94a3b8;
+    --dim: #64748b;
+    --emerald: #34d399;
+    --emerald-bg: rgba(16, 185, 129, 0.14);
+    --amber: #fbbf24;
+    --amber-bg: rgba(245, 158, 11, 0.14);
+    --rose: #fb7185;
+    --rose-bg: rgba(244, 63, 94, 0.14);
+    --sky: #38bdf8;
+    --sky-bg: rgba(56, 189, 248, 0.14);
+    --violet: #a78bfa;
+    --gitee: #f43f5e;
+    --github: #e2e8f0;
+    --radius: 12px;
+    --mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+    --sans: -apple-system, BlinkMacSystemFont, "Segoe UI", Inter, Roboto, sans-serif;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    background: var(--bg);
+    color: var(--text);
+    font-family: var(--sans);
+    font-size: 14px;
+    line-height: 1.55;
+  }
+  a { color: var(--sky); text-decoration: none; }
+  a:hover { text-decoration: underline; }
+  button, input, select, textarea { font-family: inherit; font-size: 13px; }
+
+  /* Topbar */
+  .topbar {
+    position: sticky; top: 0; z-index: 40;
+    display: flex; align-items: center; justify-content: space-between; gap: 16px;
+    padding: 12px 24px;
+    background: rgba(11, 15, 23, 0.88);
+    backdrop-filter: blur(10px);
+    border-bottom: 1px solid var(--border);
+  }
+  .brand { display: flex; align-items: center; gap: 12px; }
+  .logo {
+    font-weight: 800; font-size: 19px; letter-spacing: -0.6px;
+  }
+  .logo span {
+    background: linear-gradient(90deg, var(--emerald), var(--sky), var(--violet));
+    -webkit-background-clip: text; color: transparent;
+  }
+  .proj-chip {
+    padding: 3px 10px; border-radius: 999px; background: var(--surface-2);
+    border: 1px solid var(--border); font-family: var(--mono); font-size: 12px; color: var(--muted);
+  }
+  .mode-pill {
+    display: inline-flex; align-items: center; gap: 6px;
+    padding: 4px 10px; border-radius: 999px; font-family: var(--mono); font-size: 11px; font-weight: 600;
+  }
+  .mode-pill.live { background: var(--emerald-bg); color: var(--emerald); border: 1px solid rgba(52,211,153,0.35); }
+  .mode-pill.static { background: var(--sky-bg); color: var(--sky); border: 1px solid rgba(56,189,248,0.35); }
+  .dot { width: 7px; height: 7px; border-radius: 50%; background: currentColor; }
+  .actions { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+
+  .btn {
+    display: inline-flex; align-items: center; gap: 6px;
+    padding: 7px 13px; border-radius: 8px; border: 1px solid var(--border);
+    background: var(--surface-2); color: var(--text); cursor: pointer; font-weight: 500;
+    transition: all 0.15s ease;
+  }
+  .btn:hover { border-color: #3b4f70; background: #1c283f; }
+  .btn.primary { background: #059669; border-color: #10b981; color: #fff; }
+  .btn.primary:hover { background: #10b981; }
+  .btn.sky { background: #0284c7; border-color: #38bdf8; color: #fff; }
+  .btn.sky:hover { background: #0ea5e9; }
+  .btn.sm { padding: 4px 9px; font-size: 12px; border-radius: 6px; }
+  .btn.copy.active, .btn.copy:hover { background: var(--emerald-bg); border-color: var(--emerald); color: var(--emerald); }
+  .btn.counter.active, .btn.counter:hover { background: var(--amber-bg); border-color: var(--amber); color: var(--amber); }
+  .btn.ignore.active, .btn.ignore:hover { background: rgba(148,163,184,0.16); border-color: var(--muted); color: var(--text); }
+  .btn:disabled { opacity: 0.5; cursor: not-allowed; }
+
+  /* Tabs */
+  .tabs {
+    display: flex; gap: 6px; padding: 12px 24px 0;
+    border-bottom: 1px solid var(--border); background: var(--bg);
+    overflow-x: auto;
+  }
+  .tab {
+    padding: 9px 15px; border: none; background: transparent; color: var(--muted);
+    cursor: pointer; font-weight: 600; border-bottom: 2px solid transparent;
+    display: inline-flex; align-items: center; gap: 8px; white-space: nowrap;
+  }
+  .tab:hover { color: var(--text); }
+  .tab.active { color: var(--text); border-bottom-color: var(--emerald); }
+  .badge {
+    padding: 1px 7px; border-radius: 999px; font-size: 11px; font-family: var(--mono);
+    background: var(--surface-2); color: var(--muted); border: 1px solid var(--border);
+  }
+
+  /* Layout */
+  .container { max-width: 1320px; margin: 0 auto; padding: 22px 24px 90px; }
+  .panel { display: none; }
+  .panel.active { display: block; }
+  .grid-2 { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; }
+  .grid-3 { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px; }
+  @media (max-width: 960px) { .grid-2, .grid-3 { grid-template-columns: 1fr; } }
+
+  .card {
+    background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius);
+    padding: 18px; margin-bottom: 16px;
+  }
+  .card-header {
+    display: flex; align-items: center; justify-content: space-between; gap: 10px;
+    margin-bottom: 12px;
+  }
+  .card-title { margin: 0; font-size: 15px; font-weight: 700; display: flex; align-items: center; gap: 8px; }
+  .muted { color: var(--muted); }
+  .mono { font-family: var(--mono); font-size: 12px; }
+
+  /* Platform pills */
+  .forge {
+    display: inline-flex; align-items: center; gap: 4px;
+    padding: 2px 8px; border-radius: 6px; font-family: var(--mono); font-size: 11px; font-weight: 700;
+  }
+  .forge.github { background: rgba(226,232,240,0.12); color: #f8fafc; border: 1px solid rgba(226,232,240,0.28); }
+  .forge.gitee { background: rgba(244,63,94,0.16); color: #fda4af; border: 1px solid rgba(244,63,94,0.4); }
+
+  /* Verdict badges */
+  .verdict {
+    display: inline-block; padding: 2px 8px; border-radius: 6px;
+    font-family: var(--mono); font-size: 11px; font-weight: 700;
+  }
+  .verdict.Copy { background: var(--emerald-bg); color: var(--emerald); }
+  .verdict.Counter { background: var(--amber-bg); color: var(--amber); }
+  .verdict.Ignore { background: rgba(148,163,184,0.15); color: var(--muted); }
+
+  /* Form controls */
+  .field { margin-bottom: 12px; }
+  .field label { display: block; font-size: 12px; font-weight: 600; color: var(--muted); margin-bottom: 5px; }
+  .field input, .field textarea, .field select {
+    width: 100%; padding: 9px 11px; border-radius: 8px;
+    background: #090d16; border: 1px solid var(--border); color: var(--text);
+  }
+  .field textarea { min-height: 78px; resize: vertical; }
+  .field input:focus, .field textarea:focus, .field select:focus {
+    outline: none; border-color: var(--sky);
+  }
+
+  /* Spec columns */
+  .spec-col {
+    background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius);
+    padding: 14px; display: flex; flex-direction: column; gap: 10px;
+  }
+  .spec-col-head {
+    display: flex; align-items: center; justify-content: space-between;
+    padding-bottom: 10px; border-bottom: 1px solid var(--border);
+  }
+  .spec-item {
+    background: var(--surface-2); border: 1px solid var(--border); border-radius: 10px; padding: 12px;
+  }
+  .spec-item-top { display: flex; justify-content: space-between; align-items: center; gap: 8px; margin-bottom: 6px; }
+  .spec-id { font-family: var(--mono); font-size: 11px; color: var(--sky); font-weight: 700; }
+
+  /* Signal rows */
+  .signal-row {
+    background: var(--surface-2); border: 1px solid var(--border); border-radius: 10px;
+    padding: 12px 14px; margin-bottom: 10px;
+    display: flex; justify-content: space-between; align-items: flex-start; gap: 14px; flex-wrap: wrap;
+  }
+  .signal-main { flex: 1; min-width: 260px; }
+  .signal-meta { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; margin-bottom: 5px; }
+  .signal-actions { display: flex; gap: 6px; align-items: center; flex-wrap: wrap; }
+  .sig-type {
+    font-family: var(--mono); font-size: 11px; padding: 1px 6px; border-radius: 5px;
+    background: #090d16; color: var(--sky); border: 1px solid var(--border);
+  }
+  .sig-type.dep { color: var(--violet); }
+  .sig-type.issue { color: var(--amber); }
+  .sig-type.release { color: var(--emerald); }
+  .sig-type.hn { color: #fb923c; }
+
+  /* Filter bar */
+  .filterbar { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; margin-bottom: 14px; }
+  .filterbar input {
+    padding: 7px 11px; border-radius: 8px; background: var(--surface);
+    border: 1px solid var(--border); color: var(--text); min-width: 220px;
+  }
+
+  /* Toast & floating prompt bar */
+  .toast {
+    position: fixed; right: 22px; bottom: 22px; z-index: 60;
+    padding: 10px 16px; border-radius: 10px; background: #0f172a;
+    border: 1px solid var(--emerald); color: var(--text); font-weight: 500;
+    box-shadow: 0 12px 32px rgba(0,0,0,0.5); display: none;
+  }
+  .float-bar {
+    position: fixed; left: 50%; transform: translateX(-50%); bottom: 18px; z-index: 50;
+    display: none; align-items: center; gap: 12px;
+    padding: 10px 16px; border-radius: 12px; background: #0f172a;
+    border: 1px solid var(--sky); box-shadow: 0 12px 32px rgba(0,0,0,0.55);
+  }
+  .kpi-row { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px; margin-bottom: 16px; }
+  @media (max-width: 820px) { .kpi-row { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+  .kpi {
+    background: var(--surface); border: 1px solid var(--border); border-radius: 10px; padding: 12px 14px;
+  }
+  .kpi-label { font-size: 11px; color: var(--muted); text-transform: uppercase; letter-spacing: 0.5px; }
+  .kpi-val { font-size: 22px; font-weight: 800; font-family: var(--mono); margin-top: 2px; }
+  .empty { text-align: center; padding: 32px 16px; color: var(--muted); border: 1px dashed var(--border); border-radius: 10px; }
+</style>
+</head>
+<body>
+  <header class="topbar">
+    <div class="brand">
+      <div class="logo">alpha<span>diff</span></div>
+      <span class="proj-chip" id="projName">loading...</span>
+      <span class="mode-pill static" id="modePill"><span class="dot"></span><span id="modeText">STATIC · Offline</span></span>
+    </div>
+    <div class="actions">
+      <button class="btn sky" id="btnSync" onclick="syncSignals()">↻ Sync GitHub &amp; Gitee</button>
+      <button class="btn" id="btnExport" onclick="exportStatic()">⬇ Export Static HTML</button>
+      <button class="btn" onclick="copyAgentPrompt()">📋 Copy Decisions for Agent</button>
+    </div>
+  </header>
+
+  <nav class="tabs">
+    <button class="tab active" data-tab="gate" onclick="switchTab('gate')">01 · Scoping Gate <span class="badge" id="badgeGate">Draft</span></button>
+    <button class="tab" data-tab="radar" onclick="switchTab('radar')">02 · Radar &amp; Live Triage <span class="badge" id="badgeRadar">0</span></button>
+    <button class="tab" data-tab="spec" onclick="switchTab('spec')">03 · Product Spec Board <span class="badge" id="badgeSpec">0</span></button>
+    <button class="tab" data-tab="diffs" onclick="switchTab('diffs')">04 · Semantic Diffs <span class="badge" id="badgeDiffs">0</span></button>
+  </nav>
+
+  <main class="container">
+    <!-- TAB 1: PHASE 1 GATE -->
+    <section class="panel active" id="panel-gate">
+      <div class="card">
+        <div class="card-header">
+          <h2 class="card-title">Phase 1 · Gate-First Scoping (<code>01_brief.md</code>)</h2>
+          <span class="mono muted" id="briefDate"></span>
+        </div>
+        <p class="muted" style="margin-top:0">
+          Lock Target Users, Core Scenarios, Positioning, and explicit Non-Goals before running OSS hunting.
+          In <strong>Live Mode</strong>, clicking Save writes directly to <code>01_brief.md</code>; in <strong>Static Mode</strong>, it prepares a 1-click prompt for your agent.
+        </p>
+        <div class="grid-2">
+          <div class="field">
+            <label>Project Name</label>
+            <input id="fProjectName" placeholder="e.g., flagship" />
+          </div>
+          <div class="field">
+            <label>Technical / Distribution Constraints</label>
+            <input id="fConstraints" placeholder="e.g., Local-first, Git-native, GitHub + Gitee compatible" />
+          </div>
+        </div>
+        <div class="field">
+          <label>1. One-Line Positioning</label>
+          <textarea id="fPositioning" placeholder="For [target users] who [core pain], [project] is a [category] that [value prop]..."></textarea>
+        </div>
+        <div class="grid-2">
+          <div class="field">
+            <label>2. Target Users (one per line)</label>
+            <textarea id="fUsers" placeholder="Primary Persona: ...\nTrigger Moment: ..."></textarea>
+          </div>
+          <div class="field">
+            <label>3. Core Scenarios / JTBD (one per line)</label>
+            <textarea id="fScenarios" placeholder="Scenario 1: ...\nScenario 2: ..."></textarea>
+          </div>
+        </div>
+        <div class="grid-2">
+          <div class="field">
+            <label>4. Non-Goals — Explicitly Out of Scope (one per line)</label>
+            <textarea id="fNonGoals" placeholder="No cloud SaaS login required\nNo enterprise SSO in v0.1"></textarea>
+          </div>
+          <div class="field">
+            <label>5. 30-Day / v0.1 Success Signal</label>
+            <textarea id="fSuccess" placeholder="Measurable outcome proving real user value..."></textarea>
+          </div>
+        </div>
+        <div style="display:flex; justify-content:space-between; align-items:center; gap:12px; flex-wrap:wrap; margin-top:8px;">
+          <label style="display:flex; align-items:center; gap:8px; cursor:pointer;">
+            <input type="checkbox" id="fConfirmed" style="width:auto;" />
+            <span><strong>Confirm Gate &amp; Unlock Phase 2</strong> (marks <code>01_brief.md</code> Confirmed)</span>
+          </label>
+          <button class="btn primary" onclick="saveBriefForm()">💾 Save &amp; Lock 01_brief.md</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- TAB 2: RADAR & LIVE TRIAGE -->
+    <section class="panel" id="panel-radar">
+      <div class="kpi-row" id="radarKpis"></div>
+
+      <div class="card">
+        <div class="card-header">
+          <h2 class="card-title">Watchlist Targets (GitHub &amp; Gitee Dual-Forge)</h2>
+          <span class="mono muted" id="wlCursor"></span>
+        </div>
+        <div id="targetCards" class="grid-2" style="margin-bottom:14px;"></div>
+
+        <details>
+          <summary style="cursor:pointer; font-weight:600; color:var(--sky);">+ Add GitHub or Gitee Target to <code>watchlist.yaml</code></summary>
+          <div class="grid-3" style="margin-top:12px;">
+            <div class="field">
+              <label>Repository URL (GitHub or Gitee)</label>
+              <input id="newTargetUrl" placeholder="https://gitee.com/owner/repo or https://github.com/owner/repo" />
+            </div>
+            <div class="field">
+              <label>Category</label>
+              <select id="newTargetCat">
+                <option value="direct-competitor">direct-competitor</option>
+                <option value="adjacent">adjacent</option>
+                <option value="OSS-building-block">OSS-building-block</option>
+              </select>
+            </div>
+            <div class="field">
+              <label>Notes</label>
+              <input id="newTargetNotes" placeholder="Why are we watching this repo?" />
+            </div>
+          </div>
+          <button class="btn primary" onclick="addWatchlistTarget()">+ Add Target</button>
+        </details>
+      </div>
+
+      <div class="card">
+        <div class="card-header">
+          <h2 class="card-title">Live Signal Stream &amp; Interactive Triage</h2>
+          <label style="display:flex; align-items:center; gap:6px; font-size:12px; color:var(--muted); cursor:pointer;">
+            <input type="checkbox" id="chkPromote" checked style="width:auto;" />
+            Also promote <code>Copy / Counter</code> into <code>03_product_spec.md</code>
+          </label>
+        </div>
+        <div class="filterbar">
+          <input id="sigSearch" placeholder="Filter signals by keyword or repo..." oninput="renderSignals()" />
+          <select id="sigForgeFilter" onchange="renderSignals()" style="padding:7px 10px;border-radius:8px;background:var(--surface);border:1px solid var(--border);color:var(--text);">
+            <option value="all">All Forges (GitHub + Gitee)</option>
+            <option value="github">GitHub only</option>
+            <option value="gitee">Gitee only</option>
+          </select>
+          <select id="sigTypeFilter" onchange="renderSignals()" style="padding:7px 10px;border-radius:8px;background:var(--surface);border:1px solid var(--border);color:var(--text);">
+            <option value="all">All Signal Types</option>
+            <option value="release">Releases</option>
+            <option value="dep">Dependency Shifts</option>
+            <option value="issue">Open Issues / PRs</option>
+            <option value="commit">Signal Commits</option>
+            <option value="hn">HN Threads</option>
+          </select>
+        </div>
+        <div id="signalList"></div>
+      </div>
+    </section>
+
+    <!-- TAB 3: PRODUCT SPEC BOARD -->
+    <section class="panel" id="panel-spec">
+      <div class="filterbar">
+        <input id="specSearch" placeholder="Search Must-Have / Differentiators / Anti-Patterns..." oninput="renderSpec()" />
+        <button class="btn primary" onclick="toggleSpecForm()">+ Add Product Point</button>
+      </div>
+      <div class="card" id="specFormCard" style="display:none;">
+        <h3 class="card-title" style="margin-bottom:12px;">Add Evidence-Backed Spec Item (<code>03_product_spec.md</code>)</h3>
+        <div class="grid-3">
+          <div class="field">
+            <label>Bucket</label>
+            <select id="spBucket">
+              <option value="must_have">Must-Have (Table Stakes)</option>
+              <option value="differentiators">Differentiators (Wedges)</option>
+              <option value="anti_patterns">Anti-Patterns (Avoidances)</option>
+            </select>
+          </div>
+          <div class="field">
+            <label>Title / Capability</label>
+            <input id="spTitle" placeholder="Concise product point" />
+          </div>
+          <div class="field">
+            <label>Priority / Tag</label>
+            <input id="spMeta" value="P0" placeholder="P0 / High / Non-Goal #1" />
+          </div>
+        </div>
+        <div class="grid-2">
+          <div class="field">
+            <label>Rationale / Blind Spot / Failure Mode</label>
+            <input id="spRationale" placeholder="Why does this matter for our target users?" />
+          </div>
+          <div class="field">
+            <label>Verifiable Evidence URL (Required)</label>
+            <input id="spEvidence" placeholder="https://github.com/... or https://gitee.com/... or HN URL" />
+          </div>
+        </div>
+        <button class="btn primary" onclick="submitSpecItem()">Save to 03_product_spec.md</button>
+      </div>
+
+      <div class="grid-3" id="specBoard"></div>
+    </section>
+
+    <!-- TAB 4: SEMANTIC DIFFS -->
+    <section class="panel" id="panel-diffs">
+      <div class="filterbar">
+        <select id="diffSelect" onchange="renderDiffs()" style="padding:7px 11px;border-radius:8px;background:var(--surface);border:1px solid var(--border);color:var(--text);"></select>
+        <button class="btn sm copy active" id="fCopy" onclick="toggleVerdict('Copy')">Copy</button>
+        <button class="btn sm counter active" id="fCounter" onclick="toggleVerdict('Counter')">Counter</button>
+        <button class="btn sm ignore active" id="fIgnore" onclick="toggleVerdict('Ignore')">Ignore</button>
+      </div>
+      <div id="diffView"></div>
+    </section>
+  </main>
+
+  <div class="float-bar" id="floatBar">
+    <span id="floatText" class="mono"></span>
+    <button class="btn sm primary" onclick="copyAgentPrompt()">📋 Copy Prompt for Agent</button>
+  </div>
+  <div class="toast" id="toast"></div>
+
+<script>
+  window.__ALPHADIFF_STATE__ = /*__EMBEDDED_STATE__*/ {};
+
+  let STATE = window.__ALPHADIFF_STATE__ || {};
+  let IS_LIVE = false;
+  let PENDING_STATIC_ACTIONS = [];
+  const ACTIVE_VERDICTS = { Copy: true, Counter: true, Ignore: true };
+
+  function esc(str) {
+    return String(str || '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+  }
+
+  function linkify(str) {
+    const s = esc(str);
+    return s.replace(/(https?:\/\/[^\s<)]+)/g, '<a href="$1" target="_blank" rel="noreferrer">$1</a>');
+  }
+
+  function toast(msg) {
+    const el = document.getElementById('toast');
+    el.textContent = msg;
+    el.style.display = 'block';
+    clearTimeout(el._t);
+    el._t = setTimeout(() => { el.style.display = 'none'; }, 3200);
+  }
+
+  function switchTab(id) {
+    document.querySelectorAll('.tab').forEach(t => t.classList.toggle('active', t.dataset.tab === id));
+    document.querySelectorAll('.panel').forEach(p => p.classList.toggle('active', p.id === 'panel-' + id));
+  }
+
+  async function detectMode() {
+    if (location.protocol === 'http:' || location.protocol === 'https:') {
+      try {
+        const res = await fetch('/api/health');
+        if (res.ok) {
+          IS_LIVE = true;
+          const pill = document.getElementById('modePill');
+          pill.className = 'mode-pill live';
+          document.getElementById('modeText').textContent = 'LIVE · Auto-Write';
+          const stateRes = await fetch('/api/state');
+          if (stateRes.ok) STATE = await stateRes.json();
+        }
+      } catch (e) { IS_LIVE = false; }
+    }
+    if (!IS_LIVE) {
+      document.getElementById('btnSync').title = 'Start local server (python scripts/serve.py) to sync live';
+      document.getElementById('btnExport').style.display = 'none';
+      try {
+        const saved = localStorage.getItem('alphadiff_pending_' + (STATE.project_name || 'default'));
+        if (saved) PENDING_STATIC_ACTIONS = JSON.parse(saved);
+      } catch (e) {}
+    }
+    renderAll();
+  }
+
+  function queueStaticAction(summary, payload) {
+    PENDING_STATIC_ACTIONS.push({ summary, payload, at: new Date().toISOString().slice(0, 10) });
+    try {
+      localStorage.setItem('alphadiff_pending_' + (STATE.project_name || 'default'), JSON.stringify(PENDING_STATIC_ACTIONS));
+    } catch (e) {}
+    updateFloatBar();
+    toast('Saved to static queue — click "Copy Prompt for Agent" to apply');
+  }
+
+  function updateFloatBar() {
+    const bar = document.getElementById('floatBar');
+    if (!IS_LIVE && PENDING_STATIC_ACTIONS.length > 0) {
+      bar.style.display = 'flex';
+      document.getElementById('floatText').textContent = PENDING_STATIC_ACTIONS.length + ' pending decision(s)';
+    } else {
+      bar.style.display = 'none';
+    }
+  }
+
+  async function copyAgentPrompt() {
+    const lines = [
+      `Apply these alphadiff workbench decisions to project "${STATE.project_name || 'current'}":`,
+      ''
+    ];
+    if (PENDING_STATIC_ACTIONS.length > 0) {
+      PENDING_STATIC_ACTIONS.forEach((a, i) => lines.push(`${i + 1}. ${a.summary}\n   Data: ${JSON.stringify(a.payload)}`));
+    } else {
+      const triage = STATE.triage || {};
+      const entries = Object.values(triage);
+      if (entries.length === 0) {
+        lines.push('Run `alphadiff update` using watchlist.yaml (GitHub + Gitee) and refresh the workbench.');
+      } else {
+        entries.forEach((d, i) => lines.push(`${i + 1}. [${d.verdict}] (${d.target}) ${d.title} — ${d.evidence}`));
+      }
+    }
+    const text = lines.join('\n');
+    try {
+      await navigator.clipboard.writeText(text);
+      toast('Copied decision prompt to clipboard!');
+    } catch (e) {
+      prompt('Copy this prompt to your AI coding agent:', text);
+    }
+  }
+
+  function renderAll() {
+    document.getElementById('projName').textContent = STATE.project_name || 'alphadiff';
+    renderGate();
+    renderWatchlist();
+    renderSignals();
+    renderSpec();
+    renderDiffs();
+    updateFloatBar();
+  }
+
+  /* ---------------- TAB 1: GATE ---------------- */
+  function renderGate() {
+    const b = STATE.brief || {};
+    document.getElementById('badgeGate').textContent = b.confirmed ? 'Locked' : 'Draft';
+    document.getElementById('briefDate').textContent = b.exists ? `Updated ${b.date || ''}` : 'Not saved yet';
+    document.getElementById('fProjectName').value = b.project_name || STATE.project_name || '';
+    document.getElementById('fPositioning').value = b.positioning || '';
+    document.getElementById('fUsers').value = (b.target_users || []).join('\n');
+    document.getElementById('fScenarios').value = (b.core_scenarios || []).join('\n');
+    document.getElementById('fNonGoals').value = (b.non_goals || []).join('\n');
+    document.getElementById('fConstraints').value = b.constraints || '';
+    document.getElementById('fSuccess').value = b.success_signal || '';
+    document.getElementById('fConfirmed').checked = !!b.confirmed;
+  }
+
+  async function saveBriefForm() {
+    const payload = {
+      project_name: document.getElementById('fProjectName').value.trim(),
+      positioning: document.getElementById('fPositioning').value.trim(),
+      target_users: document.getElementById('fUsers').value.split('\n').map(s => s.trim()).filter(Boolean),
+      core_scenarios: document.getElementById('fScenarios').value.split('\n').map(s => s.trim()).filter(Boolean),
+      non_goals: document.getElementById('fNonGoals').value.split('\n').map(s => s.trim()).filter(Boolean),
+      constraints: document.getElementById('fConstraints').value.trim(),
+      success_signal: document.getElementById('fSuccess').value.trim(),
+      confirmed: document.getElementById('fConfirmed').checked,
+    };
+    if (!IS_LIVE) {
+      STATE.brief = { ...STATE.brief, ...payload, exists: true };
+      renderGate();
+      queueStaticAction('Update and lock 01_brief.md', payload);
+      return;
+    }
+    const res = await fetch('/api/brief', {
+      method: 'POST', headers: {'Content-Type':'application/json'}, body: JSON.stringify(payload)
+    });
+    if (res.ok) {
+      STATE = await (await fetch('/api/state')).json();
+      renderAll();
+      toast('Saved 01_brief.md on disk!');
+    } else {
+      toast('Failed to save 01_brief.md');
+    }
+  }
+
+  /* ---------------- TAB 2: RADAR & SIGNALS ---------------- */
+  function flattenSignals() {
+    const sigTargets = (STATE.signals && STATE.signals.targets) || [];
+    const rows = [];
+    for (const t of sigTargets) {
+      for (const r of (t.releases || [])) {
+        rows.push({
+          id: `${t.repo}:rel:${r.tag}`, target: t.name, repo: t.repo, platform: t.platform,
+          type: 'release', label: 'Release', title: `${r.tag} — ${r.name}`,
+          detail: r.excerpt || 'New release published', date: r.published_at || '', url: r.url || t.url
+        });
+      }
+      for (const d of (t.dependency_changes || [])) {
+        rows.push({
+          id: `${t.repo}:dep:${d.sha}:${d.manifest}`, target: t.name, repo: t.repo, platform: t.platform,
+          type: 'dep', label: `Dep · ${d.manifest}`, title: d.message,
+          detail: `Manifest ${d.manifest} modified in commit ${d.sha}`, date: d.date || '', url: d.url || t.url
+        });
+      }
+      for (const is of (t.issues || [])) {
+        rows.push({
+          id: `${t.repo}:issue:${is.number}`, target: t.name, repo: t.repo, platform: t.platform,
+          type: 'issue', label: `Issue #${is.number}`, title: is.title,
+          detail: `👍 ${is.upvotes || 0} · 💬 ${is.comments || 0} ${(is.labels||[]).map(l=>'['+l+']').join(' ')}`,
+          date: is.updated_at || is.created_at || '', url: is.url || t.url
+        });
+      }
+      for (const c of (t.commits || [])) {
+        rows.push({
+          id: `${t.repo}:commit:${c.sha}`, target: t.name, repo: t.repo, platform: t.platform,
+          type: 'commit', label: `Commit ${c.sha}`, title: c.message,
+          detail: `Author: ${c.author || 'unknown'}`, date: c.date || '', url: c.url || t.url
+        });
+      }
+      for (const h of (t.hn_threads || [])) {
+        rows.push({
+          id: `${t.repo}:hn:${h.url}`, target: t.name, repo: t.repo, platform: t.platform,
+          type: 'hn', label: 'Hacker News', title: h.title,
+          detail: `▲ ${h.points} pts · 💬 ${h.comments} comments`, date: h.date || '', url: h.url
+        });
+      }
+    }
+    return rows;
+  }
+
+  function renderWatchlist() {
+    const wl = STATE.watchlist || { targets: [] };
+    const targets = wl.targets || [];
+    const sigTargets = (STATE.signals && STATE.signals.targets) || [];
+    const sigByRepo = Object.fromEntries(sigTargets.map(s => [s.repo, s]));
+    const ghCount = targets.filter(t => t.platform !== 'gitee').length;
+    const giteeCount = targets.filter(t => t.platform === 'gitee').length;
+    const totalNoise = sigTargets.reduce((a, b) => a + (b.noise_commits_filtered || 0), 0);
+    const totalSigs = flattenSignals().length;
+
+    document.getElementById('badgeRadar').textContent = totalSigs;
+    document.getElementById('wlCursor').textContent = `Cadence: ${wl.cadence || 'weekly'} · Cursor: ${wl.last_checked || 'unset'}`;
+    document.getElementById('radarKpis').innerHTML = `
+      <div class="kpi"><div class="kpi-label">Watched Repos</div><div class="kpi-val">${targets.length}</div><div class="mono muted">${ghCount} GitHub · ${giteeCount} Gitee</div></div>
+      <div class="kpi"><div class="kpi-label">High-Signal Items</div><div class="kpi-val" style="color:var(--emerald)">${totalSigs}</div><div class="mono muted">Last sync: ${(STATE.signals && STATE.signals.fetched_at) || 'never'}</div></div>
+      <div class="kpi"><div class="kpi-label">Noise Filtered</div><div class="kpi-val" style="color:var(--muted)">${totalNoise}</div><div class="mono muted">chore / lint / merge</div></div>
+      <div class="kpi"><div class="kpi-label">Triaged Decisions</div><div class="kpi-val" style="color:var(--sky)">${Object.keys(STATE.triage || {}).length}</div><div class="mono muted">Copy · Counter · Ignore</div></div>
+    `;
+
+    const el = document.getElementById('targetCards');
+    if (targets.length === 0) {
+      el.innerHTML = '<div class="empty">No targets in <code>watchlist.yaml</code> yet. Add a GitHub or Gitee repo below.</div>';
+      return;
+    }
+    el.innerHTML = targets.map((t, idx) => {
+      const s = sigByRepo[t.repo] || {};
+      const m = s.meta || {};
+      const pClass = t.platform === 'gitee' ? 'gitee' : 'github';
+      const pLabel = t.platform === 'gitee' ? 'Gitee' : 'GitHub';
+      return `<div class="spec-item">
+        <div class="spec-item-top">
+          <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
+            <span class="forge ${pClass}">${pLabel}</span>
+            <strong><a href="${esc(t.url)}" target="_blank" rel="noreferrer">${esc(t.repo || t.name)}</a></strong>
+            <span class="badge">${esc(t.category)}</span>
+          </div>
+          <button class="btn sm" onclick="removeTarget(${idx})" title="Remove target">✕</button>
+        </div>
+        <div class="muted" style="font-size:12.5px;margin-bottom:6px;">${esc(t.notes || m.description || '')}</div>
+        <div class="mono muted">
+          ★ ${m.stars ?? '-'} · ⑂ ${m.forks ?? '-'} · cursor: ${esc(t.last_checked || wl.last_checked || '90d')}
+          ${(s.warnings && s.warnings.length) ? `<div style="color:var(--amber);margin-top:4px;">⚠ ${esc(s.warnings[0])}</div>` : ''}
+        </div>
+      </div>`;
+    }).join('');
+  }
+
+  function renderSignals() {
+    const q = (document.getElementById('sigSearch').value || '').toLowerCase();
+    const forge = document.getElementById('sigForgeFilter').value;
+    const stype = document.getElementById('sigTypeFilter').value;
+    const triage = STATE.triage || {};
+
+    const rows = flattenSignals().filter(r => {
+      if (forge !== 'all' && r.platform !== forge) return false;
+      if (stype !== 'all' && r.type !== stype) return false;
+      if (q && !(r.title + ' ' + r.target + ' ' + r.repo + ' ' + r.detail).toLowerCase().includes(q)) return false;
+      return true;
+    });
+
+    const el = document.getElementById('signalList');
+    if (rows.length === 0) {
+      el.innerHTML = '<div class="empty">No fetched signals yet. Click <strong>↻ Sync GitHub &amp; Gitee</strong> (in Live Mode) or run <code>python scripts/fetch_signals.py --project .</code></div>';
+      return;
+    }
+
+    el.innerHTML = rows.map(r => {
+      const dec = triage[r.id];
+      const v = dec ? dec.verdict : '';
+      return `<div class="signal-row">
+        <div class="signal-main">
+          <div class="signal-meta">
+            <span class="forge ${r.platform === 'gitee' ? 'gitee' : 'github'}">${r.platform === 'gitee' ? 'Gitee' : 'GitHub'}</span>
+            <span class="sig-type ${r.type}">${esc(r.label)}</span>
+            <span class="mono muted">${esc(r.repo)} · ${esc(r.date)}</span>
+            ${v ? `<span class="verdict ${v}">${v}</span>` : ''}
+          </div>
+          <div style="font-weight:600;margin-bottom:3px;"><a href="${esc(r.url)}" target="_blank" rel="noreferrer">${esc(r.title)}</a></div>
+          <div class="muted" style="font-size:12.5px;">${esc(r.detail)}</div>
+        </div>
+        <div class="signal-actions">
+          <button class="btn sm copy ${v==='Copy'?'active':''}" onclick='triageSignal(${JSON.stringify(r)}, "Copy")'>+ Copy</button>
+          <button class="btn sm counter ${v==='Counter'?'active':''}" onclick='triageSignal(${JSON.stringify(r)}, "Counter")'>~ Counter</button>
+          <button class="btn sm ignore ${v==='Ignore'?'active':''}" onclick='triageSignal(${JSON.stringify(r)}, "Ignore")'>- Ignore</button>
+        </div>
+      </div>`;
+    }).join('');
+  }
+
+  async function triageSignal(sig, verdict) {
+    const promote = document.getElementById('chkPromote').checked && verdict !== 'Ignore';
+    const payload = {
+      signal_id: sig.id,
+      verdict,
+      target: sig.target,
+      title: sig.title,
+      what_changed: sig.detail,
+      evidence: sig.url,
+      impact: `${verdict} decision from ${sig.platform} (${sig.label})`,
+      action: verdict === 'Copy' ? 'Incorporate into roadmap' : (verdict === 'Counter' ? 'Sharpen differentiator' : 'Skip per Non-Goals'),
+      promote_to_spec: promote,
+    };
+    if (!IS_LIVE) {
+      STATE.triage = STATE.triage || {};
+      STATE.triage[sig.id] = payload;
+      renderWatchlist();
+      renderSignals();
+      queueStaticAction(`Triage [${verdict}] (${sig.target}) ${sig.title}`, payload);
+      return;
+    }
+    const res = await fetch('/api/triage', {
+      method: 'POST', headers: {'Content-Type':'application/json'}, body: JSON.stringify(payload)
+    });
+    if (res.ok) {
+      STATE = await (await fetch('/api/state')).json();
+      renderAll();
+      toast(`Recorded [${verdict}] → diffs/ ${promote ? '+ 03_product_spec.md' : ''}`);
+    } else {
+      toast('Failed to record triage decision');
+    }
+  }
+
+  async function addWatchlistTarget() {
+    const url = document.getElementById('newTargetUrl').value.trim();
+    if (!url) return toast('Enter a GitHub or Gitee repository URL');
+    const platform = url.toLowerCase().includes('gitee.com') ? 'gitee' : 'github';
+    const m = url.match(/(?:github\.com|gitee\.com)[/:]([^/\s]+\/[^/\s#?]+)/i);
+    const repo = m ? m[1].replace(/\.git$/, '') : url;
+    const name = repo.split('/').pop();
+    const wl = JSON.parse(JSON.stringify(STATE.watchlist || { targets: [] }));
+    wl.targets = wl.targets || [];
+    wl.targets.push({
+      name, platform, repo, url,
+      category: document.getElementById('newTargetCat').value,
+      notes: document.getElementById('newTargetNotes').value.trim(),
+      last_checked: wl.last_checked || '',
+      watch_focus: ['commits-and-releases', 'package-dependencies', 'upvoted-issues'],
+    });
+    await persistWatchlist(wl, `Add ${platform} target ${repo} to watchlist.yaml`);
+    document.getElementById('newTargetUrl').value = '';
+    document.getElementById('newTargetNotes').value = '';
+  }
+
+  async function removeTarget(idx) {
+    const wl = JSON.parse(JSON.stringify(STATE.watchlist || { targets: [] }));
+    const removed = (wl.targets || []).splice(idx, 1)[0];
+    await persistWatchlist(wl, `Remove target ${removed ? removed.repo : idx} from watchlist.yaml`);
+  }
+
+  async function persistWatchlist(wl, summary) {
+    if (!IS_LIVE) {
+      STATE.watchlist = wl;
+      renderWatchlist();
+      queueStaticAction(summary, wl);
+      return;
+    }
+    const res = await fetch('/api/watchlist', {
+      method: 'POST', headers: {'Content-Type':'application/json'}, body: JSON.stringify(wl)
+    });
+    if (res.ok) {
+      STATE = await (await fetch('/api/state')).json();
+      renderAll();
+      toast('Updated watchlist.yaml!');
+    }
+  }
+
+  async function syncSignals() {
+    if (!IS_LIVE) {
+      toast('Static mode: run `python scripts/serve.py --project .` for 1-click live GitHub & Gitee sync');
+      return;
+    }
+    const btn = document.getElementById('btnSync');
+    btn.disabled = true;
+    btn.textContent = '↻ Syncing GitHub & Gitee...';
+    try {
+      const res = await fetch('/api/sync', { method: 'POST', headers: {'Content-Type':'application/json'}, body: '{}' });
+      if (res.ok) {
+        STATE = await (await fetch('/api/state')).json();
+        renderAll();
+        toast('Synced latest GitHub & Gitee signals!');
+      } else {
+        toast('Sync failed — check terminal logs');
+      }
+    } finally {
+      btn.disabled = false;
+      btn.textContent = '↻ Sync GitHub & Gitee';
+    }
+  }
+
+  /* ---------------- TAB 3: SPEC BOARD ---------------- */
+  function toggleSpecForm() {
+    const c = document.getElementById('specFormCard');
+    c.style.display = c.style.display === 'none' ? 'block' : 'none';
+  }
+
+  async function submitSpecItem() {
+    const payload = {
+      bucket: document.getElementById('spBucket').value,
+      title: document.getElementById('spTitle').value.trim(),
+      rationale: document.getElementById('spRationale').value.trim(),
+      evidence: document.getElementById('spEvidence').value.trim(),
+      meta: document.getElementById('spMeta').value.trim() || 'P1',
+    };
+    if (!payload.title) return toast('Title is required');
+    if (!IS_LIVE) {
+      STATE.spec = STATE.spec || { must_have: [], differentiators: [], anti_patterns: [] };
+      STATE.spec[payload.bucket].push({ id: 'NEW', ...payload });
+      renderSpec();
+      queueStaticAction(`Add [${payload.bucket}] ${payload.title} to 03_product_spec.md`, payload);
+      toggleSpecForm();
+      return;
+    }
+    const res = await fetch('/api/spec/add', {
+      method: 'POST', headers: {'Content-Type':'application/json'}, body: JSON.stringify(payload)
+    });
+    if (res.ok) {
+      STATE = await (await fetch('/api/state')).json();
+      renderAll();
+      toggleSpecForm();
+      toast('Added item to 03_product_spec.md!');
+    }
+  }
+
+  function renderSpec() {
+    const sp = STATE.spec || { must_have: [], differentiators: [], anti_patterns: [] };
+    const q = (document.getElementById('specSearch').value || '').toLowerCase();
+    const total = (sp.must_have||[]).length + (sp.differentiators||[]).length + (sp.anti_patterns||[]).length;
+    document.getElementById('badgeSpec').textContent = total;
+
+    const cols = [
+      { key: 'must_have', label: 'Must-Have', color: 'var(--emerald)', sub: 'Table stakes' },
+      { key: 'differentiators', label: 'Differentiators', color: 'var(--sky)', sub: 'Defensible wedges' },
+      { key: 'anti_patterns', label: 'Anti-Patterns', color: 'var(--rose)', sub: 'Deliberate avoidances' },
+    ];
+    document.getElementById('specBoard').innerHTML = cols.map(c => {
+      const items = (sp[c.key] || []).filter(it => !q || (it.title + ' ' + it.rationale + ' ' + it.evidence).toLowerCase().includes(q));
+      return `<div class="spec-col">
+        <div class="spec-col-head">
+          <div><strong style="color:${c.color}">${c.label}</strong> <span class="muted" style="font-size:12px;">· ${c.sub}</span></div>
+          <span class="badge">${items.length}</span>
+        </div>
+        ${items.length === 0 ? '<div class="empty" style="padding:18px;">No items yet</div>' : items.map(it => `
+          <div class="spec-item">
+            <div class="spec-item-top">
+              <span class="spec-id">${esc(it.id)}</span>
+              <span class="badge">${esc(it.meta || '')}</span>
+            </div>
+            <div style="font-weight:600;margin-bottom:4px;">${esc(it.title)}</div>
+            <div class="muted" style="font-size:12.5px;margin-bottom:6px;">${esc(it.rationale)}</div>
+            <div class="mono" style="word-break:break-all;">${linkify(it.evidence)}</div>
+          </div>
+        `).join('')}
+      </div>`;
+    }).join('');
+  }
+
+  /* ---------------- TAB 4: SEMANTIC DIFFS ---------------- */
+  function toggleVerdict(v) {
+    ACTIVE_VERDICTS[v] = !ACTIVE_VERDICTS[v];
+    document.getElementById('f' + v).classList.toggle('active', ACTIVE_VERDICTS[v]);
+    renderDiffs();
+  }
+
+  function renderDiffs() {
+    const diffs = STATE.diffs || [];
+    document.getElementById('badgeDiffs').textContent = diffs.length;
+    const sel = document.getElementById('diffSelect');
+    const prevVal = sel.value;
+    sel.innerHTML = diffs.length === 0
+      ? '<option value="">No diffs/diff_YYYYMMDD.md yet</option>'
+      : diffs.map((d, i) => `<option value="${i}">${esc(d.filename)} (Copy:${d.counts.Copy} · Counter:${d.counts.Counter} · Ignore:${d.counts.Ignore})</option>`).join('');
+    if (prevVal && diffs[Number(prevVal)]) sel.value = prevVal;
+
+    const view = document.getElementById('diffView');
+    if (diffs.length === 0) {
+      view.innerHTML = '<div class="empty">No semantic diff reports yet. Triage signals in Tab 02 or run <code>alphadiff update</code>.</div>';
+      return;
+    }
+    const d = diffs[Number(sel.value) || 0];
+    const items = (d.items || []).filter(it => ACTIVE_VERDICTS[it.verdict]);
+    view.innerHTML = `
+      <div class="card">
+        <div class="card-header">
+          <h3 class="card-title">${esc(d.filename)}</h3>
+          <span class="mono muted">${esc(d.window || d.date)}</span>
+        </div>
+        ${d.headline ? `<p style="margin-top:0">${esc(d.headline)}</p>` : ''}
+        ${items.length === 0 ? '<div class="empty">No items match active verdict filters.</div>' : items.map(it => `
+          <div class="signal-row">
+            <div class="signal-main">
+              <div class="signal-meta">
+                <span class="verdict ${it.verdict}">${it.verdict}</span>
+                ${it.target ? `<span class="badge">${esc(it.target)}</span>` : ''}
+              </div>
+              <div style="font-weight:700;margin-bottom:4px;">${esc(it.title)}</div>
+              ${it.what_changed ? `<div style="margin-bottom:3px;"><strong>Change:</strong> ${esc(it.what_changed)}</div>` : ''}
+              ${it.impact ? `<div class="muted" style="margin-bottom:3px;"><strong>Impact:</strong> ${esc(it.impact)}</div>` : ''}
+              ${it.action ? `<div style="color:var(--emerald);margin-bottom:3px;"><strong>Action:</strong> ${esc(it.action)}</div>` : ''}
+              ${it.evidence ? `<div class="mono" style="word-break:break-all;">${linkify(it.evidence)}</div>` : ''}
+            </div>
+          </div>
+        `).join('')}
+      </div>
+    `;
+  }
+
+  async function exportStatic() {
+    if (!IS_LIVE) return;
+    const res = await fetch('/api/export-static', { method: 'POST' });
+    if (res.ok) {
+      const data = await res.json();
+      toast('Exported ' + (data.output || 'alphadiff-ui.html'));
+    }
+  }
+
+  detectMode();
+</script>
+</body>
+</html>
