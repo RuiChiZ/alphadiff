@@ -9,10 +9,14 @@
 *Markdown is for Git. Real product decisions deserve an interactive workbench.*
 
 <p>
+  <strong>English</strong> · <a href="README.zh-CN.md">简体中文</a>
+</p>
+
+<p>
   <a href="LICENSE"><img src="https://img.shields.io/badge/License-Apache--2.0-34D399?style=for-the-badge" alt="License: Apache-2.0"></a>
   <a href="SKILL.md"><img src="https://img.shields.io/badge/Agent_Skill-SKILL.md-38BDF8?style=for-the-badge" alt="Agent Skill Spec"></a>
   <img src="https://img.shields.io/badge/Forges-GitHub_%2B_Gitee-F43F5E?style=for-the-badge" alt="GitHub and Gitee Support">
-  <img src="https://img.shields.io/badge/UI-Dual--Mode_Workbench-A78BFA?style=for-the-badge" alt="Dual-Mode Interactive UI">
+  <img src="https://img.shields.io/badge/UI-Dual--Mode_Workbench_(EN%2F中文)-A78BFA?style=for-the-badge" alt="Dual-Mode Interactive UI">
   <img src="https://img.shields.io/badge/Dependencies-Zero_(Python_Stdlib)-64748B?style=for-the-badge" alt="Zero Dependencies">
 </p>
 

@@ -22,11 +22,9 @@
     --sky: #38bdf8;
     --sky-bg: rgba(56, 189, 248, 0.14);
     --violet: #a78bfa;
-    --gitee: #f43f5e;
-    --github: #e2e8f0;
     --radius: 12px;
     --mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
-    --sans: -apple-system, BlinkMacSystemFont, "Segoe UI", Inter, Roboto, sans-serif;
+    --sans: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Microsoft YaHei", Inter, Roboto, sans-serif;
   }
   * { box-sizing: border-box; }
   body {
@@ -44,16 +42,14 @@
   /* Topbar */
   .topbar {
     position: sticky; top: 0; z-index: 40;
-    display: flex; align-items: center; justify-content: space-between; gap: 16px;
+    display: flex; align-items: center; justify-content: space-between; gap: 16px; flex-wrap: wrap;
     padding: 12px 24px;
     background: rgba(11, 15, 23, 0.88);
     backdrop-filter: blur(10px);
     border-bottom: 1px solid var(--border);
   }
-  .brand { display: flex; align-items: center; gap: 12px; }
-  .logo {
-    font-weight: 800; font-size: 19px; letter-spacing: -0.6px;
-  }
+  .brand { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
+  .logo { font-weight: 800; font-size: 19px; letter-spacing: -0.6px; }
   .logo span {
     background: linear-gradient(90deg, var(--emerald), var(--sky), var(--violet));
     -webkit-background-clip: text; color: transparent;
@@ -70,6 +66,20 @@
   .mode-pill.static { background: var(--sky-bg); color: var(--sky); border: 1px solid rgba(56,189,248,0.35); }
   .dot { width: 7px; height: 7px; border-radius: 50%; background: currentColor; }
   .actions { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+
+  /* Language switcher */
+  .lang-switch {
+    display: inline-flex; align-items: center;
+    background: var(--surface-2); border: 1px solid var(--border);
+    border-radius: 8px; padding: 2px; gap: 2px;
+  }
+  .lang-opt {
+    border: none; background: transparent; color: var(--muted);
+    padding: 4px 9px; border-radius: 6px; cursor: pointer;
+    font-size: 12px; font-weight: 600; transition: all 0.15s ease;
+  }
+  .lang-opt:hover { color: var(--text); }
+  .lang-opt.active { background: #1e293b; color: var(--emerald); }
 
   .btn {
     display: inline-flex; align-items: center; gap: 6px;
@@ -119,7 +129,7 @@
     padding: 18px; margin-bottom: 16px;
   }
   .card-header {
-    display: flex; align-items: center; justify-content: space-between; gap: 10px;
+    display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap;
     margin-bottom: 12px;
   }
   .card-title { margin: 0; font-size: 15px; font-weight: 700; display: flex; align-items: center; gap: 8px; }
@@ -151,9 +161,7 @@
     background: #090d16; border: 1px solid var(--border); color: var(--text);
   }
   .field textarea { min-height: 78px; resize: vertical; }
-  .field input:focus, .field textarea:focus, .field select:focus {
-    outline: none; border-color: var(--sky);
-  }
+  .field input:focus, .field textarea:focus, .field select:focus { outline: none; border-color: var(--sky); }
 
   /* Spec columns */
   .spec-col {
@@ -190,10 +198,11 @@
 
   /* Filter bar */
   .filterbar { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; margin-bottom: 14px; }
-  .filterbar input {
+  .filterbar input, .filterbar select {
     padding: 7px 11px; border-radius: 8px; background: var(--surface);
-    border: 1px solid var(--border); color: var(--text); min-width: 220px;
+    border: 1px solid var(--border); color: var(--text);
   }
+  .filterbar input { min-width: 220px; }
 
   /* Toast & floating prompt bar */
   .toast {
@@ -226,17 +235,21 @@
       <span class="mode-pill static" id="modePill"><span class="dot"></span><span id="modeText">STATIC · Offline</span></span>
     </div>
     <div class="actions">
+      <div class="lang-switch" role="group" aria-label="Language switcher">
+        <button class="lang-opt" id="langEn" onclick="setLang('en')">EN</button>
+        <button class="lang-opt" id="langZh" onclick="setLang('zh')">中文</button>
+      </div>
       <button class="btn sky" id="btnSync" onclick="syncSignals()">↻ Sync GitHub &amp; Gitee</button>
       <button class="btn" id="btnExport" onclick="exportStatic()">⬇ Export Static HTML</button>
-      <button class="btn" onclick="copyAgentPrompt()">📋 Copy Decisions for Agent</button>
+      <button class="btn" id="btnCopyPrompt" onclick="copyAgentPrompt()">📋 Copy Decisions</button>
     </div>
   </header>
 
   <nav class="tabs">
-    <button class="tab active" data-tab="gate" onclick="switchTab('gate')">01 · Scoping Gate <span class="badge" id="badgeGate">Draft</span></button>
-    <button class="tab" data-tab="radar" onclick="switchTab('radar')">02 · Radar &amp; Live Triage <span class="badge" id="badgeRadar">0</span></button>
-    <button class="tab" data-tab="spec" onclick="switchTab('spec')">03 · Product Spec Board <span class="badge" id="badgeSpec">0</span></button>
-    <button class="tab" data-tab="diffs" onclick="switchTab('diffs')">04 · Semantic Diffs <span class="badge" id="badgeDiffs">0</span></button>
+    <button class="tab active" data-tab="gate" onclick="switchTab('gate')"><span id="tabGateLabel">01 · Scoping Gate</span> <span class="badge" id="badgeGate">Draft</span></button>
+    <button class="tab" data-tab="radar" onclick="switchTab('radar')"><span id="tabRadarLabel">02 · Radar &amp; Live Triage</span> <span class="badge" id="badgeRadar">0</span></button>
+    <button class="tab" data-tab="spec" onclick="switchTab('spec')"><span id="tabSpecLabel">03 · Product Spec Board</span> <span class="badge" id="badgeSpec">0</span></button>
+    <button class="tab" data-tab="diffs" onclick="switchTab('diffs')"><span id="tabDiffsLabel">04 · Semantic Diffs</span> <span class="badge" id="badgeDiffs">0</span></button>
   </nav>
 
   <main class="container">
@@ -244,53 +257,50 @@
     <section class="panel active" id="panel-gate">
       <div class="card">
         <div class="card-header">
-          <h2 class="card-title">Phase 1 · Gate-First Scoping (<code>01_brief.md</code>)</h2>
+          <h2 class="card-title" id="gateHeading">Phase 1 · Gate-First Scoping (<code>01_brief.md</code>)</h2>
           <span class="mono muted" id="briefDate"></span>
         </div>
-        <p class="muted" style="margin-top:0">
-          Lock Target Users, Core Scenarios, Positioning, and explicit Non-Goals before running OSS hunting.
-          In <strong>Live Mode</strong>, clicking Save writes directly to <code>01_brief.md</code>; in <strong>Static Mode</strong>, it prepares a 1-click prompt for your agent.
-        </p>
+        <p class="muted" style="margin-top:0" id="gateDesc"></p>
         <div class="grid-2">
           <div class="field">
-            <label>Project Name</label>
-            <input id="fProjectName" placeholder="e.g., flagship" />
+            <label id="lblProjectName"></label>
+            <input id="fProjectName" />
           </div>
           <div class="field">
-            <label>Technical / Distribution Constraints</label>
-            <input id="fConstraints" placeholder="e.g., Local-first, Git-native, GitHub + Gitee compatible" />
+            <label id="lblConstraints"></label>
+            <input id="fConstraints" />
           </div>
         </div>
         <div class="field">
-          <label>1. One-Line Positioning</label>
-          <textarea id="fPositioning" placeholder="For [target users] who [core pain], [project] is a [category] that [value prop]..."></textarea>
+          <label id="lblPositioning"></label>
+          <textarea id="fPositioning"></textarea>
         </div>
         <div class="grid-2">
           <div class="field">
-            <label>2. Target Users (one per line)</label>
-            <textarea id="fUsers" placeholder="Primary Persona: ...\nTrigger Moment: ..."></textarea>
+            <label id="lblUsers"></label>
+            <textarea id="fUsers"></textarea>
           </div>
           <div class="field">
-            <label>3. Core Scenarios / JTBD (one per line)</label>
-            <textarea id="fScenarios" placeholder="Scenario 1: ...\nScenario 2: ..."></textarea>
+            <label id="lblScenarios"></label>
+            <textarea id="fScenarios"></textarea>
           </div>
         </div>
         <div class="grid-2">
           <div class="field">
-            <label>4. Non-Goals — Explicitly Out of Scope (one per line)</label>
-            <textarea id="fNonGoals" placeholder="No cloud SaaS login required\nNo enterprise SSO in v0.1"></textarea>
+            <label id="lblNonGoals"></label>
+            <textarea id="fNonGoals"></textarea>
           </div>
           <div class="field">
-            <label>5. 30-Day / v0.1 Success Signal</label>
-            <textarea id="fSuccess" placeholder="Measurable outcome proving real user value..."></textarea>
+            <label id="lblSuccess"></label>
+            <textarea id="fSuccess"></textarea>
           </div>
         </div>
         <div style="display:flex; justify-content:space-between; align-items:center; gap:12px; flex-wrap:wrap; margin-top:8px;">
           <label style="display:flex; align-items:center; gap:8px; cursor:pointer;">
             <input type="checkbox" id="fConfirmed" style="width:auto;" />
-            <span><strong>Confirm Gate &amp; Unlock Phase 2</strong> (marks <code>01_brief.md</code> Confirmed)</span>
+            <span id="lblConfirmGate"></span>
           </label>
-          <button class="btn primary" onclick="saveBriefForm()">💾 Save &amp; Lock 01_brief.md</button>
+          <button class="btn primary" id="btnSaveBrief" onclick="saveBriefForm()"></button>
         </div>
       </div>
     </section>
@@ -301,20 +311,20 @@
 
       <div class="card">
         <div class="card-header">
-          <h2 class="card-title">Watchlist Targets (GitHub &amp; Gitee Dual-Forge)</h2>
+          <h2 class="card-title" id="wlHeading"></h2>
           <span class="mono muted" id="wlCursor"></span>
         </div>
         <div id="targetCards" class="grid-2" style="margin-bottom:14px;"></div>
 
         <details>
-          <summary style="cursor:pointer; font-weight:600; color:var(--sky);">+ Add GitHub or Gitee Target to <code>watchlist.yaml</code></summary>
+          <summary style="cursor:pointer; font-weight:600; color:var(--sky);" id="addTargetSummary"></summary>
           <div class="grid-3" style="margin-top:12px;">
             <div class="field">
-              <label>Repository URL (GitHub or Gitee)</label>
-              <input id="newTargetUrl" placeholder="https://gitee.com/owner/repo or https://github.com/owner/repo" />
+              <label id="lblTargetUrl"></label>
+              <input id="newTargetUrl" />
             </div>
             <div class="field">
-              <label>Category</label>
+              <label id="lblTargetCat"></label>
               <select id="newTargetCat">
                 <option value="direct-competitor">direct-competitor</option>
                 <option value="adjacent">adjacent</option>
@@ -322,37 +332,26 @@
               </select>
             </div>
             <div class="field">
-              <label>Notes</label>
-              <input id="newTargetNotes" placeholder="Why are we watching this repo?" />
+              <label id="lblTargetNotes"></label>
+              <input id="newTargetNotes" />
             </div>
           </div>
-          <button class="btn primary" onclick="addWatchlistTarget()">+ Add Target</button>
+          <button class="btn primary" id="btnAddTarget" onclick="addWatchlistTarget()"></button>
         </details>
       </div>
 
       <div class="card">
         <div class="card-header">
-          <h2 class="card-title">Live Signal Stream &amp; Interactive Triage</h2>
+          <h2 class="card-title" id="sigHeading"></h2>
           <label style="display:flex; align-items:center; gap:6px; font-size:12px; color:var(--muted); cursor:pointer;">
             <input type="checkbox" id="chkPromote" checked style="width:auto;" />
-            Also promote <code>Copy / Counter</code> into <code>03_product_spec.md</code>
+            <span id="lblPromote"></span>
           </label>
         </div>
         <div class="filterbar">
-          <input id="sigSearch" placeholder="Filter signals by keyword or repo..." oninput="renderSignals()" />
-          <select id="sigForgeFilter" onchange="renderSignals()" style="padding:7px 10px;border-radius:8px;background:var(--surface);border:1px solid var(--border);color:var(--text);">
-            <option value="all">All Forges (GitHub + Gitee)</option>
-            <option value="github">GitHub only</option>
-            <option value="gitee">Gitee only</option>
-          </select>
-          <select id="sigTypeFilter" onchange="renderSignals()" style="padding:7px 10px;border-radius:8px;background:var(--surface);border:1px solid var(--border);color:var(--text);">
-            <option value="all">All Signal Types</option>
-            <option value="release">Releases</option>
-            <option value="dep">Dependency Shifts</option>
-            <option value="issue">Open Issues / PRs</option>
-            <option value="commit">Signal Commits</option>
-            <option value="hn">HN Threads</option>
-          </select>
+          <input id="sigSearch" oninput="renderSignals()" />
+          <select id="sigForgeFilter" onchange="renderSignals()"></select>
+          <select id="sigTypeFilter" onchange="renderSignals()"></select>
         </div>
         <div id="signalList"></div>
       </div>
@@ -361,40 +360,36 @@
     <!-- TAB 3: PRODUCT SPEC BOARD -->
     <section class="panel" id="panel-spec">
       <div class="filterbar">
-        <input id="specSearch" placeholder="Search Must-Have / Differentiators / Anti-Patterns..." oninput="renderSpec()" />
-        <button class="btn primary" onclick="toggleSpecForm()">+ Add Product Point</button>
+        <input id="specSearch" oninput="renderSpec()" />
+        <button class="btn primary" id="btnToggleSpec" onclick="toggleSpecForm()"></button>
       </div>
       <div class="card" id="specFormCard" style="display:none;">
-        <h3 class="card-title" style="margin-bottom:12px;">Add Evidence-Backed Spec Item (<code>03_product_spec.md</code>)</h3>
+        <h3 class="card-title" style="margin-bottom:12px;" id="specFormHeading"></h3>
         <div class="grid-3">
           <div class="field">
-            <label>Bucket</label>
-            <select id="spBucket">
-              <option value="must_have">Must-Have (Table Stakes)</option>
-              <option value="differentiators">Differentiators (Wedges)</option>
-              <option value="anti_patterns">Anti-Patterns (Avoidances)</option>
-            </select>
+            <label id="lblSpBucket"></label>
+            <select id="spBucket"></select>
           </div>
           <div class="field">
-            <label>Title / Capability</label>
-            <input id="spTitle" placeholder="Concise product point" />
+            <label id="lblSpTitle"></label>
+            <input id="spTitle" />
           </div>
           <div class="field">
-            <label>Priority / Tag</label>
-            <input id="spMeta" value="P0" placeholder="P0 / High / Non-Goal #1" />
+            <label id="lblSpMeta"></label>
+            <input id="spMeta" value="P0" />
           </div>
         </div>
         <div class="grid-2">
           <div class="field">
-            <label>Rationale / Blind Spot / Failure Mode</label>
-            <input id="spRationale" placeholder="Why does this matter for our target users?" />
+            <label id="lblSpRationale"></label>
+            <input id="spRationale" />
           </div>
           <div class="field">
-            <label>Verifiable Evidence URL (Required)</label>
-            <input id="spEvidence" placeholder="https://github.com/... or https://gitee.com/... or HN URL" />
+            <label id="lblSpEvidence"></label>
+            <input id="spEvidence" />
           </div>
         </div>
-        <button class="btn primary" onclick="submitSpecItem()">Save to 03_product_spec.md</button>
+        <button class="btn primary" id="btnSaveSpec" onclick="submitSpecItem()"></button>
       </div>
 
       <div class="grid-3" id="specBoard"></div>
@@ -403,7 +398,7 @@
     <!-- TAB 4: SEMANTIC DIFFS -->
     <section class="panel" id="panel-diffs">
       <div class="filterbar">
-        <select id="diffSelect" onchange="renderDiffs()" style="padding:7px 11px;border-radius:8px;background:var(--surface);border:1px solid var(--border);color:var(--text);"></select>
+        <select id="diffSelect" onchange="renderDiffs()"></select>
         <button class="btn sm copy active" id="fCopy" onclick="toggleVerdict('Copy')">Copy</button>
         <button class="btn sm counter active" id="fCounter" onclick="toggleVerdict('Counter')">Counter</button>
         <button class="btn sm ignore active" id="fIgnore" onclick="toggleVerdict('Ignore')">Ignore</button>
@@ -414,17 +409,357 @@
 
   <div class="float-bar" id="floatBar">
     <span id="floatText" class="mono"></span>
-    <button class="btn sm primary" onclick="copyAgentPrompt()">📋 Copy Prompt for Agent</button>
+    <button class="btn sm primary" id="btnFloatCopy" onclick="copyAgentPrompt()"></button>
   </div>
   <div class="toast" id="toast"></div>
 
 <script>
   window.__ALPHADIFF_STATE__ = /*__EMBEDDED_STATE__*/ {};
 
+  const I18N = {
+    en: {
+      pageTitle: 'alphadiff — Interactive Project Discovery & Competitor Radar',
+      modeLive: 'LIVE · Auto-Write',
+      modeStatic: 'STATIC · Offline',
+      btnSync: '↻ Sync GitHub & Gitee',
+      btnSyncing: '↻ Syncing GitHub & Gitee...',
+      btnExport: '⬇ Export Static HTML',
+      btnCopyPrompt: '📋 Copy Decisions for Agent',
+      tabGate: '01 · Scoping Gate',
+      tabRadar: '02 · Radar & Live Triage',
+      tabSpec: '03 · Product Spec Board',
+      tabDiffs: '04 · Semantic Diffs',
+      gateLocked: 'Locked',
+      gateDraft: 'Draft',
+      gateHeading: 'Phase 1 · Gate-First Scoping (<code>01_brief.md</code>)',
+      gateDesc: 'Lock Target Users, Core Scenarios, Positioning, and explicit Non-Goals before running OSS hunting. In <strong>Live Mode</strong>, Save writes directly to <code>01_brief.md</code>; in <strong>Static Mode</strong>, it prepares a 1-click prompt for your agent.',
+      updatedAt: 'Updated',
+      notSavedYet: 'Not saved yet',
+      lblProjectName: 'Project Name',
+      phProjectName: 'e.g., flagship',
+      lblConstraints: 'Technical / Distribution Constraints',
+      phConstraints: 'e.g., Local-first, Git-native, GitHub + Gitee compatible',
+      lblPositioning: '1. One-Line Positioning',
+      phPositioning: 'For [target users] who [core pain], [project] is a [category] that [value prop]...',
+      lblUsers: '2. Target Users (one per line)',
+      phUsers: 'Primary Persona: ...\nTrigger Moment: ...',
+      lblScenarios: '3. Core Scenarios / JTBD (one per line)',
+      phScenarios: 'Scenario 1: ...\nScenario 2: ...',
+      lblNonGoals: '4. Non-Goals — Explicitly Out of Scope (one per line)',
+      phNonGoals: 'No cloud SaaS login required\nNo enterprise SSO in v0.1',
+      lblSuccess: '5. 30-Day / v0.1 Success Signal',
+      phSuccess: 'Measurable outcome proving real user value...',
+      lblConfirmGate: '<strong>Confirm Gate &amp; Unlock Phase 2</strong> (marks <code>01_brief.md</code> Confirmed)',
+      btnSaveBrief: '💾 Save & Lock 01_brief.md',
+      wlHeading: 'Watchlist Targets (GitHub & Gitee Dual-Forge)',
+      cadence: 'Cadence',
+      cursor: 'Cursor',
+      unset: 'unset',
+      addTargetSummary: '+ Add GitHub or Gitee Target to <code>watchlist.yaml</code>',
+      lblTargetUrl: 'Repository URL (GitHub or Gitee)',
+      phTargetUrl: 'https://gitee.com/owner/repo or https://github.com/owner/repo',
+      lblTargetCat: 'Category',
+      lblTargetNotes: 'Notes',
+      phTargetNotes: 'Why are we watching this repo?',
+      btnAddTarget: '+ Add Target',
+      sigHeading: 'Live Signal Stream & Interactive Triage',
+      lblPromote: 'Also promote <code>Copy / Counter</code> into <code>03_product_spec.md</code>',
+      phSigSearch: 'Filter signals by keyword or repo...',
+      optAllForges: 'All Forges (GitHub + Gitee)',
+      optGithubOnly: 'GitHub only',
+      optGiteeOnly: 'Gitee only',
+      optAllTypes: 'All Signal Types',
+      optRelease: 'Releases',
+      optDep: 'Dependency Shifts',
+      optIssue: 'Open Issues / PRs',
+      optCommit: 'Signal Commits',
+      optHn: 'HN Threads',
+      kpiRepos: 'Watched Repos',
+      kpiSignals: 'High-Signal Items',
+      kpiNoise: 'Noise Filtered',
+      kpiTriaged: 'Triaged Decisions',
+      lastSync: 'Last sync',
+      never: 'never',
+      noiseSub: 'chore / lint / merge',
+      emptyTargets: 'No targets in <code>watchlist.yaml</code> yet. Add a GitHub or Gitee repo below.',
+      emptySignals: 'No fetched signals yet. Click <strong>↻ Sync GitHub &amp; Gitee</strong> (Live Mode) or run <code>python scripts/fetch_signals.py --project .</code>',
+      btnCopy: '+ Copy',
+      btnCounter: '~ Counter',
+      btnIgnore: '- Ignore',
+      phSpecSearch: 'Search Must-Have / Differentiators / Anti-Patterns...',
+      btnToggleSpec: '+ Add Product Point',
+      specFormHeading: 'Add Evidence-Backed Spec Item (<code>03_product_spec.md</code>)',
+      lblSpBucket: 'Bucket',
+      lblSpTitle: 'Title / Capability',
+      phSpTitle: 'Concise product point',
+      lblSpMeta: 'Priority / Tag',
+      phSpMeta: 'P0 / High / Non-Goal #1',
+      lblSpRationale: 'Rationale / Blind Spot / Failure Mode',
+      phSpRationale: 'Why does this matter for our target users?',
+      lblSpEvidence: 'Verifiable Evidence URL (Required)',
+      phSpEvidence: 'https://github.com/... or https://gitee.com/... or HN URL',
+      btnSaveSpec: 'Save to 03_product_spec.md',
+      colMH: 'Must-Have',
+      subMH: 'Table stakes',
+      colDF: 'Differentiators',
+      subDF: 'Defensible wedges',
+      colAP: 'Anti-Patterns',
+      subAP: 'Deliberate avoidances',
+      emptyCol: 'No items yet',
+      noDiffsOpt: 'No diffs/diff_YYYYMMDD.md yet',
+      emptyDiffs: 'No semantic diff reports yet. Triage signals in Tab 02 or run <code>alphadiff update</code>.',
+      emptyDiffMatch: 'No items match active verdict filters.',
+      lblChange: 'Change',
+      lblImpact: 'Impact',
+      lblAction: 'Action',
+      pendingSuffix: 'pending decision(s)',
+      btnFloatCopy: '📋 Copy Prompt for Agent',
+      toastStaticQueue: 'Saved to static queue — click "Copy Prompt for Agent" to apply',
+      toastCopied: 'Copied decision prompt to clipboard!',
+      toastSavedBrief: 'Saved 01_brief.md on disk!',
+      toastFailBrief: 'Failed to save 01_brief.md',
+      toastStaticSync: 'Static mode: run `python scripts/serve.py --project .` for 1-click live sync',
+      toastSynced: 'Synced latest GitHub & Gitee signals!',
+      toastSyncFail: 'Sync failed — check terminal logs',
+      toastUpdatedWl: 'Updated watchlist.yaml!',
+      toastNeedUrl: 'Enter a GitHub or Gitee repository URL',
+      toastNeedTitle: 'Title is required',
+      toastAddedSpec: 'Added item to 03_product_spec.md!',
+      toastTriaged: 'Recorded decision → diffs/',
+      toastExported: 'Exported ',
+      removeTitle: 'Remove target',
+    },
+    zh: {
+      pageTitle: 'alphadiff — 交互式立项与竞品雷达工作台',
+      modeLive: 'LIVE · 自动回写',
+      modeStatic: 'STATIC · 离线预览',
+      btnSync: '↻ 同步 GitHub & Gitee',
+      btnSyncing: '↻ 正在同步 GitHub & Gitee...',
+      btnExport: '⬇ 导出离线静态 HTML',
+      btnCopyPrompt: '📋 复制决策给 Agent',
+      tabGate: '01 · 立项收敛 Gate',
+      tabRadar: '02 · 竞品雷达与分诊',
+      tabSpec: '03 · 产品 Spec 看板',
+      tabDiffs: '04 · 周期语义 Diff',
+      gateLocked: '已锁定',
+      gateDraft: '草稿',
+      gateHeading: 'Phase 1 · 强收敛立项 Gate（<code>01_brief.md</code>）',
+      gateDesc: '先锁定目标用户、核心场景、产品定位与明确 Non-Goals，再放行开源信号猎取。<strong>Live 模式</strong>下点击保存直接写入本地 <code>01_brief.md</code>；<strong>离线模式</strong>下将生成一键指令回传 Agent。',
+      updatedAt: '更新于',
+      notSavedYet: '尚未保存',
+      lblProjectName: '项目名称',
+      phProjectName: '例如：flagship',
+      lblConstraints: '技术与分发约束',
+      phConstraints: '例如：本地优先、Git 原生、兼容 GitHub + Gitee',
+      lblPositioning: '1. 一句话产品定位',
+      phPositioning: '面向[目标用户]，在[核心痛点]场景下，[项目名]是一个[品类]，提供[核心价值]……',
+      lblUsers: '2. 目标用户（每行一条）',
+      phUsers: '核心画像：...\n触发时机：...',
+      lblScenarios: '3. 核心场景 / JTBD（每行一条）',
+      phScenarios: '场景 1：...\n场景 2：...',
+      lblNonGoals: '4. Non-Goals — 明确不做什么（每行一条）',
+      phNonGoals: '不做强制云端登录\nv0.1 不做企业 SSO',
+      lblSuccess: '5. 30 天 / v0.1 成功标准',
+      phSuccess: '可衡量的真实用户价值验证信号……',
+      lblConfirmGate: '<strong>确认并锁定 Gate，解锁 Phase 2</strong>（将 <code>01_brief.md</code> 标记为 Confirmed）',
+      btnSaveBrief: '💾 保存并锁定 01_brief.md',
+      wlHeading: '监控清单（GitHub & Gitee 双平台）',
+      cadence: '周期',
+      cursor: '上次游标',
+      unset: '未设置',
+      addTargetSummary: '+ 添加 GitHub 或 Gitee 仓库到 <code>watchlist.yaml</code>',
+      lblTargetUrl: '仓库地址（支持 GitHub 或 Gitee）',
+      phTargetUrl: 'https://gitee.com/owner/repo 或 https://github.com/owner/repo',
+      lblTargetCat: '分类',
+      lblTargetNotes: '关注原因 / 备注',
+      phTargetNotes: '为什么要监控这个项目？',
+      btnAddTarget: '+ 添加监控目标',
+      sigHeading: '实时高信噪比信号流与交互分诊',
+      lblPromote: '点击 <code>Copy / Counter</code> 时自动晋升到 <code>03_product_spec.md</code>',
+      phSigSearch: '按关键词或仓库名筛选信号...',
+      optAllForges: '全部平台（GitHub + Gitee）',
+      optGithubOnly: '仅 GitHub',
+      optGiteeOnly: '仅 Gitee',
+      optAllTypes: '全部信号类型',
+      optRelease: '版本发布 (Releases)',
+      optDep: '依赖变化 (Dep Shifts)',
+      optIssue: '高活 Issues / PRs',
+      optCommit: '有效 Commits',
+      optHn: 'Hacker News 讨论',
+      kpiRepos: '监控仓库数',
+      kpiSignals: '高信噪比信号',
+      kpiNoise: '已过滤噪音提交',
+      kpiTriaged: '已决策条目',
+      lastSync: '上次同步',
+      never: '从未',
+      noiseSub: 'chore / lint / merge',
+      emptyTargets: '<code>watchlist.yaml</code> 暂无目标，请在下方添加 GitHub 或 Gitee 仓库。',
+      emptySignals: '暂无抓取信号。点击右上角 <strong>↻ 同步 GitHub &amp; Gitee</strong>（Live 模式）或在终端运行 <code>python scripts/fetch_signals.py --project .</code>',
+      btnCopy: '+ Copy 吸收',
+      btnCounter: '~ Counter 反制',
+      btnIgnore: '- Ignore 忽略',
+      phSpecSearch: '搜索 Must-Have / Differentiators / Anti-Patterns...',
+      btnToggleSpec: '+ 新增产品点',
+      specFormHeading: '新增带出处的产品点（<code>03_product_spec.md</code>）',
+      lblSpBucket: '分类桶',
+      lblSpTitle: '标题 / 能力点',
+      phSpTitle: '简明扼要的产品点描述',
+      lblSpMeta: '优先级 / 标签',
+      phSpMeta: 'P0 / 高优 / Non-Goal #1',
+      lblSpRationale: '痛点依据 / 竞品盲区 / 失败模式',
+      phSpRationale: '为什么这对目标用户很关键？',
+      lblSpEvidence: '可验证出处链接（必填）',
+      phSpEvidence: 'https://github.com/... 或 https://gitee.com/... 或 HN 链接',
+      btnSaveSpec: '保存到 03_product_spec.md',
+      colMH: 'Must-Have（必做基线）',
+      subMH: '入场门槛',
+      colDF: 'Differentiators（差异化）',
+      subDF: '核心切入壁垒',
+      colAP: 'Anti-Patterns（反模式）',
+      subAP: '明确规避的坑',
+      emptyCol: '暂无条目',
+      noDiffsOpt: '暂无 diffs/diff_YYYYMMDD.md 报告',
+      emptyDiffs: '暂无周期语义 Diff 报告。请在 02 标签页分诊信号，或让 Agent 运行 <code>alphadiff update</code>。',
+      emptyDiffMatch: '当前筛选条件下没有匹配条目。',
+      lblChange: '变化事实',
+      lblImpact: '对本项目影响',
+      lblAction: '建议动作',
+      pendingSuffix: '条待同步决策',
+      btnFloatCopy: '📋 一键复制给 Agent 执行',
+      toastStaticQueue: '已加入离线队列 — 点击底部「一键复制给 Agent 执行」即可应用',
+      toastCopied: '已复制决策指令到剪贴板！',
+      toastSavedBrief: '已直接保存 01_brief.md 到本地！',
+      toastFailBrief: '保存 01_brief.md 失败',
+      toastStaticSync: '当前为离线模式：运行 `python scripts/serve.py --project .` 即可一键实时同步',
+      toastSynced: '已完成 GitHub & Gitee 最新信号同步！',
+      toastSyncFail: '同步失败，请查看终端日志',
+      toastUpdatedWl: '已更新 watchlist.yaml！',
+      toastNeedUrl: '请输入 GitHub 或 Gitee 仓库链接',
+      toastNeedTitle: '请填写标题',
+      toastAddedSpec: '已写入 03_product_spec.md！',
+      toastTriaged: '已记录决策并写入 diffs/',
+      toastExported: '已导出 ',
+      removeTitle: '移除目标',
+    }
+  };
+
+  let LANG = 'en';
+  try {
+    const savedLang = localStorage.getItem('alphadiff_lang');
+    if (savedLang === 'zh' || savedLang === 'en') {
+      LANG = savedLang;
+    } else if ((navigator.language || '').toLowerCase().startsWith('zh')) {
+      LANG = 'zh';
+    }
+  } catch (e) {}
+
   let STATE = window.__ALPHADIFF_STATE__ || {};
   let IS_LIVE = false;
   let PENDING_STATIC_ACTIONS = [];
   const ACTIVE_VERDICTS = { Copy: true, Counter: true, Ignore: true };
+
+  function t(key) {
+    return (I18N[LANG] && I18N[LANG][key]) || I18N.en[key] || key;
+  }
+
+  function setLang(lang) {
+    if (lang !== 'en' && lang !== 'zh') return;
+    LANG = lang;
+    try { localStorage.setItem('alphadiff_lang', lang); } catch (e) {}
+    document.documentElement.lang = lang === 'zh' ? 'zh-CN' : 'en';
+    applyTranslations();
+    renderAll();
+  }
+
+  function applyTranslations() {
+    document.title = t('pageTitle');
+    document.getElementById('langEn').classList.toggle('active', LANG === 'en');
+    document.getElementById('langZh').classList.toggle('active', LANG === 'zh');
+
+    document.getElementById('modeText').textContent = IS_LIVE ? t('modeLive') : t('modeStatic');
+    document.getElementById('btnSync').textContent = t('btnSync');
+    document.getElementById('btnExport').textContent = t('btnExport');
+    document.getElementById('btnCopyPrompt').textContent = t('btnCopyPrompt');
+
+    document.getElementById('tabGateLabel').textContent = t('tabGate');
+    document.getElementById('tabRadarLabel').textContent = t('tabRadar');
+    document.getElementById('tabSpecLabel').textContent = t('tabSpec');
+    document.getElementById('tabDiffsLabel').textContent = t('tabDiffs');
+
+    document.getElementById('gateHeading').innerHTML = t('gateHeading');
+    document.getElementById('gateDesc').innerHTML = t('gateDesc');
+    document.getElementById('lblProjectName').textContent = t('lblProjectName');
+    document.getElementById('fProjectName').placeholder = t('phProjectName');
+    document.getElementById('lblConstraints').textContent = t('lblConstraints');
+    document.getElementById('fConstraints').placeholder = t('phConstraints');
+    document.getElementById('lblPositioning').textContent = t('lblPositioning');
+    document.getElementById('fPositioning').placeholder = t('phPositioning');
+    document.getElementById('lblUsers').textContent = t('lblUsers');
+    document.getElementById('fUsers').placeholder = t('phUsers');
+    document.getElementById('lblScenarios').textContent = t('lblScenarios');
+    document.getElementById('fScenarios').placeholder = t('phScenarios');
+    document.getElementById('lblNonGoals').textContent = t('lblNonGoals');
+    document.getElementById('fNonGoals').placeholder = t('phNonGoals');
+    document.getElementById('lblSuccess').textContent = t('lblSuccess');
+    document.getElementById('fSuccess').placeholder = t('phSuccess');
+    document.getElementById('lblConfirmGate').innerHTML = t('lblConfirmGate');
+    document.getElementById('btnSaveBrief').textContent = t('btnSaveBrief');
+
+    document.getElementById('wlHeading').textContent = t('wlHeading');
+    document.getElementById('addTargetSummary').innerHTML = t('addTargetSummary');
+    document.getElementById('lblTargetUrl').textContent = t('lblTargetUrl');
+    document.getElementById('newTargetUrl').placeholder = t('phTargetUrl');
+    document.getElementById('lblTargetCat').textContent = t('lblTargetCat');
+    document.getElementById('lblTargetNotes').textContent = t('lblTargetNotes');
+    document.getElementById('newTargetNotes').placeholder = t('phTargetNotes');
+    document.getElementById('btnAddTarget').textContent = t('btnAddTarget');
+
+    document.getElementById('sigHeading').textContent = t('sigHeading');
+    document.getElementById('lblPromote').innerHTML = t('lblPromote');
+    document.getElementById('sigSearch').placeholder = t('phSigSearch');
+
+    const prevForge = document.getElementById('sigForgeFilter').value || 'all';
+    document.getElementById('sigForgeFilter').innerHTML = `
+      <option value="all">${t('optAllForges')}</option>
+      <option value="github">${t('optGithubOnly')}</option>
+      <option value="gitee">${t('optGiteeOnly')}</option>
+    `;
+    document.getElementById('sigForgeFilter').value = prevForge;
+
+    const prevType = document.getElementById('sigTypeFilter').value || 'all';
+    document.getElementById('sigTypeFilter').innerHTML = `
+      <option value="all">${t('optAllTypes')}</option>
+      <option value="release">${t('optRelease')}</option>
+      <option value="dep">${t('optDep')}</option>
+      <option value="issue">${t('optIssue')}</option>
+      <option value="commit">${t('optCommit')}</option>
+      <option value="hn">${t('optHn')}</option>
+    `;
+    document.getElementById('sigTypeFilter').value = prevType;
+
+    document.getElementById('specSearch').placeholder = t('phSpecSearch');
+    document.getElementById('btnToggleSpec').textContent = t('btnToggleSpec');
+    document.getElementById('specFormHeading').innerHTML = t('specFormHeading');
+    document.getElementById('lblSpBucket').textContent = t('lblSpBucket');
+    const prevBucket = document.getElementById('spBucket').value || 'must_have';
+    document.getElementById('spBucket').innerHTML = `
+      <option value="must_have">${t('colMH')}</option>
+      <option value="differentiators">${t('colDF')}</option>
+      <option value="anti_patterns">${t('colAP')}</option>
+    `;
+    document.getElementById('spBucket').value = prevBucket;
+
+    document.getElementById('lblSpTitle').textContent = t('lblSpTitle');
+    document.getElementById('spTitle').placeholder = t('phSpTitle');
+    document.getElementById('lblSpMeta').textContent = t('lblSpMeta');
+    document.getElementById('spMeta').placeholder = t('phSpMeta');
+    document.getElementById('lblSpRationale').textContent = t('lblSpRationale');
+    document.getElementById('spRationale').placeholder = t('phSpRationale');
+    document.getElementById('lblSpEvidence').textContent = t('lblSpEvidence');
+    document.getElementById('spEvidence').placeholder = t('phSpEvidence');
+    document.getElementById('btnSaveSpec').textContent = t('btnSaveSpec');
+    document.getElementById('btnFloatCopy').textContent = t('btnFloatCopy');
+  }
 
   function esc(str) {
     return String(str || '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -444,11 +779,12 @@
   }
 
   function switchTab(id) {
-    document.querySelectorAll('.tab').forEach(t => t.classList.toggle('active', t.dataset.tab === id));
+    document.querySelectorAll('.tab').forEach(tb => tb.classList.toggle('active', tb.dataset.tab === id));
     document.querySelectorAll('.panel').forEach(p => p.classList.toggle('active', p.id === 'panel-' + id));
   }
 
   async function detectMode() {
+    document.documentElement.lang = LANG === 'zh' ? 'zh-CN' : 'en';
     if (location.protocol === 'http:' || location.protocol === 'https:') {
       try {
         const res = await fetch('/api/health');
@@ -456,20 +792,19 @@
           IS_LIVE = true;
           const pill = document.getElementById('modePill');
           pill.className = 'mode-pill live';
-          document.getElementById('modeText').textContent = 'LIVE · Auto-Write';
           const stateRes = await fetch('/api/state');
           if (stateRes.ok) STATE = await stateRes.json();
         }
       } catch (e) { IS_LIVE = false; }
     }
     if (!IS_LIVE) {
-      document.getElementById('btnSync').title = 'Start local server (python scripts/serve.py) to sync live';
       document.getElementById('btnExport').style.display = 'none';
       try {
         const saved = localStorage.getItem('alphadiff_pending_' + (STATE.project_name || 'default'));
         if (saved) PENDING_STATIC_ACTIONS = JSON.parse(saved);
       } catch (e) {}
     }
+    applyTranslations();
     renderAll();
   }
 
@@ -479,29 +814,28 @@
       localStorage.setItem('alphadiff_pending_' + (STATE.project_name || 'default'), JSON.stringify(PENDING_STATIC_ACTIONS));
     } catch (e) {}
     updateFloatBar();
-    toast('Saved to static queue — click "Copy Prompt for Agent" to apply');
+    toast(t('toastStaticQueue'));
   }
 
   function updateFloatBar() {
     const bar = document.getElementById('floatBar');
     if (!IS_LIVE && PENDING_STATIC_ACTIONS.length > 0) {
       bar.style.display = 'flex';
-      document.getElementById('floatText').textContent = PENDING_STATIC_ACTIONS.length + ' pending decision(s)';
+      document.getElementById('floatText').textContent = PENDING_STATIC_ACTIONS.length + ' ' + t('pendingSuffix');
     } else {
       bar.style.display = 'none';
     }
   }
 
   async function copyAgentPrompt() {
-    const lines = [
-      `Apply these alphadiff workbench decisions to project "${STATE.project_name || 'current'}":`,
-      ''
-    ];
+    const header = LANG === 'zh'
+      ? `请把以下 alphadiff 工作台决策应用到项目 "${STATE.project_name || 'current'}"：`
+      : `Apply these alphadiff workbench decisions to project "${STATE.project_name || 'current'}":`;
+    const lines = [header, ''];
     if (PENDING_STATIC_ACTIONS.length > 0) {
       PENDING_STATIC_ACTIONS.forEach((a, i) => lines.push(`${i + 1}. ${a.summary}\n   Data: ${JSON.stringify(a.payload)}`));
     } else {
-      const triage = STATE.triage || {};
-      const entries = Object.values(triage);
+      const entries = Object.values(STATE.triage || {});
       if (entries.length === 0) {
         lines.push('Run `alphadiff update` using watchlist.yaml (GitHub + Gitee) and refresh the workbench.');
       } else {
@@ -511,9 +845,9 @@
     const text = lines.join('\n');
     try {
       await navigator.clipboard.writeText(text);
-      toast('Copied decision prompt to clipboard!');
+      toast(t('toastCopied'));
     } catch (e) {
-      prompt('Copy this prompt to your AI coding agent:', text);
+      prompt(header, text);
     }
   }
 
@@ -530,8 +864,8 @@
   /* ---------------- TAB 1: GATE ---------------- */
   function renderGate() {
     const b = STATE.brief || {};
-    document.getElementById('badgeGate').textContent = b.confirmed ? 'Locked' : 'Draft';
-    document.getElementById('briefDate').textContent = b.exists ? `Updated ${b.date || ''}` : 'Not saved yet';
+    document.getElementById('badgeGate').textContent = b.confirmed ? t('gateLocked') : t('gateDraft');
+    document.getElementById('briefDate').textContent = b.exists ? `${t('updatedAt')} ${b.date || ''}` : t('notSavedYet');
     document.getElementById('fProjectName').value = b.project_name || STATE.project_name || '';
     document.getElementById('fPositioning').value = b.positioning || '';
     document.getElementById('fUsers').value = (b.target_users || []).join('\n');
@@ -565,9 +899,9 @@
     if (res.ok) {
       STATE = await (await fetch('/api/state')).json();
       renderAll();
-      toast('Saved 01_brief.md on disk!');
+      toast(t('toastSavedBrief'));
     } else {
-      toast('Failed to save 01_brief.md');
+      toast(t('toastFailBrief'));
     }
   }
 
@@ -575,41 +909,41 @@
   function flattenSignals() {
     const sigTargets = (STATE.signals && STATE.signals.targets) || [];
     const rows = [];
-    for (const t of sigTargets) {
-      for (const r of (t.releases || [])) {
+    for (const tg of sigTargets) {
+      for (const r of (tg.releases || [])) {
         rows.push({
-          id: `${t.repo}:rel:${r.tag}`, target: t.name, repo: t.repo, platform: t.platform,
+          id: `${tg.repo}:rel:${r.tag}`, target: tg.name, repo: tg.repo, platform: tg.platform,
           type: 'release', label: 'Release', title: `${r.tag} — ${r.name}`,
-          detail: r.excerpt || 'New release published', date: r.published_at || '', url: r.url || t.url
+          detail: r.excerpt || 'New release published', date: r.published_at || '', url: r.url || tg.url
         });
       }
-      for (const d of (t.dependency_changes || [])) {
+      for (const d of (tg.dependency_changes || [])) {
         rows.push({
-          id: `${t.repo}:dep:${d.sha}:${d.manifest}`, target: t.name, repo: t.repo, platform: t.platform,
+          id: `${tg.repo}:dep:${d.sha}:${d.manifest}`, target: tg.name, repo: tg.repo, platform: tg.platform,
           type: 'dep', label: `Dep · ${d.manifest}`, title: d.message,
-          detail: `Manifest ${d.manifest} modified in commit ${d.sha}`, date: d.date || '', url: d.url || t.url
+          detail: `${d.manifest} @ ${d.sha}`, date: d.date || '', url: d.url || tg.url
         });
       }
-      for (const is of (t.issues || [])) {
+      for (const is of (tg.issues || [])) {
         rows.push({
-          id: `${t.repo}:issue:${is.number}`, target: t.name, repo: t.repo, platform: t.platform,
+          id: `${tg.repo}:issue:${is.number}`, target: tg.name, repo: tg.repo, platform: tg.platform,
           type: 'issue', label: `Issue #${is.number}`, title: is.title,
           detail: `👍 ${is.upvotes || 0} · 💬 ${is.comments || 0} ${(is.labels||[]).map(l=>'['+l+']').join(' ')}`,
-          date: is.updated_at || is.created_at || '', url: is.url || t.url
+          date: is.updated_at || is.created_at || '', url: is.url || tg.url
         });
       }
-      for (const c of (t.commits || [])) {
+      for (const c of (tg.commits || [])) {
         rows.push({
-          id: `${t.repo}:commit:${c.sha}`, target: t.name, repo: t.repo, platform: t.platform,
+          id: `${tg.repo}:commit:${c.sha}`, target: tg.name, repo: tg.repo, platform: tg.platform,
           type: 'commit', label: `Commit ${c.sha}`, title: c.message,
-          detail: `Author: ${c.author || 'unknown'}`, date: c.date || '', url: c.url || t.url
+          detail: `${c.author || 'unknown'}`, date: c.date || '', url: c.url || tg.url
         });
       }
-      for (const h of (t.hn_threads || [])) {
+      for (const h of (tg.hn_threads || [])) {
         rows.push({
-          id: `${t.repo}:hn:${h.url}`, target: t.name, repo: t.repo, platform: t.platform,
+          id: `${tg.repo}:hn:${h.url}`, target: tg.name, repo: tg.repo, platform: tg.platform,
           type: 'hn', label: 'Hacker News', title: h.title,
-          detail: `▲ ${h.points} pts · 💬 ${h.comments} comments`, date: h.date || '', url: h.url
+          detail: `▲ ${h.points} pts · 💬 ${h.comments}`, date: h.date || '', url: h.url
         });
       }
     }
@@ -621,42 +955,42 @@
     const targets = wl.targets || [];
     const sigTargets = (STATE.signals && STATE.signals.targets) || [];
     const sigByRepo = Object.fromEntries(sigTargets.map(s => [s.repo, s]));
-    const ghCount = targets.filter(t => t.platform !== 'gitee').length;
-    const giteeCount = targets.filter(t => t.platform === 'gitee').length;
+    const ghCount = targets.filter(x => x.platform !== 'gitee').length;
+    const giteeCount = targets.filter(x => x.platform === 'gitee').length;
     const totalNoise = sigTargets.reduce((a, b) => a + (b.noise_commits_filtered || 0), 0);
     const totalSigs = flattenSignals().length;
 
     document.getElementById('badgeRadar').textContent = totalSigs;
-    document.getElementById('wlCursor').textContent = `Cadence: ${wl.cadence || 'weekly'} · Cursor: ${wl.last_checked || 'unset'}`;
+    document.getElementById('wlCursor').textContent = `${t('cadence')}: ${wl.cadence || 'weekly'} · ${t('cursor')}: ${wl.last_checked || t('unset')}`;
     document.getElementById('radarKpis').innerHTML = `
-      <div class="kpi"><div class="kpi-label">Watched Repos</div><div class="kpi-val">${targets.length}</div><div class="mono muted">${ghCount} GitHub · ${giteeCount} Gitee</div></div>
-      <div class="kpi"><div class="kpi-label">High-Signal Items</div><div class="kpi-val" style="color:var(--emerald)">${totalSigs}</div><div class="mono muted">Last sync: ${(STATE.signals && STATE.signals.fetched_at) || 'never'}</div></div>
-      <div class="kpi"><div class="kpi-label">Noise Filtered</div><div class="kpi-val" style="color:var(--muted)">${totalNoise}</div><div class="mono muted">chore / lint / merge</div></div>
-      <div class="kpi"><div class="kpi-label">Triaged Decisions</div><div class="kpi-val" style="color:var(--sky)">${Object.keys(STATE.triage || {}).length}</div><div class="mono muted">Copy · Counter · Ignore</div></div>
+      <div class="kpi"><div class="kpi-label">${t('kpiRepos')}</div><div class="kpi-val">${targets.length}</div><div class="mono muted">${ghCount} GitHub · ${giteeCount} Gitee</div></div>
+      <div class="kpi"><div class="kpi-label">${t('kpiSignals')}</div><div class="kpi-val" style="color:var(--emerald)">${totalSigs}</div><div class="mono muted">${t('lastSync')}: ${(STATE.signals && STATE.signals.fetched_at) || t('never')}</div></div>
+      <div class="kpi"><div class="kpi-label">${t('kpiNoise')}</div><div class="kpi-val" style="color:var(--muted)">${totalNoise}</div><div class="mono muted">${t('noiseSub')}</div></div>
+      <div class="kpi"><div class="kpi-label">${t('kpiTriaged')}</div><div class="kpi-val" style="color:var(--sky)">${Object.keys(STATE.triage || {}).length}</div><div class="mono muted">Copy · Counter · Ignore</div></div>
     `;
 
     const el = document.getElementById('targetCards');
     if (targets.length === 0) {
-      el.innerHTML = '<div class="empty">No targets in <code>watchlist.yaml</code> yet. Add a GitHub or Gitee repo below.</div>';
+      el.innerHTML = `<div class="empty">${t('emptyTargets')}</div>`;
       return;
     }
-    el.innerHTML = targets.map((t, idx) => {
-      const s = sigByRepo[t.repo] || {};
+    el.innerHTML = targets.map((tg, idx) => {
+      const s = sigByRepo[tg.repo] || {};
       const m = s.meta || {};
-      const pClass = t.platform === 'gitee' ? 'gitee' : 'github';
-      const pLabel = t.platform === 'gitee' ? 'Gitee' : 'GitHub';
+      const pClass = tg.platform === 'gitee' ? 'gitee' : 'github';
+      const pLabel = tg.platform === 'gitee' ? 'Gitee' : 'GitHub';
       return `<div class="spec-item">
         <div class="spec-item-top">
           <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
             <span class="forge ${pClass}">${pLabel}</span>
-            <strong><a href="${esc(t.url)}" target="_blank" rel="noreferrer">${esc(t.repo || t.name)}</a></strong>
-            <span class="badge">${esc(t.category)}</span>
+            <strong><a href="${esc(tg.url)}" target="_blank" rel="noreferrer">${esc(tg.repo || tg.name)}</a></strong>
+            <span class="badge">${esc(tg.category)}</span>
           </div>
-          <button class="btn sm" onclick="removeTarget(${idx})" title="Remove target">✕</button>
+          <button class="btn sm" onclick="removeTarget(${idx})" title="${esc(t('removeTitle'))}">✕</button>
         </div>
-        <div class="muted" style="font-size:12.5px;margin-bottom:6px;">${esc(t.notes || m.description || '')}</div>
+        <div class="muted" style="font-size:12.5px;margin-bottom:6px;">${esc(tg.notes || m.description || '')}</div>
         <div class="mono muted">
-          ★ ${m.stars ?? '-'} · ⑂ ${m.forks ?? '-'} · cursor: ${esc(t.last_checked || wl.last_checked || '90d')}
+          ★ ${m.stars ?? '-'} · ⑂ ${m.forks ?? '-'} · ${t('cursor')}: ${esc(tg.last_checked || wl.last_checked || '90d')}
           ${(s.warnings && s.warnings.length) ? `<div style="color:var(--amber);margin-top:4px;">⚠ ${esc(s.warnings[0])}</div>` : ''}
         </div>
       </div>`;
@@ -678,7 +1012,7 @@
 
     const el = document.getElementById('signalList');
     if (rows.length === 0) {
-      el.innerHTML = '<div class="empty">No fetched signals yet. Click <strong>↻ Sync GitHub &amp; Gitee</strong> (in Live Mode) or run <code>python scripts/fetch_signals.py --project .</code></div>';
+      el.innerHTML = `<div class="empty">${t('emptySignals')}</div>`;
       return;
     }
 
@@ -697,9 +1031,9 @@
           <div class="muted" style="font-size:12.5px;">${esc(r.detail)}</div>
         </div>
         <div class="signal-actions">
-          <button class="btn sm copy ${v==='Copy'?'active':''}" onclick='triageSignal(${JSON.stringify(r)}, "Copy")'>+ Copy</button>
-          <button class="btn sm counter ${v==='Counter'?'active':''}" onclick='triageSignal(${JSON.stringify(r)}, "Counter")'>~ Counter</button>
-          <button class="btn sm ignore ${v==='Ignore'?'active':''}" onclick='triageSignal(${JSON.stringify(r)}, "Ignore")'>- Ignore</button>
+          <button class="btn sm copy ${v==='Copy'?'active':''}" onclick='triageSignal(${JSON.stringify(r)}, "Copy")'>${t('btnCopy')}</button>
+          <button class="btn sm counter ${v==='Counter'?'active':''}" onclick='triageSignal(${JSON.stringify(r)}, "Counter")'>${t('btnCounter')}</button>
+          <button class="btn sm ignore ${v==='Ignore'?'active':''}" onclick='triageSignal(${JSON.stringify(r)}, "Ignore")'>${t('btnIgnore')}</button>
         </div>
       </div>`;
     }).join('');
@@ -732,15 +1066,13 @@
     if (res.ok) {
       STATE = await (await fetch('/api/state')).json();
       renderAll();
-      toast(`Recorded [${verdict}] → diffs/ ${promote ? '+ 03_product_spec.md' : ''}`);
-    } else {
-      toast('Failed to record triage decision');
+      toast(`${t('toastTriaged')} [${verdict}]${promote ? ' + 03_product_spec.md' : ''}`);
     }
   }
 
   async function addWatchlistTarget() {
     const url = document.getElementById('newTargetUrl').value.trim();
-    if (!url) return toast('Enter a GitHub or Gitee repository URL');
+    if (!url) return toast(t('toastNeedUrl'));
     const platform = url.toLowerCase().includes('gitee.com') ? 'gitee' : 'github';
     const m = url.match(/(?:github\.com|gitee\.com)[/:]([^/\s]+\/[^/\s#?]+)/i);
     const repo = m ? m[1].replace(/\.git$/, '') : url;
@@ -778,30 +1110,30 @@
     if (res.ok) {
       STATE = await (await fetch('/api/state')).json();
       renderAll();
-      toast('Updated watchlist.yaml!');
+      toast(t('toastUpdatedWl'));
     }
   }
 
   async function syncSignals() {
     if (!IS_LIVE) {
-      toast('Static mode: run `python scripts/serve.py --project .` for 1-click live GitHub & Gitee sync');
+      toast(t('toastStaticSync'));
       return;
     }
     const btn = document.getElementById('btnSync');
     btn.disabled = true;
-    btn.textContent = '↻ Syncing GitHub & Gitee...';
+    btn.textContent = t('btnSyncing');
     try {
       const res = await fetch('/api/sync', { method: 'POST', headers: {'Content-Type':'application/json'}, body: '{}' });
       if (res.ok) {
         STATE = await (await fetch('/api/state')).json();
         renderAll();
-        toast('Synced latest GitHub & Gitee signals!');
+        toast(t('toastSynced'));
       } else {
-        toast('Sync failed — check terminal logs');
+        toast(t('toastSyncFail'));
       }
     } finally {
       btn.disabled = false;
-      btn.textContent = '↻ Sync GitHub & Gitee';
+      btn.textContent = t('btnSync');
     }
   }
 
@@ -819,7 +1151,7 @@
       evidence: document.getElementById('spEvidence').value.trim(),
       meta: document.getElementById('spMeta').value.trim() || 'P1',
     };
-    if (!payload.title) return toast('Title is required');
+    if (!payload.title) return toast(t('toastNeedTitle'));
     if (!IS_LIVE) {
       STATE.spec = STATE.spec || { must_have: [], differentiators: [], anti_patterns: [] };
       STATE.spec[payload.bucket].push({ id: 'NEW', ...payload });
@@ -835,7 +1167,7 @@
       STATE = await (await fetch('/api/state')).json();
       renderAll();
       toggleSpecForm();
-      toast('Added item to 03_product_spec.md!');
+      toast(t('toastAddedSpec'));
     }
   }
 
@@ -846,9 +1178,9 @@
     document.getElementById('badgeSpec').textContent = total;
 
     const cols = [
-      { key: 'must_have', label: 'Must-Have', color: 'var(--emerald)', sub: 'Table stakes' },
-      { key: 'differentiators', label: 'Differentiators', color: 'var(--sky)', sub: 'Defensible wedges' },
-      { key: 'anti_patterns', label: 'Anti-Patterns', color: 'var(--rose)', sub: 'Deliberate avoidances' },
+      { key: 'must_have', label: t('colMH'), color: 'var(--emerald)', sub: t('subMH') },
+      { key: 'differentiators', label: t('colDF'), color: 'var(--sky)', sub: t('subDF') },
+      { key: 'anti_patterns', label: t('colAP'), color: 'var(--rose)', sub: t('subAP') },
     ];
     document.getElementById('specBoard').innerHTML = cols.map(c => {
       const items = (sp[c.key] || []).filter(it => !q || (it.title + ' ' + it.rationale + ' ' + it.evidence).toLowerCase().includes(q));
@@ -857,7 +1189,7 @@
           <div><strong style="color:${c.color}">${c.label}</strong> <span class="muted" style="font-size:12px;">· ${c.sub}</span></div>
           <span class="badge">${items.length}</span>
         </div>
-        ${items.length === 0 ? '<div class="empty" style="padding:18px;">No items yet</div>' : items.map(it => `
+        ${items.length === 0 ? `<div class="empty" style="padding:18px;">${t('emptyCol')}</div>` : items.map(it => `
           <div class="spec-item">
             <div class="spec-item-top">
               <span class="spec-id">${esc(it.id)}</span>
@@ -885,13 +1217,13 @@
     const sel = document.getElementById('diffSelect');
     const prevVal = sel.value;
     sel.innerHTML = diffs.length === 0
-      ? '<option value="">No diffs/diff_YYYYMMDD.md yet</option>'
+      ? `<option value="">${t('noDiffsOpt')}</option>`
       : diffs.map((d, i) => `<option value="${i}">${esc(d.filename)} (Copy:${d.counts.Copy} · Counter:${d.counts.Counter} · Ignore:${d.counts.Ignore})</option>`).join('');
     if (prevVal && diffs[Number(prevVal)]) sel.value = prevVal;
 
     const view = document.getElementById('diffView');
     if (diffs.length === 0) {
-      view.innerHTML = '<div class="empty">No semantic diff reports yet. Triage signals in Tab 02 or run <code>alphadiff update</code>.</div>';
+      view.innerHTML = `<div class="empty">${t('emptyDiffs')}</div>`;
       return;
     }
     const d = diffs[Number(sel.value) || 0];
@@ -903,7 +1235,7 @@
           <span class="mono muted">${esc(d.window || d.date)}</span>
         </div>
         ${d.headline ? `<p style="margin-top:0">${esc(d.headline)}</p>` : ''}
-        ${items.length === 0 ? '<div class="empty">No items match active verdict filters.</div>' : items.map(it => `
+        ${items.length === 0 ? `<div class="empty">${t('emptyDiffMatch')}</div>` : items.map(it => `
           <div class="signal-row">
             <div class="signal-main">
               <div class="signal-meta">
@@ -911,9 +1243,9 @@
                 ${it.target ? `<span class="badge">${esc(it.target)}</span>` : ''}
               </div>
               <div style="font-weight:700;margin-bottom:4px;">${esc(it.title)}</div>
-              ${it.what_changed ? `<div style="margin-bottom:3px;"><strong>Change:</strong> ${esc(it.what_changed)}</div>` : ''}
-              ${it.impact ? `<div class="muted" style="margin-bottom:3px;"><strong>Impact:</strong> ${esc(it.impact)}</div>` : ''}
-              ${it.action ? `<div style="color:var(--emerald);margin-bottom:3px;"><strong>Action:</strong> ${esc(it.action)}</div>` : ''}
+              ${it.what_changed ? `<div style="margin-bottom:3px;"><strong>${t('lblChange')}:</strong> ${esc(it.what_changed)}</div>` : ''}
+              ${it.impact ? `<div class="muted" style="margin-bottom:3px;"><strong>${t('lblImpact')}:</strong> ${esc(it.impact)}</div>` : ''}
+              ${it.action ? `<div style="color:var(--emerald);margin-bottom:3px;"><strong>${t('lblAction')}:</strong> ${esc(it.action)}</div>` : ''}
               ${it.evidence ? `<div class="mono" style="word-break:break-all;">${linkify(it.evidence)}</div>` : ''}
             </div>
           </div>
@@ -927,7 +1259,7 @@
     const res = await fetch('/api/export-static', { method: 'POST' });
     if (res.ok) {
       const data = await res.json();
-      toast('Exported ' + (data.output || 'alphadiff-ui.html'));
+      toast(t('toastExported') + (data.output || 'alphadiff-ui.html'));
     }
   }
 
