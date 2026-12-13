@@ -1,24 +1,5 @@
 #!/usr/bin/env python3
-"""Deep Repo X-Ray & Local Context Collector for alphadiff v0.3.
-
-Zero third-party dependencies (Python 3 stdlib only).
-Supports BOTH GitHub REST API v3 and Gitee OpenAPI v5 + Hacker News Algolia API.
-
-Unlike shallow commit-title scrapers, v0.3 extracts deep product & engineering evidence:
-  1. Local project self-scan (README, top-level tree, dependency manifests) so every
-     comparison is anchored against YOUR actual codebase (e.g., flagship/).
-  2. Competitor README excerpt & top-level directory tree (real architecture & positioning).
-  3. Actual dependency manifest contents (package.json, pyproject.toml, Cargo.toml, go.mod,
-     requirements.txt, pom.xml) — real tech stack truth, not marketing claims.
-  4. Top Open Issues with FULL problem body excerpts + top community comments (Voice of Customer).
-  5. Recent Releases with rich changelog bodies + non-noise commits since cursor.
-  6. Hacker News discussions (Algolia API).
-
-Usage:
-  python scripts/fetch_signals.py --project /path/to/flagship
-  python scripts/fetch_signals.py --project . --since 2026-09-01 --update-cursor
-  python scripts/fetch_signals.py --project . --scan-local-only
-"""
+"""Collect local context, GitHub and Gitee snapshots, and optional HN story links."""
 
 from __future__ import annotations
 
@@ -45,6 +26,7 @@ from state_parser import (  # noqa: E402
     infer_repo_from_url,
     load_watchlist,
     save_watchlist,
+    load_signals,
     today_compact,
     today_iso,
 )
@@ -67,6 +49,10 @@ NOISE_PATTERNS = [
     re.compile(r"^(fix|update)\s+(typo|typos|readme|changelog|license|formatting)\b", re.I),
     re.compile(r"^release\s+v?\d+\.\d+\.\d+\s*$", re.I),
 ]
+
+
+def valid_repo(repo: str) -> bool:
+    return bool(re.fullmatch(r"[\w.-]+/[\w.-]+", repo or "")) and not {"..", "."}.intersection(repo.split("/"))
 
 
 def is_noise_commit(message: str) -> bool:
@@ -92,7 +78,17 @@ def _try_gh_cli_token() -> str:
     return ""
 
 
-_DIRECT_OPENER = urllib.request.build_opener(urllib.request.ProxyHandler({}))
+class _SameOriginRedirect(urllib.request.HTTPRedirectHandler):
+    """Keep authenticated requests on the original API host."""
+
+    def redirect_request(self, req, fp, code, msg, headers, newurl):
+        if urllib.parse.urlsplit(req.full_url)[:2] != urllib.parse.urlsplit(newurl)[:2]:
+            return None
+        return super().redirect_request(req, fp, code, msg, headers, newurl)
+
+
+_DIRECT_OPENER = urllib.request.build_opener(urllib.request.ProxyHandler({}), _SameOriginRedirect())
+_SYSTEM_OPENER = urllib.request.build_opener(_SameOriginRedirect())
 
 
 def _http_get_json(
@@ -108,20 +104,15 @@ def _http_get_json(
     def _attempt(use_direct: bool) -> tuple[Any, str | None]:
         req = urllib.request.Request(url, headers=req_headers, method="GET")
         try:
-            opener = _DIRECT_OPENER if use_direct else None
-            ctx = opener.open(req, timeout=timeout) if opener else urllib.request.urlopen(req, timeout=timeout)
-            with ctx as resp:
+            opener = _DIRECT_OPENER if use_direct else _SYSTEM_OPENER
+            with opener.open(req, timeout=timeout) as resp:
                 raw = resp.read().decode("utf-8", errors="replace")
                 return json.loads(raw), None
         except urllib.error.HTTPError as e:
-            body = ""
-            try:
-                body = e.read().decode("utf-8", errors="replace")[:200]
-            except Exception:
-                pass
-            return None, f"HTTP {e.code}: {e.reason} ({body.strip()})"
+            # Never store server error bodies or request URLs containing credentials.
+            return None, f"HTTP {e.code}: {e.reason}"
         except Exception as e:
-            return None, str(e)
+            return None, type(e).__name__
 
     data, err = _attempt(prefer_direct)
     # Auto-fallback between direct and system proxy on network/SSL timeout (crucial for Gitee + VPN users)
@@ -168,13 +159,28 @@ def _extract_dependencies_from_manifest(filename: str, content: str) -> list[str
         except Exception:
             pass
     elif low == "pyproject.toml":
-        for m in re.finditer(r'^\s*"([A-Za-z0-9_.\-\[\]]+(?:[<>=!~][^"]*)?)"', content, re.M):
-            deps.append(m.group(1))
-        if not deps:
-            for m in re.finditer(r"^([A-Za-z0-9_\-]+)\s*=\s*[\"'{]", content, re.M):
-                name = m.group(1)
-                if name not in ("name", "version", "description", "readme", "license", "python", "requires-python"):
-                    deps.append(name)
+        try:
+            import tomllib
+        except ImportError:
+            # Python < 3.11: limit the fallback to the project's dependencies list.
+            block = re.search(r"(?ms)^\[project\]\s*(.*?)(?=^\[|\Z)", content)
+            if block:
+                match = re.search(r"""(?ms)^dependencies\s*=\s*\[(.*?)(?<=['"\s,])\]""", block[1])
+                if match:
+                    deps.extend(re.findall(r"""["']([^"']+)["']""", match[1]))
+        else:
+            try:
+                config = tomllib.loads(content)
+            except tomllib.TOMLDecodeError:
+                return []
+            project = config.get("project", {})
+            if isinstance(project, dict) and isinstance(project.get("dependencies"), list):
+                deps.extend(item for item in project["dependencies"] if isinstance(item, str))
+            poetry = config.get("tool", {})
+            for key in ("poetry", "dependencies"):
+                poetry = poetry.get(key, {}) if isinstance(poetry, dict) else {}
+            if isinstance(poetry, dict):
+                deps.extend(name for name in poetry if name != "python")
     elif low == "requirements.txt":
         for line in content.splitlines():
             s = line.strip()
@@ -262,7 +268,8 @@ def scan_local_project(project_root: Path) -> dict[str, Any]:
         if res.returncode == 0:
             for ln in res.stdout.splitlines():
                 if "(push)" in ln:
-                    remotes.append(ln.strip())
+                    remote = re.sub(r"(https?://)[^/\s]+@", r"\1", ln.strip())
+                    remotes.append(re.sub(r"[?#][^\s]+", "", remote))
     except Exception:
         pass
 
@@ -291,7 +298,7 @@ def fetch_github_target(
     api_base = (target.get("api_base") or "https://api.github.com").rstrip("/")
     since_ts = _since_iso_timestamp(since_date)
     headers = {"Accept": "application/vnd.github+json"}
-    if github_token:
+    if github_token and api_base == "https://api.github.com":
         headers["Authorization"] = f"Bearer {github_token}"
 
     warnings: list[str] = []
@@ -306,6 +313,7 @@ def fetch_github_target(
         "readme_excerpt": "",
         "top_level_tree": [],
         "tech_stack": {},
+        "documents": [],
         "commits": [],
         "noise_commits_filtered": 0,
         "dependency_changes": [],
@@ -315,7 +323,7 @@ def fetch_github_target(
         "hn_threads": [],
         "warnings": warnings,
     }
-    if not repo or "/" not in repo:
+    if not valid_repo(repo):
         warnings.append("Invalid GitHub repo slug (expected owner/repo).")
         return result
 
@@ -323,6 +331,7 @@ def fetch_github_target(
     meta_data, err = _http_get_json(f"{api_base}/repos/{repo}", headers)
     if err:
         warnings.append(f"repo meta: {err}")
+        return result
     elif isinstance(meta_data, dict):
         result["meta"] = {
             "description": meta_data.get("description") or "",
@@ -341,21 +350,32 @@ def fetch_github_target(
     found_manifests: list[str] = []
     if deep:
         rd, r_err = _http_get_json(f"{api_base}/repos/{repo}/readme", headers)
+        if r_err and not r_err.startswith("HTTP 404"):
+            warnings.append(f"README: {r_err}")
         if not r_err and isinstance(rd, dict) and rd.get("content"):
+            if rd.get("html_url"):
+                result["documents"].append({"name": "README", "url": rd["html_url"]})
             result["readme_excerpt"] = _clean_excerpt(_decode_b64_content(rd["content"], 6000), 3200)
 
         tree_data, t_err = _http_get_json(f"{api_base}/repos/{repo}/contents", headers)
+        if t_err:
+            warnings.append(f"tree: {t_err}")
         if not t_err and isinstance(tree_data, list):
-            for entry in tree_data[:45]:
+            for entry in tree_data:
                 ename = entry.get("name", "")
                 etype = entry.get("type", "file")
-                result["top_level_tree"].append({"name": ename, "type": etype})
+                if len(result["top_level_tree"]) < 45:
+                    result["top_level_tree"].append({"name": ename, "type": etype})
                 if ename in DEPENDENCY_MANIFESTS:
                     found_manifests.append(ename)
 
         for mf in found_manifests[:4]:
             mf_data, mf_err = _http_get_json(f"{api_base}/repos/{repo}/contents/{urllib.parse.quote(mf)}", headers)
+            if mf_err:
+                warnings.append(f"{mf}: {mf_err}")
             if not mf_err and isinstance(mf_data, dict) and mf_data.get("content"):
+                if mf_data.get("html_url"):
+                    result["documents"].append({"name": mf, "url": mf_data["html_url"]})
                 raw_mf = _decode_b64_content(mf_data["content"], 16000)
                 deps = _extract_dependencies_from_manifest(mf, raw_mf)
                 if deps:
@@ -369,7 +389,7 @@ def fetch_github_target(
     elif isinstance(commits_data, list):
         for c in commits_data:
             commit_obj = c.get("commit") or {}
-            msg = (commit_obj.get("message") or "").splitlines()[0].strip()
+            msg = (commit_obj.get("message") or "").partition("\n")[0].strip()
             sha = c.get("sha", "")
             if is_noise_commit(msg):
                 result["noise_commits_filtered"] += 1
@@ -383,14 +403,16 @@ def fetch_github_target(
             })
 
     # 4. Dependency manifest shift history (only for manifests that exist in the repo)
-    for manifest in (found_manifests or DEPENDENCY_MANIFESTS[:3]):
+    for manifest in found_manifests:
         mq = urllib.parse.urlencode({"path": manifest, "since": since_ts, "per_page": 3})
         m_data, m_err = _http_get_json(f"{api_base}/repos/{repo}/commits?{mq}", headers)
+        if m_err:
+            warnings.append(f"{manifest} history: {m_err}")
         if m_err or not isinstance(m_data, list) or not m_data:
             continue
         for c in m_data:
             commit_obj = c.get("commit") or {}
-            msg = (commit_obj.get("message") or "").splitlines()[0].strip()
+            msg = (commit_obj.get("message") or "").partition("\n")[0].strip()
             sha = c.get("sha", "")
             result["dependency_changes"].append({
                 "manifest": manifest,
@@ -445,12 +467,15 @@ def fetch_github_target(
                 f"{api_base}/repos/{repo}/issues/{top_issue['number']}/comments?per_page=4",
                 headers,
             )
+            if c_err:
+                warnings.append(f"comments: {c_err}")
             if not c_err and isinstance(c_data, list):
                 for cm in c_data[:3]:
                     user = (cm.get("user") or {}).get("login", "")
                     if user.endswith("[bot]"):
                         continue
                     top_issue["top_comments"].append({
+                        "url": cm.get("html_url") or top_issue["url"],
                         "author": user,
                         "upvotes": (cm.get("reactions") or {}).get("+1", 0),
                         "excerpt": _clean_excerpt(cm.get("body") or "", 420),
@@ -493,7 +518,7 @@ def fetch_gitee_target(
 
     def gitee_url(path: str, params: dict[str, Any] | None = None) -> str:
         p = dict(params or {})
-        if gitee_token:
+        if gitee_token and api_base == "https://gitee.com/api/v5":
             p["access_token"] = gitee_token
         qs = urllib.parse.urlencode(p)
         return f"{api_base}{path}?{qs}" if qs else f"{api_base}{path}"
@@ -510,6 +535,7 @@ def fetch_gitee_target(
         "readme_excerpt": "",
         "top_level_tree": [],
         "tech_stack": {},
+        "documents": [],
         "commits": [],
         "noise_commits_filtered": 0,
         "dependency_changes": [],
@@ -519,7 +545,7 @@ def fetch_gitee_target(
         "hn_threads": [],
         "warnings": warnings,
     }
-    if not repo or "/" not in repo:
+    if not valid_repo(repo):
         warnings.append("Invalid Gitee repo slug (expected owner/repo).")
         return result
 
@@ -530,6 +556,7 @@ def fetch_gitee_target(
     meta_data, err = gitee_get(f"/repos/{repo}")
     if err:
         warnings.append(f"gitee repo meta: {err}")
+        return result
     elif isinstance(meta_data, dict):
         result["meta"] = {
             "description": meta_data.get("description") or "",
@@ -548,21 +575,32 @@ def fetch_gitee_target(
     found_manifests: list[str] = []
     if deep:
         rd, r_err = gitee_get(f"/repos/{repo}/readme")
+        if r_err and not r_err.startswith("HTTP 404"):
+            warnings.append(f"README: {r_err}")
         if not r_err and isinstance(rd, dict) and rd.get("content"):
+            if rd.get("html_url"):
+                result["documents"].append({"name": "README", "url": rd["html_url"]})
             result["readme_excerpt"] = _clean_excerpt(_decode_b64_content(rd["content"], 6000), 3200)
 
         tree_data, t_err = gitee_get(f"/repos/{repo}/contents/")
+        if t_err:
+            warnings.append(f"tree: {t_err}")
         if not t_err and isinstance(tree_data, list):
-            for entry in tree_data[:45]:
+            for entry in tree_data:
                 ename = entry.get("name", "")
                 etype = entry.get("type", "file")
-                result["top_level_tree"].append({"name": ename, "type": etype})
+                if len(result["top_level_tree"]) < 45:
+                    result["top_level_tree"].append({"name": ename, "type": etype})
                 if ename in DEPENDENCY_MANIFESTS:
                     found_manifests.append(ename)
 
         for mf in found_manifests[:4]:
             mf_data, mf_err = gitee_get(f"/repos/{repo}/contents/{urllib.parse.quote(mf)}")
+            if mf_err:
+                warnings.append(f"{mf}: {mf_err}")
             if not mf_err and isinstance(mf_data, dict) and mf_data.get("content"):
+                if mf_data.get("html_url"):
+                    result["documents"].append({"name": mf, "url": mf_data["html_url"]})
                 raw_mf = _decode_b64_content(mf_data["content"], 16000)
                 deps = _extract_dependencies_from_manifest(mf, raw_mf)
                 if deps:
@@ -575,7 +613,7 @@ def fetch_gitee_target(
     elif isinstance(commits_data, list):
         for c in commits_data:
             commit_obj = c.get("commit") or {}
-            msg = (commit_obj.get("message") or "").splitlines()[0].strip()
+            msg = (commit_obj.get("message") or "").partition("\n")[0].strip()
             sha = c.get("sha", "")
             if is_noise_commit(msg):
                 result["noise_commits_filtered"] += 1
@@ -589,13 +627,15 @@ def fetch_gitee_target(
             })
 
     # 4. Dependency manifest shifts on Gitee
-    for manifest in (found_manifests or DEPENDENCY_MANIFESTS[:3]):
+    for manifest in found_manifests:
         m_data, m_err = gitee_get(f"/repos/{repo}/commits", {"path": manifest, "since": since_ts, "per_page": 3})
+        if m_err:
+            warnings.append(f"{manifest} history: {m_err}")
         if m_err or not isinstance(m_data, list) or not m_data:
             continue
         for c in m_data:
             commit_obj = c.get("commit") or {}
-            msg = (commit_obj.get("message") or "").splitlines()[0].strip()
+            msg = (commit_obj.get("message") or "").partition("\n")[0].strip()
             sha = c.get("sha", "")
             result["dependency_changes"].append({
                 "manifest": manifest,
@@ -633,9 +673,12 @@ def fetch_gitee_target(
                 if top_issue["comments"] <= 0:
                     continue
                 c_data, c_err = gitee_get(f"/repos/{repo}/issues/{top_issue['number']}/comments", {"per_page": 4})
+                if c_err:
+                    warnings.append(f"comments: {c_err}")
                 if not c_err and isinstance(c_data, list):
                     for cm in c_data[:3]:
                         top_issue["top_comments"].append({
+                            "url": cm.get("html_url") or top_issue["url"],
                             "author": (cm.get("user") or {}).get("login", ""),
                             "upvotes": 0,
                             "excerpt": _clean_excerpt(cm.get("body") or "", 420),
@@ -717,14 +760,39 @@ def fetch_hn_threads(query_term: str, since_date: str, limit: int = 4) -> list[d
 # Orchestrator
 # ---------------------------------------------------------------------------
 
+def compare_snapshots(current: dict, previous: dict | None) -> dict:
+    """Return observed changes. A missing item may simply have fallen off a page."""
+    if current.get("warnings") or (previous and previous.get("warnings")):
+        return {"status": "incomplete"}
+    if previous is None:
+        return {"status": "baseline"}
+    changes = {"status": "compared", "first_seen": [], "updated_issues": []}
+    for group in ("releases", "commits", "issues", "pulls", "hn_threads"):
+        old = {item["url"]: item for item in previous.get(group, []) if item.get("url")}
+        for item in current.get(group, []):
+            url = item.get("url")
+            if not url:
+                continue
+            if url not in old:
+                changes["first_seen"].append({"kind": group, "url": url})
+            elif group == "issues" and any(
+                item.get(k) != old[url].get(k)
+                for k in ("title", "body_excerpt", "comments", "updated_at")
+            ):
+                changes["updated_issues"].append(url)
+    return changes
+
+
 def collect_project_signals(
     project_root: Path,
     since_override: str = "",
-    include_hn: bool = True,
+    include_hn: bool = False,
     update_cursor: bool = False,
     deep: bool = True,
     scan_local_only: bool = False,
 ) -> dict[str, Any]:
+    if not project_root.is_dir():
+        raise ValueError(f"Project directory does not exist: {project_root}")
     local_profile = scan_local_project(project_root)
     if scan_local_only:
         state_dir = project_root / ".alphadiff"
@@ -735,7 +803,13 @@ def collect_project_signals(
         return {"local_project": local_profile, "targets": []}
 
     wl = load_watchlist(project_root)
-    github_token = os.environ.get("GITHUB_TOKEN") or os.environ.get("GH_TOKEN") or _try_gh_cli_token()
+    if not wl.get("targets"):
+        raise ValueError("Add at least one GitHub or Gitee target to watchlist.yaml, or use --scan-local-only.")
+    previous = load_signals(project_root)
+    prior = {(t["platform"], t["repo"]): t for t in previous["targets"]}
+    github_token = ""
+    if any(t["platform"] == "github" and not t.get("api_base") for t in wl["targets"]):
+        github_token = os.environ.get("GITHUB_TOKEN") or os.environ.get("GH_TOKEN") or _try_gh_cli_token()
     gitee_token = os.environ.get("GITEE_TOKEN") or ""
     default_since = since_override or wl.get("last_checked") or (dt.date.today() - dt.timedelta(days=90)).isoformat()
 
@@ -743,6 +817,10 @@ def collect_project_signals(
     for target in wl.get("targets") or []:
         platform = detect_platform(target.get("url", ""), target.get("platform", ""))
         since_date = since_override or target.get("last_checked") or default_since
+        try:
+            dt.date.fromisoformat(since_date)
+        except ValueError:
+            raise ValueError(f"Invalid start date {since_date!r}, expected YYYY-MM-DD") from None
         if platform == "gitee":
             res = fetch_gitee_target(target, since_date=since_date, gitee_token=gitee_token, deep=deep)
         else:
@@ -750,6 +828,7 @@ def collect_project_signals(
 
         if include_hn:
             res["hn_threads"] = fetch_hn_threads(res["name"], since_date=since_date)
+        res["changes"] = compare_snapshots(res, prior.get((platform, res["repo"])))
         target_results.append(res)
 
     payload = {
@@ -768,12 +847,13 @@ def collect_project_signals(
 
     state_dir = project_root / ".alphadiff"
     state_dir.mkdir(parents=True, exist_ok=True)
-    (state_dir / f"signals_{today_compact()}.json").write_text(
-        json.dumps(payload, indent=2, ensure_ascii=False), encoding="utf-8"
-    )
-    (state_dir / "latest_signals.json").write_text(
-        json.dumps(payload, indent=2, ensure_ascii=False), encoding="utf-8"
-    )
+    encoded = json.dumps(payload, indent=2, ensure_ascii=False)
+    if any(t["warnings"] for t in target_results):
+        # Preserve the successful baseline for retries, including same-day retries.
+        (state_dir / "partial_signals.json").write_text(encoded, encoding="utf-8")
+        return payload
+    (state_dir / f"signals_{today_compact()}.json").write_text(encoded, encoding="utf-8")
+    (state_dir / "latest_signals.json").write_text(encoded, encoding="utf-8")
 
     if update_cursor and wl.get("exists"):
         wl["last_checked"] = today_iso()
@@ -788,7 +868,10 @@ def main() -> int:
     parser = argparse.ArgumentParser(description="Deep X-Ray signal collector for alphadiff (GitHub + Gitee + Local).")
     parser.add_argument("--project", default=".", help="Path to target project directory (e.g., flagship/)")
     parser.add_argument("--since", default="", help="Override start date (YYYY-MM-DD)")
-    parser.add_argument("--no-hn", action="store_true", help="Skip Hacker News Algolia lookup")
+    hn = parser.add_mutually_exclusive_group()
+    hn.add_argument("--hn", action="store_true", help="Send target names to Algolia for Hacker News stories")
+    hn.add_argument("--no-hn", dest="hn", action="store_false", help=argparse.SUPPRESS)
+    parser.set_defaults(hn=False)
     parser.add_argument("--shallow", action="store_true", help="Skip deep README/tree/manifest/comment extraction")
     parser.add_argument("--scan-local-only", action="store_true", help="Only scan local project context (Phase 1 safe)")
     parser.add_argument("--update-cursor", action="store_true", help="Advance last_checked in watchlist.yaml to today")
@@ -796,18 +879,24 @@ def main() -> int:
     args = parser.parse_args()
 
     project_root = Path(args.project).resolve()
-    payload = collect_project_signals(
-        project_root=project_root,
-        since_override=args.since,
-        include_hn=not args.no_hn,
-        update_cursor=args.update_cursor,
-        deep=not args.shallow,
-        scan_local_only=args.scan_local_only,
-    )
+    try:
+        payload = collect_project_signals(
+            project_root=project_root,
+            since_override=args.since,
+            include_hn=args.hn,
+            update_cursor=args.update_cursor,
+            deep=not args.shallow,
+            scan_local_only=args.scan_local_only,
+        )
+    except (OSError, ValueError) as exc:
+        parser.error(str(exc))
+    incomplete = any(t["warnings"] for t in payload["targets"])
+    if incomplete:
+        print("[alphadiff] Partial snapshot. Check warnings before retrying. Cursor unchanged.", file=sys.stderr)
 
     if args.json:
         print(json.dumps(payload, indent=2, ensure_ascii=False))
-        return 0
+        return int(incomplete)
 
     if args.scan_local_only:
         lp = payload["local_project"]
@@ -823,10 +912,14 @@ def main() -> int:
             f"{len(t['commits'])} signal commits ({t['noise_commits_filtered']} filtered), "
             f"{len(t['issues'])} issues (with bodies/comments), {len(t['releases'])} releases"
         )
+        delta = t["changes"]
+        if delta["status"] == "compared":
+            print(f"      {len(delta['first_seen'])} first seen, {len(delta['updated_issues'])} updated issues")
         for w in t.get("warnings") or []:
             print(f"      ! warning: {w}")
-    print(f"[alphadiff] Saved deep evidence to {project_root / '.alphadiff' / 'latest_signals.json'}")
-    return 0
+    filename = "partial_signals.json" if incomplete else "latest_signals.json"
+    print(f"[alphadiff] Saved {project_root / '.alphadiff' / filename}")
+    return int(incomplete)
 
 
 if __name__ == "__main__":

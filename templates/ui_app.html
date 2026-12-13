@@ -246,6 +246,7 @@
   </header>
 
   <nav class="tabs">
+    <a class="tab" href="/memory" id="memoryLink" style="display:none;text-decoration:none"></a>
     <button class="tab active" data-tab="gate" onclick="switchTab('gate')"><span id="tabGateLabel">01 · Scoping Gate</span> <span class="badge" id="badgeGate">Draft</span></button>
     <button class="tab" data-tab="radar" onclick="switchTab('radar')"><span id="tabRadarLabel">02 · Radar &amp; Live Triage</span> <span class="badge" id="badgeRadar">0</span></button>
     <button class="tab" data-tab="spec" onclick="switchTab('spec')"><span id="tabSpecLabel">03 · Product Spec Board</span> <span class="badge" id="badgeSpec">0</span></button>
@@ -269,6 +270,16 @@
           <div class="field">
             <label id="lblConstraints"></label>
             <input id="fConstraints" />
+          </div>
+        </div>
+        <div class="grid-2">
+          <div class="field">
+            <label for="fDecision" id="lblDecision"></label>
+            <input id="fDecision" />
+          </div>
+          <div class="field">
+            <label for="fBudget" id="lblBudget"></label>
+            <input id="fBudget" />
           </div>
         </div>
         <div class="field">
@@ -437,6 +448,8 @@
       notSavedYet: 'Not saved yet',
       lblProjectName: 'Project Name',
       phProjectName: 'e.g., flagship',
+      lblDecision: 'What are you deciding?',
+      lblBudget: 'Time available for a test',
       lblConstraints: 'Technical / Distribution Constraints',
       phConstraints: 'e.g., Local-first, Git-native, GitHub + Gitee compatible',
       lblPositioning: '1. One-Line Positioning',
@@ -549,6 +562,8 @@
       notSavedYet: '尚未保存',
       lblProjectName: '项目名称',
       phProjectName: '例如：flagship',
+      lblDecision: '你正在考虑什么改动？',
+      lblBudget: '可以花多少时间做实验？',
       lblConstraints: '技术与分发约束',
       phConstraints: '例如：本地优先、Git 原生、兼容 GitHub + Gitee',
       lblPositioning: '1. 一句话产品定位',
@@ -681,6 +696,7 @@
     document.getElementById('btnExport').textContent = t('btnExport');
     document.getElementById('btnCopyPrompt').textContent = t('btnCopyPrompt');
 
+    document.getElementById('memoryLink').textContent = LANG === 'zh' ? '决策记忆 ↗' : 'Decision memory ↗';
     document.getElementById('tabGateLabel').textContent = t('tabGate');
     document.getElementById('tabRadarLabel').textContent = t('tabRadar');
     document.getElementById('tabSpecLabel').textContent = t('tabSpec');
@@ -690,6 +706,8 @@
     document.getElementById('gateDesc').innerHTML = t('gateDesc');
     document.getElementById('lblProjectName').textContent = t('lblProjectName');
     document.getElementById('fProjectName').placeholder = t('phProjectName');
+    document.getElementById('lblDecision').textContent = t('lblDecision');
+    document.getElementById('lblBudget').textContent = t('lblBudget');
     document.getElementById('lblConstraints').textContent = t('lblConstraints');
     document.getElementById('fConstraints').placeholder = t('phConstraints');
     document.getElementById('lblPositioning').textContent = t('lblPositioning');
@@ -765,6 +783,10 @@
     return String(str || '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
   }
 
+  function safeLink(url) {
+    return /^https?:\/\//i.test(url) ? esc(url) : '#';
+  }
+
   function linkify(str) {
     const s = esc(str);
     return s.replace(/(https?:\/\/[^\s<)]+)/g, '<a href="$1" target="_blank" rel="noreferrer">$1</a>');
@@ -790,6 +812,7 @@
         const res = await fetch('/api/health');
         if (res.ok) {
           IS_LIVE = true;
+          if ((await res.json()).memory) document.getElementById('memoryLink').style.display = 'inline-flex';
           const pill = document.getElementById('modePill');
           pill.className = 'mode-pill live';
           const stateRes = await fetch('/api/state');
@@ -871,6 +894,8 @@
     document.getElementById('fUsers').value = (b.target_users || []).join('\n');
     document.getElementById('fScenarios').value = (b.core_scenarios || []).join('\n');
     document.getElementById('fNonGoals').value = (b.non_goals || []).join('\n');
+    document.getElementById('fDecision').value = b.decision || '';
+    document.getElementById('fBudget').value = b.time_budget || '';
     document.getElementById('fConstraints').value = b.constraints || '';
     document.getElementById('fSuccess').value = b.success_signal || '';
     document.getElementById('fConfirmed').checked = !!b.confirmed;
@@ -883,6 +908,8 @@
       target_users: document.getElementById('fUsers').value.split('\n').map(s => s.trim()).filter(Boolean),
       core_scenarios: document.getElementById('fScenarios').value.split('\n').map(s => s.trim()).filter(Boolean),
       non_goals: document.getElementById('fNonGoals').value.split('\n').map(s => s.trim()).filter(Boolean),
+      decision: document.getElementById('fDecision').value.trim(),
+      time_budget: document.getElementById('fBudget').value.trim(),
       constraints: document.getElementById('fConstraints').value.trim(),
       success_signal: document.getElementById('fSuccess').value.trim(),
       confirmed: document.getElementById('fConfirmed').checked,
@@ -983,7 +1010,7 @@
         <div class="spec-item-top">
           <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
             <span class="forge ${pClass}">${pLabel}</span>
-            <strong><a href="${esc(tg.url)}" target="_blank" rel="noreferrer">${esc(tg.repo || tg.name)}</a></strong>
+            <strong><a href="${safeLink(tg.url)}" target="_blank" rel="noreferrer">${esc(tg.repo || tg.name)}</a></strong>
             <span class="badge">${esc(tg.category)}</span>
           </div>
           <button class="btn sm" onclick="removeTarget(${idx})" title="${esc(t('removeTitle'))}">✕</button>
@@ -1027,13 +1054,13 @@
             <span class="mono muted">${esc(r.repo)} · ${esc(r.date)}</span>
             ${v ? `<span class="verdict ${v}">${v}</span>` : ''}
           </div>
-          <div style="font-weight:600;margin-bottom:3px;"><a href="${esc(r.url)}" target="_blank" rel="noreferrer">${esc(r.title)}</a></div>
+          <div style="font-weight:600;margin-bottom:3px;"><a href="${safeLink(r.url)}" target="_blank" rel="noreferrer">${esc(r.title)}</a></div>
           <div class="muted" style="font-size:12.5px;">${esc(r.detail)}</div>
         </div>
         <div class="signal-actions">
-          <button class="btn sm copy ${v==='Copy'?'active':''}" onclick='triageSignal(${JSON.stringify(r)}, "Copy")'>${t('btnCopy')}</button>
-          <button class="btn sm counter ${v==='Counter'?'active':''}" onclick='triageSignal(${JSON.stringify(r)}, "Counter")'>${t('btnCounter')}</button>
-          <button class="btn sm ignore ${v==='Ignore'?'active':''}" onclick='triageSignal(${JSON.stringify(r)}, "Ignore")'>${t('btnIgnore')}</button>
+          <button class="btn sm copy ${v==='Copy'?'active':''}" onclick='triageSignal(${esc(JSON.stringify(r))}, "Copy")'>${t('btnCopy')}</button>
+          <button class="btn sm counter ${v==='Counter'?'active':''}" onclick='triageSignal(${esc(JSON.stringify(r))}, "Counter")'>${t('btnCounter')}</button>
+          <button class="btn sm ignore ${v==='Ignore'?'active':''}" onclick='triageSignal(${esc(JSON.stringify(r))}, "Ignore")'>${t('btnIgnore')}</button>
         </div>
       </div>`;
     }).join('');
@@ -1256,7 +1283,7 @@
 
   async function exportStatic() {
     if (!IS_LIVE) return;
-    const res = await fetch('/api/export-static', { method: 'POST' });
+    const res = await fetch('/api/export-static', { method: 'POST', headers: {'Content-Type':'application/json'}, body:'{}' });
     if (res.ok) {
       const data = await res.json();
       toast(t('toastExported') + (data.output || 'alphadiff-ui.html'));

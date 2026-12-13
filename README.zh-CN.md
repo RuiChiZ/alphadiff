@@ -1,169 +1,104 @@
-<div align="center">
+# AlphaDiff
 
-![alphadiff — 面向 AI 编程代理的 PM 级立项调研与深度竞品情报 Skill](assets/banner.svg)
+**自己的项目哪里得马上修？竞品的新功能，哪些可以先跳过？**
 
-# alphadiff
+[English](README.md) · [离线体验](#离线体验) · [安装技能](#在自己的项目里用) · [报告格式](docs/report.md) · [参与贡献](CONTRIBUTING.md)
 
-**面向 AI 编程代理的 PM 级立项调研与深度代码 X 光 Skill —— GitHub + Gitee 双平台、反废话硬约束、免起服务的出版物级单文件 HTML 情报简报。**
+AlphaDiff 让编程助手沿着用户的实际操作读**你的代码**。流程跑不通，就给出复现步骤、文件行号和验收方法。拿不准要不要跟进一个新功能，就对照竞品证据，挑一个小实验或暂缓。你可以记下决定和实际结果，下次接着判断。
 
-*Markdown 留给 Git 做版本控制，真正的产品评审需要一份 PM 愿意打开、愿意转发的深度简报。*
+[![AlphaDiff 中文简报，首屏展示一个两小时实验和两个暂缓方向](assets/brief-zh.png)](#离线体验)
 
-<p>
-  <a href="README.md">English</a> · <strong>简体中文</strong>
-</p>
+## 离线体验
 
-<p>
-  <a href="LICENSE"><img src="https://img.shields.io/badge/License-Apache--2.0-34D399?style=for-the-badge" alt="License: Apache-2.0"></a>
-  <a href="SKILL.md"><img src="https://img.shields.io/badge/Agent_Skill-SKILL.md-38BDF8?style=for-the-badge" alt="Agent Skill Spec"></a>
-  <img src="https://img.shields.io/badge/双平台-GitHub_%2B_Gitee-F43F5E?style=for-the-badge" alt="GitHub and Gitee Support">
-  <img src="https://img.shields.io/badge/交付物-出版物级_HTML_简报_(EN%2F中文)-A78BFA?style=for-the-badge" alt="Editorial HTML Report">
-  <img src="https://img.shields.io/badge/零依赖-Python_Stdlib-64748B?style=for-the-badge" alt="Zero Dependencies">
-</p>
+[下载预览版 ZIP](https://github.com/RuiChiZ/alphadiff/archive/refs/heads/refine/first-brief.zip)，或用下面的命令克隆预览分支。本页使用 [PR #1](https://github.com/RuiChiZ/alphadiff/pull/1) 中的版本，合并后可省去 `--branch refine/first-brief`。
 
-<p>
-  <a href="#为什么需要-alphadiff-v03">为什么是 v0.3</a> ·
-  <a href="#出版物级-html-简报零服务直接打开">HTML 简报体验</a> ·
-  <a href="#深度仓库-x-光github--gitee-双平台">深度 X 光引擎</a> ·
-  <a href="#工作流架构">架构图</a> ·
-  <a href="#30-秒快速上手">快速上手</a> ·
-  <a href="#roadmap">路线图</a>
-</p>
+需要 Git 和 Python 3.10 以上版本。下载后可以离线体验，无需助手、密钥或额外依赖。
 
-</div>
-
----
-
-## 为什么需要 `alphadiff` v0.3？
-
-普通 AI 竞品调研有两大硬伤：**内容像“正确的废话”**，以及**交付是一坨没人看得下去的 Markdown 文本墙（或简陋的黑底后台表）**。
-
-| 常规 AI 调研提示词 | `alphadiff` v0.3 |
-| :--- | :--- |
-| 脱离你们自己的代码现状，在真空里瞎分析竞品 | **先扫本项目现状** —— 先读你自己的项目（`README`、目录树、真实依赖），让每条结论都精准锚定“我们当前到底差在哪” |
-| 只看官网营销页或一行 commit 标题 | **深度仓库 X 光（GitHub + Gitee 双支持）** —— 直接扒竞品的 **README 原文、顶层目录树、真实依赖清单、高赞 Issue 正文与评论区原话、Release 全文与 HN 讨论** |
-| 满篇空洞套话（“优化用户体验 / 提升性能 / 完善生态”） | **反废话硬规矩** —— 强制输出具体能力对打矩阵、原汁原味的**用户吐槽原话墙**、以及带优先级（`P0–P2`）和工作量（`S/M/L`）的 **`Copy / Counter / Avoid`** 行动卡 |
-| 甩 800 行纯 Markdown，或者还得手动起本地服务才能看 | **出版物级单文件 HTML 简报（`alphadiff-report.html`）** —— 默认暖白纸感浅色阅读排版（支持亮/暗切换 + **EN/中文**切换）、干净引用徽章、可勾选迭代清单、支持 **一键打印/导出 PDF** |
-
----
-
-## 出版物级 HTML 简报（零服务，直接打开）
-
-Agent 跑完 0-to-1 立项或每周 `alphadiff update` 后，直接编译并弹出单文件 **`alphadiff-report.html`**（无需起服务、无需 `npm install`、不再把结论藏进 Tab）：
-
-1. **01 · 30 秒执行摘要** —— 一句话敢下判断的核心结论 + 3 张战略卡（**最大切入机会** / **最大竞争威胁** / **头号避坑警告**）。
-2. **02 · 能力对打矩阵（本项目 vs 竞品）** —— 具体产品能力逐项实测对比（`领先 / 齐平 / 部分支持 / 缺失 / 竞品重灾区`），支持一键筛选 **“仅看差距与竞品痛点”**。
-3. **03 · 真实用户原话痛点墙（Voice of Customer）** —— 直接摘录 GitHub/Gitee 高赞 Issue 评论区与 HN 原话（带 👍 点赞数、干净的 `Issue #142 ↗` 引用徽章、以及“对我们的启示”）。
-4. **04 · 架构与技术栈 X 光拆解** —— 直接从真实依赖清单（`package.json`、`pyproject.toml`、`go.mod`、`Cargo.toml`、`pom.xml`）提取技术栈标签，拆解近 90 天工程押注与架构短板。
-5. **05 · 可执行迭代决策清单（`Copy` · `Counter` · `Avoid`）** —— 直接勾选要纳入本迭代的决策，底部点击 **📋 复制本迭代指令给 Agent** 一键丢回 WorkBuddy / Claude Code / Cursor 执行。
-6. **开会即投屏、随时可转发** —— 内置 **EN / 中文** 实时切换、**☀️ / 🌙** 亮暗主题、以及专为打印优化的 `@media print` 样式（`🖨 导出 PDF`）。
-
----
-
-## 深度仓库 X 光（GitHub + Gitee 双平台）
-
-`scripts/fetch_signals.py` 100% 基于 Python 3 标准库（零第三方依赖），原生一等支持 **GitHub REST API v3** 与 **Gitee OpenAPI v5**：
-
-```yaml
-targets:
-  - name: "global-benchmark"
-    platform: "github"                      # GitHub REST API v3
-    repo: "org-a/competitor-a"
-    url: "https://github.com/org-a/competitor-a"
-    last_checked: "2026-11-15"
-
-  - name: "domestic-benchmark"
-    platform: "gitee"                       # Gitee OpenAPI v5
-    repo: "org-b/competitor-b"
-    url: "https://gitee.com/org-b/competitor-b"
-    last_checked: "2026-11-15"
+```sh
+git clone --branch refine/first-brief https://github.com/RuiChiZ/alphadiff.git
+cd alphadiff
+python scripts/serve.py --demo
 ```
 
-- **自动识别平台**：含 `gitee.com` 的地址自动路由至 Gitee OpenAPI v5。
-- **可选 Token 配置**（公开仓库免配即可拉取；私有仓库或高频拉取按需设置）：
-  ```powershell
-  $env:GITHUB_TOKEN="ghp_..."     # 若本机已登录 gh CLI 会自动复用
-  $env:GITEE_TOKEN="你的_Gitee_Token"
-  ```
+切到中文，在建议旁点「记录决策」，检查预填内容，保存后点「填写复盘」。可以马上填一次模拟结果。演示使用临时项目，按 Ctrl+C 停止服务后清空演示记录。
 
----
+只想看单文件简报，可以运行 `python scripts/build_report.py --demo --strict --open`，或者进入 [sample-report.html](examples/sample-report.html)，点 **Download raw file** 下载后用浏览器打开。复制任务不会自动执行。
 
-## 工作流架构
+### 为什么这个案例值得看
 
-```mermaid
-flowchart LR
-    subgraph P1["Phase 1 · 结合现状的收敛 Gate（离线）"]
-        L["先扫本项目现状\n(--scan-local-only)"] --> G["≤ 4 个高杠杆选择题\n锁定 01_brief.md"]
-    end
+[Spec Kit #3478](https://github.com/github/spec-kit/issues/3478) 有人希望在写需求之前留出思考空间。单看这条反馈，很容易认为机会来了。但翻到[该版本的使用指南](https://github.com/github/spec-kit/blob/425e9b14305d3e19547f36b9371c849c96fe6a74/README.md#idea-assessment)，会发现它已经提供了评估想法、决定是否继续、交给下一步写需求的流程。
 
-    subgraph P2["Phase 2 · 深度仓库 X 光"]
-        X["scripts/fetch_signals.py\nGitHub API + Gitee API v5 + HN"] --> E["README · 目录树 · 真实依赖\nIssue 正文与热门评论 · Release 全文"]
-    end
+再看 AlphaDiff v0.3，读者想把建议交给助手，还得翻过四节、勾选卡片。于是这次先花两小时，把复制按钮放在结论旁边，再看三位开发者里有没有两位能在一分钟内把带来源的任务交给助手。这是**拟定的验收目标**，还没有实测结果。
 
-    subgraph P3["Phase 3 · 反废话提炼与简报交付"]
-        S["Git 原生底稿\n02_references · 03_product_spec · diffs/"] --> R["scripts/build_report.py --open\nalphadiff-report.html（免起服务）"]
-    end
+## 在自己的项目里用
 
-    G --> X
-    E --> S
+选择你的编程助手支持的一种安装方式。
+
+```sh
+# 在项目根目录安装，适用于支持 .agents/skills 的客户端
+git clone --branch refine/first-brief https://github.com/RuiChiZ/alphadiff.git .agents/skills/alphadiff
+
+# 或安装到 Claude Code 的个人技能目录
+git clone --branch refine/first-brief https://github.com/RuiChiZ/alphadiff.git ~/.claude/skills/alphadiff
+
+# 或安装到 Cursor 的个人技能目录
+git clone --branch refine/first-brief https://github.com/RuiChiZ/alphadiff.git ~/.cursor/skills/alphadiff
 ```
 
----
+若客户端只能导入默认分支，请在支持本地技能时使用解压后的预览版。在你想改进的项目里新开会话。
 
-## 30 秒快速上手
+**已有流程跑不通**，可以直接给助手这个任务。
 
-### 1. 导入 Skill 到你的 AI 编程代理
+> 用 AlphaDiff 从空目录按 README 走一遍，从克隆到看到第一个有用的结果。把这条路径上能复现的阻碍都修掉，给出文件、行号和修改前后的验证结果。克隆后离线操作。
 
-#### WorkBuddy
-1. 打开 **WorkBuddy** → **Skills** → **从 GitHub 导入**（或你的 Gitee 镜像）。
-2. 粘贴 `https://github.com/RuiChiZ/alphadiff` 并确认导入。
+这条路径不用配竞品清单。助手负责复现问题，脚本核对引用的源文件行。[看看 AlphaDiff 自己在第一次运行时踩了什么坑](docs/first-run.md)。
 
-#### Claude Code / Cursor / Antigravity
-```bash
-# Claude Code
-git clone https://github.com/RuiChiZ/alphadiff.git ~/.claude/skills/alphadiff
+**还在纠结产品方向**，可以这样问。
 
-# Cursor
-git clone https://github.com/RuiChiZ/alphadiff.git ~/.cursor/skills/alphadiff
+> 用 AlphaDiff 帮我看看第一次使用的体验。我只有两小时，不加新后端。先读我们的代码，找一个相关的 GitHub 或 Gitee 项目对照。给一个值得试的改动，告诉我什么先不做、看到什么结果就该停。
 
-# Antigravity / 通用 Agent Skills 目录
-git clone https://github.com/RuiChiZ/alphadiff.git .agents/skills/alphadiff
+下次直接对助手说 **`alphadiff update`**，顺手告诉它上次实验的结果。它会对比上次成功采集的快照和决策记录。一条挂了几个月的热门 Issue 再次出现，不代表这周发生了新变化。
+
+| 步骤 | 产物 |
+| --- | --- |
+| 对已知问题，助手逐项复现并验证修复 | [本地修复简报](docs/report.md#local-fixes)和修复前后的实测结果 |
+| 助手先读本地仓库，确认用户、时间预算和范围 | `01_brief.md` |
+| Python 采样 GitHub 或 Gitee 的发布、提交、Issue、评论、README 和依赖 | `.alphadiff/latest_signals.json` 和上次采集的差异 |
+| 助手对照代码和证据，建议试一件事或暂缓 | `02_references.md`、`03_product_spec.md`、`diffs/` 和 `.alphadiff/report_data.json` |
+| 脚本核对引用并排版 | `alphadiff-report.html`，支持中英文、深色模式、打印 PDF 和复制任务 |
+
+## 决策记忆
+
+在需要做取舍时，直接告诉助手。
+
+> 帮我记下这个决定。先做手动同步，自动上传会消耗移动流量。如果有两次独立的编辑丢失反馈，再考虑后台同步。两周后复盘，看看三位试用者能不能在没有指导的情况下完成同步。
+
+下一次运行 `alphadiff update` 时，助手会先查相关记录，看看当初暂缓的理由是否还成立。复盘时可以选择继续、调整、完成或停止，原始决定和预期会保留。从 AlphaDiff 目录运行，先把 `PROJECT` 换成实际项目路径，再选需要的命令。
+
+```sh
+PROJECT=/path/to/your/project
+python scripts/serve.py --project "$PROJECT" --memory
+python scripts/memory.py --project "$PROJECT" list --due
+# 助手写好 .alphadiff/report_data.json 后，可以从简报直接记录任务
+python scripts/serve.py --project "$PROJECT" --report
 ```
 
-### 2. 在目标项目目录（如 `flagship/`）直接触发
+记录保存在本机项目的 `.alphadiff/decisions/`，默认不随 Git 或普通简报分享。打开页面或运行命令时检查到期情况，不会在后台发送通知。详见[命令示例、隐私和备份](docs/decision-memory.md)。
 
-```text
-# Mode A — 0-to-1 立项与深度竞品情报简报
-使用 alphadiff skill 帮我做 flagship 的立项与竞品深度分析，产出可评审的 HTML 简报。
+## 单独运行脚本
 
-# Mode B — 每周增量语义 Diff
-alphadiff update
+从 AlphaDiff 目录运行，把 `PROJECT` 换成你的项目路径。在目标项目里按[示例](watchlist.yaml)写好要对比的仓库。脚本只依赖 Python 标准库。产品判断由助手或你自己写。
+
+```sh
+PROJECT=/path/to/your/project
+python scripts/fetch_signals.py --project "$PROJECT" --scan-local-only
+# 核对 "$PROJECT/watchlist.yaml" 的目标后再联网
+python scripts/fetch_signals.py --project "$PROJECT"
+python scripts/build_report.py --project "$PROJECT" --open
 ```
 
-### 3. 命令行直接调用（可选）
+还没有写报告数据时，最后一条命令会生成资料快照。写好后加 `--strict` 可以检查链接是否存在于快照、原话是否逐字匹配相应摘录。推论是否合理还得自己判断。详见[报告格式和采样范围](docs/report.md)。
 
-```powershell
-# 离线扫描本项目现状
-python /path/to/alphadiff/scripts/fetch_signals.py --project ./flagship --scan-local-only
+**用于工作项目时**，请将 `.alphadiff/` 排除在版本控制之外，分享前检查 HTML。扫描本地项目不会联网，在线采集会访问配置的代码托管平台。公开仓库可尝试免密钥访问。只有显式加 `--hn` 才会把目标名称发给 Algolia 搜索 Hacker News。另请留意编程助手自身的数据设置。
 
-# 拉取 watchlist.yaml 中的 GitHub + Gitee 深度 X 光数据
-python /path/to/alphadiff/scripts/fetch_signals.py --project ./flagship
-
-# 编译并自动在浏览器打开出版物级单文件简报
-python /path/to/alphadiff/scripts/build_report.py --project ./flagship --open
-```
-
----
-
-## Roadmap
-
-- [x] 先扫本项目现状的 Phase 1 Gate 与周期 `alphadiff update`
-- [x] **GitHub + Gitee 深度仓库 X 光**（README、目录树、真实依赖、Issue 正文/评论、Release 全文、HN）
-- [x] **反废话硬规矩** + **出版物级单文件 HTML 简报**（暖白纸感浅色排版、暗色切换、EN/中文切换、PDF 导出、勾选复制迭代指令）
-- [ ] GitLab 与自建 Gitea 适配器
-- [ ] GitHub Actions & Gitee Go 每周自动提简报 PR 模板
-
----
-
-## 开源协议
-
-基于 [Apache License 2.0](LICENSE) 开源。
+[助手工作流程](SKILL.md) · [参与贡献](CONTRIBUTING.md) · [Apache-2.0](LICENSE)

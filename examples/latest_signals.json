@@ -1,0 +1,48 @@
+{
+  "project": "AlphaDiff",
+  "date": "2026-12-13",
+  "targets": [
+    {
+      "name": "Spec Kit",
+      "repo": "github/spec-kit",
+      "platform": "github",
+      "url": "https://github.com/github/spec-kit",
+      "documents": [
+        {
+          "name": "README.md",
+          "url": "https://github.com/github/spec-kit/blob/425e9b14305d3e19547f36b9371c849c96fe6a74/README.md"
+        },
+        {
+          "name": "pyproject.toml",
+          "url": "https://github.com/github/spec-kit/blob/425e9b14305d3e19547f36b9371c849c96fe6a74/pyproject.toml"
+        }
+      ],
+      "readme_excerpt": "Install the assessment extension in your terminal, from the project directory:\n\n```bash\nspecify extension add assess\n```\n\nRun these skills in your agent's chat, not your terminal, one at a time,\nreviewing each result before continuing.\n\nThis example uses GitHub Copilot's default skills syntax. For another agent,\nuse its [equivalent invocation syntax](https://github.github.io/spec-kit/integrations/cli.html#command-invocation).\n\n```text\n/speckit-assess-intake \"Let users work offline and sync when they reconnect.\" slug=offline-mode\n/speckit-assess-research slug=offline-mode\n/speckit-assess-define slug=offline-mode\n/speckit-assess-shape slug=offline-mode\n/speckit-assess-decide slug=offline-mode\n```\n\nReview the artifacts in `.specify/assessments/offline-mode/` and the final\ndecision: `go`, `needs-clarification`, or `kill`. Resolve unknowns by editing the\nexisting Markdown artifacts, directly or with your agent, rather than rerunning\nwhole stages. If you choose to build a software idea with a `go` decision,\nestablish a project constitution if needed, then pass the handoff summary from\n`decision.md` to `/speckit-specify`. Stopping with a documented reason is also a\nuseful outcome.",
+      "tech_stack": {
+        "pyproject.toml": [
+          "typer>=0.24.0",
+          "click>=8.2.1",
+          "rich",
+          "readchar",
+          "pyyaml>=6.0"
+        ]
+      },
+      "issues": [
+        {
+          "number": 3478,
+          "title": "[Feature]: Add /speckit.explore as a pre-specify thinking phase",
+          "url": "https://github.com/github/spec-kit/issues/3478",
+          "body_excerpt": "## Problem Statement\n\nSpec Kit's SDD pipeline starts at `specify` — a user's idea is fed directly as `$ARGUMENTS` and immediately structured into `spec.md`. There is no phase for thinking through the problem *before* committing to a specification. This forces premature structuring: vague ideas get squeezed into spec templates, and the exploration that should happen before specification (questioning assumptions, comparing approaches, reading the codebase) either gets lost or leaks into the specify command's already-long template.\n\nThe result is lower-quality specs that miss hidden complexity, skip alternative approaches, and require more downstream rework.\n\n## Proposed Solution\n\nAdd a new cor",
+          "comments": 3
+        },
+        {
+          "number": 4156,
+          "title": "[Feature]: /speckit.revise - update the current spec without rewriting artifacts",
+          "url": "https://github.com/github/spec-kit/issues/4156",
+          "body_excerpt": "### Problem Statement\n\nI'm frustrated when requirements change after /speckit.specify, sometimes after /speckit.implement, and the only options are bad ones.\n\n/speckit.specify always opens a new feature folder. /speckit.clarify asks questions I already answered. /speckit.converge assumes the spec didn't move. So agents fix it by rewriting spec.md and regenerating tasks.md. History disappears. I can't tell what was dropped, and if we already shipped, nothing says \"remove the old code.\"\n\nI need a way to add or drop a requirement on the current feature: keep the old AC/FR visible as superseded or retired, add a new ID if something replaces it, and if plan/tasks already exist, only append, inclu",
+          "comments": 7
+        }
+      ]
+    }
+  ]
+}

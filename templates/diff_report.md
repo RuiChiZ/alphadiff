@@ -7,7 +7,12 @@
 
 ---
 
-## 1. Executive Summary
+## 1. Decision this week
+
+- Previous experiment and observed result, or unknown
+- What changed in the evidence and what stayed the same
+- One test, time budget, local file and stop rule, or a reason to wait
+- What would make us revisit a skipped option
 
 - **`Copy`**: `<N>` items
 - **`Counter`**: `<N>` items

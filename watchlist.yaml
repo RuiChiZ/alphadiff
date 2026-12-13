@@ -1,45 +1,16 @@
-# alphadiff Watchlist Configuration
-# Supports both GitHub (platform: github) and Gitee (platform: gitee) targets.
-# Used by `alphadiff update` (Mode B) and `scripts/fetch_signals.py`.
-
+# Example for AlphaDiff. Replace these targets with projects your users compare.
+# Omitting last_checked starts with a 90-day window for commits and releases.
 project:
-  name: "flagship"
-  brief: "./01_brief.md"
-  references: "./02_references.md"
-  spec: "./03_product_spec.md"
-
-cadence: "weekly" # daily | weekly | biweekly | monthly
-last_checked: "2026-11-15" # Global cursor (YYYY-MM-DD); updated after each `alphadiff update`
-
-watch_focus:
-  - "architecture-and-runtime"
-  - "dependency-shifts"
-  - "top-upvoted-open-issues"
-  - "pricing-and-packaging"
-  - "hn-developer-sentiment"
-
+  name: "AlphaDiff"
+cadence: "weekly"
 targets:
-  - name: "example-github-competitor"
+  - name: "Spec Kit"
     platform: "github"
-    repo: "org-a/competitor-a"
-    url: "https://github.com/org-a/competitor-a"
-    category: "direct-competitor" # direct-competitor | adjacent | OSS-building-block
-    last_checked: "2026-11-15"
-    watch_focus:
-      - "commits-and-releases"
-      - "package-dependencies"
-      - "upvoted-issues"
-      - "hn-discussions"
-    notes: "Primary GitHub OSS benchmark for workflow UX and plugin ecosystem."
+    repo: "github/spec-kit"
+    category: "adjacent"
+    notes: "Where should a decision brief hand off to specification?"
 
-  - name: "example-gitee-competitor"
-    platform: "gitee"
-    repo: "org-b/competitor-b"
-    url: "https://gitee.com/org-b/competitor-b"
-    category: "direct-competitor"
-    last_checked: "2026-11-15"
-    watch_focus:
-      - "commits-and-releases"
-      - "package-dependencies"
-      - "upvoted-issues"
-    notes: "Primary Gitee ecosystem reference; set GITEE_TOKEN env var for private repos or higher rate limits."
+# To add Gitee, use the same indentation and a real owner/repo.
+#  - name: "Your benchmark"
+#    platform: "gitee"
+#    repo: "owner/repo"

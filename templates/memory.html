@@ -1,0 +1,350 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="referrer" content="no-referrer">
+<title>AlphaDiff · Decision memory</title>
+<style>
+  :root {
+    --paper:#f8f9f4; --ink:#17342c; --quiet:#556a61; --rule:#d9e1d9;
+    --green:#09634c; --mint:#e7f3ec; --deep:#123f34; --lime:#d0f893;
+    --serif:Georgia,"Times New Roman",serif;
+    --mono:ui-monospace,"SFMono-Regular",Consolas,monospace;
+  }
+  * { box-sizing:border-box }
+  body { margin:0; background:var(--paper); color:var(--ink);
+    font:15px/1.6 -apple-system,BlinkMacSystemFont,"Segoe UI","PingFang SC","Microsoft YaHei",sans-serif }
+  h1,h2,h3,p { margin:0 }
+  a { color:var(--green); text-underline-offset:3px }
+  button,input,select,textarea { color:inherit; font:inherit }
+  button,select { cursor:pointer }
+  button { border:1px solid var(--rule); border-radius:8px; background:white; font-size:14px;
+    font-weight:600; padding:8px 14px }
+  button:hover { border-color:var(--green) }
+  button.primary { background:var(--deep); color:white; border-color:transparent }
+  button.primary:hover { background:var(--green) }
+  :focus-visible { outline:3px solid #45aa87; outline-offset:2px }
+  [hidden] { display:none !important }
+  .wrap { width:min(1140px,92%); margin:auto }
+  .row { display:flex; align-items:center; gap:12px; flex-wrap:wrap }
+  .between { justify-content:space-between }
+  header { border-bottom:1px solid var(--rule) }
+  header .wrap { padding:14px 0 }
+  .brand { display:flex; align-items:center; font-size:21px; font-weight:800; letter-spacing:-1px }
+  .brand svg { width:29px; color:var(--green); margin-right:7px }
+  .brand span { color:var(--green) }
+  .mono { font:12px/1.5 var(--mono); letter-spacing:.04em }
+  #project { padding-left:15px; border-left:1px solid var(--rule); max-width:40vw; overflow-wrap:anywhere }
+  #language { font-size:13px; padding:4px 10px }
+  .subtle, .empty { font-size:14px; color:var(--quiet) }
+  .title { padding:34px 0 26px }
+  h1 { font:normal 48px/1.15 var(--serif); letter-spacing:-1.6px; margin-bottom:9px }
+  h2 { font:normal 30px/1.2 var(--serif); letter-spacing:-.6px; margin:12px 0 22px; text-wrap:pretty }
+  :lang(zh) h1 { line-height:1.32; font-family:inherit; font-size:34px; font-weight:700 }
+  :lang(zh) h2 { font-family:inherit; font-size:23px; font-weight:700; line-height:1.45 }
+  h3 { font-size:14px; font-weight:700; color:var(--green); margin-bottom:5px }
+  .layout { display:grid; grid-template-columns:310px 1fr; gap:34px; align-items:start; padding-bottom:60px }
+  aside,article { min-width:0; overflow-wrap:anywhere }
+  aside { position:sticky; top:20px }
+  input,select,textarea { background:white; width:100%; border:1px solid var(--rule); border-radius:8px;
+    padding:9px 12px; font-size:14px }
+  textarea { resize:vertical; min-height:66px }
+  .filters { display:flex; gap:5px; padding:14px 0 12px }
+  .filters button { padding:5px 11px; font-size:13px; border-radius:30px; color:var(--quiet) }
+  .filters button[aria-pressed=true] { background:var(--deep); color:white; border-color:transparent }
+  #list { max-height:65vh; overflow-y:auto }
+  #list button { display:block; text-align:left; width:100%; margin-bottom:8px; padding:14px 15px }
+  #list button[aria-current=true] { background:var(--mint); border-color:#72af97 }
+  .line { display:-webkit-box; overflow:hidden; -webkit-line-clamp:2; -webkit-box-orient:vertical;
+    line-height:1.5; margin:7px 0 }
+  .pill { display:inline-flex; align-items:center; gap:6px; color:var(--green);
+    font-size:12px; font-weight:600; border-radius:30px; padding:3px 10px; background:var(--mint) }
+  .pill::before { content:''; width:6px; height:6px; border-radius:50%; background:currentColor }
+  .pill.due { color:#91450a; background:#fff0d6 }
+  .pill.closed { color:var(--quiet); background:#eff0ed }
+  article { border:1px solid var(--rule); padding:26px 30px; border-radius:16px; background:white }
+  .choice { border-radius:11px; background:var(--deep); color:white; padding:18px 22px; line-height:1.7 }
+  .choice h3 { color:var(--lime) }
+  .section { padding:17px 0; border-bottom:1px solid var(--rule) }
+  .section p,.choice p,.event p { white-space:pre-wrap }
+  .event { border-left:2px solid #a3c9b6; padding:0 0 15px 14px; margin-top:14px }
+  .event p { margin:7px 0 0 }
+  .review { padding:19px 0 0 }
+  .empty { border:1px dashed #bdc9c1; border-radius:8px; padding:18px }
+  #fromReport { width:min(300px,82vw); cursor:pointer; color:var(--green); border-color:#72af97 }
+  #stale { color:#91450a; padding-bottom:18px }
+  @media print { #stale { display:none } }
+  dialog { color:inherit; border:1px solid var(--rule); padding:22px 26px; border-radius:14px;
+    width:min(530px,95vw); max-height:94vh; overflow-y:auto }
+  dialog::backdrop { background:#0c271fc0 }
+  dialog h2 { margin:0 0 15px }
+  dialog label { display:block; margin:8px 0; font-size:13px; font-weight:600 }
+  dialog label > * { display:block; margin-top:4px; font-weight:400 }
+  dialog .row { justify-content:flex-end; margin-top:18px }
+  #error { color:#ad3117; font-size:14px }
+  @media(max-width:850px) {
+    .layout { grid-template-columns:1fr; gap:16px }
+    aside { position:static }
+    #list { max-height:178px }
+    .title { padding:20px 0 }
+    h1 { font-size:36px }
+    article { padding:18px }
+    .choice { padding:15px }
+    #project { display:none }
+    :lang(zh) h2 { font-size:20px }
+  }
+  @media print {
+    aside, button, header a, .title { display:none !important }
+    .layout { display:block }
+    article { border:0; padding:16px 0 }
+    .choice { print-color-adjust:exact }
+    .section,.event { break-inside:avoid }
+  }
+</style>
+</head>
+<body>
+<header>
+  <div class="wrap row between">
+    <div class="row">
+      <div class="brand"><svg viewBox="0 0 32 32" aria-hidden="true"><path fill="currentColor" d="M0 27 14 3h6L6 27zm11 0 11-19 10 19h-7l-3-6-4 6z"/></svg>alpha<span>diff</span></div>
+      <span class="mono" id="project"></span>
+    </div>
+    <div class="row">
+      <a href="/" class="subtle" id="back" hidden></a>
+      <button id="language"></button>
+    </div>
+  </div>
+</header>
+<main class="wrap">
+  <div class="title row between">
+    <div><h1 id="title"></h1><p class="subtle" id="caption"></p></div>
+    <div class="row">
+      <select id="fromReport" hidden></select>
+      <button id="add" class="primary" hidden></button>
+    </div>
+  </div>
+  <p class="subtle" id="stale" hidden></p>
+  <div class="layout">
+    <aside>
+      <input id="search" type="search">
+      <div class="filters" id="filters"></div>
+      <div id="list"></div>
+    </aside>
+    <article id="detail"></article>
+  </div>
+</main>
+<dialog id="editor" aria-labelledby="formTitle">
+  <form id="form" autocomplete="off">
+    <h2 id="formTitle"></h2>
+    <div id="notice" class="subtle"></div>
+    <div id="fields"></div>
+    <p id="error" role="alert"></p>
+    <div class="row"><button type="button" id="cancel"></button><button class="primary" id="save"></button></div>
+  </form>
+</dialog>
+<script>
+  const data = /*__MEMORY__*/ {};
+  const words = {
+    en: {
+      title:'Decision memory', local:'Local to this project', snapshot:'Private snapshot', back:'Workbench',
+      demo:'Temporary demo · Closing the server clears entries', report:'Brief', fromReport:'Record from brief…', stale:'The brief needs a fresh check. Run build_report.py --strict to see why. You can still review saved decisions.',
+      add:'Record decision', review:'Add review', question:'What are you deciding?',
+      decision:'Decision', why:'Why we chose this', expected:'Expected benefit', revisit:'When to reconsider',
+      review_on:'Original review date', next_review:'Next review', source:'Source or context',
+      status:'What happens next?', effort:'Actual effort', outcome:'What happened? What did you learn?',
+      pending:'Awaiting review', continue:'Continue', adjust:'Adjust', complete:'Complete', stop:'Stop',
+      all:'All', due:'Due', closed:'Closed', search:'Search decisions, reasons and results',
+      empty:'No decisions here yet. Record the choice you just made and when to revisit it.',
+      none:'No matches. Try another filter or search.', history:'Review history',
+      unreported:'No results recorded yet.', cancel:'Cancel', save:'Save', optional:'optional',
+      immutable:'Each review preserves the original decision.',
+      error:'Could not save. Check the local server and try again.'
+    },
+    zh: {
+      title:'决策记忆', local:'保存在当前项目本地', snapshot:'私有快照', back:'工作台',
+      demo:'临时演示，关闭服务后清空记录', report:'简报', fromReport:'从简报选择任务…', stale:'当前简报未通过检查。运行 build_report.py --strict 查看原因。已有记录仍可复盘。',
+      add:'记录决策', review:'填写复盘', question:'这次在决定什么？',
+      decision:'当时的决定', why:'为什么这么选', expected:'预期收益', revisit:'什么情况下重新考虑',
+      review_on:'原定复盘日期', next_review:'下次复盘', source:'依据或背景',
+      status:'接下来怎么做？', effort:'实际投入', outcome:'实际发生了什么？学到了什么？',
+      pending:'待复盘', continue:'继续', adjust:'调整', complete:'完成', stop:'停止',
+      all:'全部', due:'已到期', closed:'已结束', search:'搜索决策、理由和复盘结果',
+      empty:'还没有记录。把刚做的决定和下次复盘日期记下来。', none:'没有匹配的决策，可切换筛选条件或搜索词。',
+      history:'复盘记录', unreported:'尚未填写实际结果。', cancel:'取消', save:'保存', optional:'选填',
+      immutable:'每次复盘都会保留最初的决定。', error:'未能保存。请检查本地服务后重试。'
+    }
+  };
+  const $ = id => document.getElementById(id);
+  const t = key => words[lang][key];
+  const esc = value => String(value).replace(/[&<>"']/g, c =>
+    ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+  let lang = data.lang || (navigator.language.startsWith('zh') ? 'zh' : 'en');
+  if (data.live) {
+    try {
+      const saved = localStorage.getItem('alphadiff_lang');
+      if (saved==='zh' || saved==='en') lang = saved;
+    } catch {}
+  }
+  let selected = location.hash.slice(1);
+  let filter = 'all';
+  const matches = {
+    all: () => true,
+    due: d => d.due,
+    closed: d => !d.next_review
+  };
+  function pill(entry) {
+    const cls = entry.due ? 'due' : entry.next_review ? '' : 'closed';
+    return `<span class="pill ${cls}">${t(entry.due ? 'due' : entry.status)}</span>`;
+  }
+  function render() {
+    document.documentElement.lang = lang === 'zh' ? 'zh-CN' : 'en';
+    document.title = `${data.project} · ${t('title')}`;
+    $('language').textContent = lang === 'en' ? '中文' : 'EN';
+    $('project').textContent = data.project;
+    $('title').textContent = t('title');
+    $('caption').textContent = `${t(data.demo ? 'demo' : data.live ? 'local' : 'snapshot')} · ${data.today}`;
+    $('back').textContent = t(data.demo ? 'report' : 'back');
+    $('back').href = data.demo ? '/report' : '/';
+    $('add').textContent = '+ ' + t('add');
+    $('back').hidden = $('add').hidden = !data.live;
+    const choices = $('fromReport');
+    choices.hidden = !data.drafts?.length;
+    choices.setAttribute('aria-label', t('fromReport'));
+    choices.replaceChildren(new Option(t('fromReport'), ''));
+    (data.drafts || []).forEach((draft, i) => choices.add(new Option(draft[lang].question, i)));
+    $('stale').hidden = !data.stale;
+    $('stale').textContent = t('stale');
+    $('search').placeholder = t('search');
+    $('search').setAttribute('aria-label', t('search'));
+    $('filters').innerHTML = Object.keys(matches).map(key => `
+      <button data-filter="${key}" aria-pressed="${key===filter}">${t(key)} ${data.records.filter(matches[key]).length}</button>`).join('');
+    renderList();
+  }
+  function renderList() {
+    const q = $('search').value.trim().toLowerCase();
+    const items = data.records.filter(d => matches[filter](d) &&
+      [d.id,d.question,d.decision,d.why,d.expected,d.revisit,d.source,...d.reviews.map(r=>r.outcome)]
+        .join('\n').toLowerCase().includes(q));
+    if (!items.some(d => d.id===selected)) selected = items[0]?.id;
+    $('list').innerHTML = items.map(d => `
+      <button data-id="${esc(d.id)}" aria-current="${selected===d.id}">
+        <span class="row between"><span class="mono">${esc(d.id)}</span>${pill(d)}</span>
+        <span class="line">${esc(d.question)}</span>
+        <span class="subtle">${d.next_review ? t('next_review')+' · '+esc(d.next_review) : t('closed')}</span>
+      </button>`).join('');
+    const d = items.find(item=>item.id===selected);
+    if (!d) {
+      $('detail').innerHTML = `<p class="empty">${t(data.records.length?'none':'empty')}</p>`;
+      return;
+    }
+    $('detail').innerHTML = `
+      <div class="row between">
+        <span class="mono">${esc(d.id)} · ${esc(d.date)}</span>${pill(d)}
+      </div>
+      <h2>${esc(d.question)}</h2>
+      <div class="choice"><h3>${t('decision')}</h3><p>${esc(d.decision)}</p></div>
+      ${['why','expected','revisit','source'].filter(key=>d[key]).map(key=>`
+        <div class="section"><h3>${t(key)}</h3><p>${esc(d[key])}</p></div>`).join('')}
+      <div class="section">
+        <h3>${t('history')}</h3>
+        <p class="subtle">${t('review_on')} · ${esc(d.review_on)}</p>
+        ${d.reviews.map(r => `
+          <div class="event">
+            <div class="row">${pill(r)} <span class="mono">${esc(r.date)}</span></div>
+            <p>${esc(r.outcome)}</p>
+            ${r.effort ? `<p class="subtle">${t('effort')} · ${esc(r.effort)}</p>` : ''}
+            ${r.next_review ? `<p class="subtle">${t('next_review')} · ${esc(r.next_review)}</p>` : ''}
+          </div>`).join('') || `<p>${t('unreported')}</p>`}
+      </div>
+      ${d.next_review ? `<div class="review row between"><strong>${t('next_review')} · ${esc(d.next_review)}</strong>
+        ${data.live ? `<button class="primary" id="review">${t('review')}</button>` : ''}</div>` : ''}`;
+    if ($('review')) $('review').onclick = () => edit(d);
+  }
+  function field(key, type='text', optional=false) {
+    const attrs = `name="${key}" ${optional?'':'required'}`;
+    const control = type==='textarea' ? `<textarea ${attrs} rows="2"></textarea>` :
+      `<input ${attrs} type="${type}" ${type==='date' ? `value="${data.suggested}" min="${data.today}"` : ''}>`;
+    return `<label>${t(key)}${optional ? ' · '+t('optional') : ''}${control}</label>`;
+  }
+  function edit(record, draft) {
+    const form = $('form');
+    $('formTitle').textContent = record ? `${t('review')} · ${record.id}` : t('add');
+    if (data.demo) $('notice').textContent = t('demo');
+    $('cancel').textContent = t('cancel');
+    $('save').textContent = t('save');
+    $('error').textContent = '';
+    $('fields').innerHTML = record ? `
+      <p>${esc(record.question)}</p><p class="subtle">${t('immutable')}</p>
+      ${field('outcome','textarea')}${field('effort','text',true)}
+      <label>${t('status')}<select name="status">
+        ${['continue','adjust','complete','stop'].map(s=>`<option value="${s}">${t(s)}</option>`).join('')}
+      </select></label>${field('next_review','date')}` :
+      field('question') + ['decision','why','expected','revisit'].map(k=>field(k,'textarea')).join('') +
+      field('source','text',true) + field('review_on','date');
+    if (draft) {
+      for (const [key,value] of Object.entries(draft)) form.elements.namedItem(key).value = value;
+    }
+    if (record) {
+      const {status,next_review:next} = form.elements;
+      next.min = new Date(Date.parse(data.today) + 86400000).toISOString().slice(0,10);
+      status.onchange = () => {
+        next.disabled = next.parentElement.hidden = ['complete','stop'].includes(status.value);
+      };
+    }
+    form.onsubmit = async event => {
+      event.preventDefault();
+      const payload = Object.fromEntries(new FormData(form));
+      if (draft) payload.draft = draft;
+      if (record) Object.assign(payload, {id:record.id,version:record.reviews.length});
+      $('save').disabled = true;
+      try {
+        const res = await fetch('/api/memory'+(record?'/review':''), {
+          method:'POST', headers:{'Content-Type':'application/json'}, body:JSON.stringify(payload)
+        });
+        const result = await res.json();
+        if (!res.ok) throw Error(result.error || t('error'));
+        history.replaceState(null,'','#'+result.id);
+        location.reload();
+      } catch (error) {
+        $('error').textContent = error.message || t('error');
+        $('save').disabled = false;
+      }
+    };
+    $('editor').showModal();
+  }
+  $('fromReport').onchange = event => {
+    const draft = data.drafts[event.target.value];
+    event.target.value = '';
+    if (draft) edit(null, draft[lang]);
+  };
+  $('add').onclick = () => edit(null);
+  $('cancel').onclick = () => $('editor').close();
+  $('search').oninput = renderList;
+  $('filters').onclick = e => {
+    if (e.target.dataset.filter) { filter = e.target.dataset.filter; render(); }
+  };
+  $('list').onclick = e => {
+    const id = e.target.closest('button')?.dataset.id;
+    if (id) { selected = id; renderList(); }
+  };
+  $('language').onclick = () => {
+    lang = lang==='en' ? 'zh' : 'en';
+    if (data.live) { try { localStorage.setItem('alphadiff_lang',lang); } catch {} }
+    render();
+  };
+  const params = new URLSearchParams(location.search);
+  const item = data.live && params.get('item');
+  if (item && ['zh','en'].includes(params.get('lang'))) {
+    lang = params.get('lang');
+    try { localStorage.setItem('alphadiff_lang',lang); } catch {}
+  }
+  render();
+  if (item) {
+    history.replaceState(null, '', location.pathname);
+    const draft = data.drafts?.find(d => d.id === item);
+    if (draft) edit(null, draft[lang]);
+  }
+</script>
+</body>
+</html>
