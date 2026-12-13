@@ -8,7 +8,7 @@ import unittest
 from concurrent.futures import ThreadPoolExecutor
 from io import BytesIO
 from pathlib import Path
-from unittest.mock import Mock
+from unittest.mock import Mock, patch
 
 from scripts.build_report import SKILL_ROOT, build_report_html
 from scripts.build_ui import render_ui_html
@@ -16,7 +16,7 @@ from scripts.decision_memory import (
     add_decision, get_decision, list_decisions, render_memory, review_decision,
 )
 from scripts.memory import adopt
-from scripts.serve import make_handler
+from scripts.serve import main as serve_main, make_handler
 
 
 class MemoryTests(unittest.TestCase):
@@ -204,6 +204,43 @@ class MemoryTests(unittest.TestCase):
             self.assertEqual(self.request("/memory", **setup)[0], 403)
             self.assertEqual(self.request("/api/memory", self.payload, **setup)[0], 403)
         self.assertFalse(self.folder.exists())
+
+    def test_live_brief_is_checked_and_local_only(self):
+        self.assertEqual(self.request("/report", host="example.org")[0], 403)
+        self.assertEqual(self.request("/report")[0], 400)
+        add_decision(self.root, self.payload)
+        for name in ("report_data.json", "latest_signals.json"):
+            shutil.copyfile(SKILL_ROOT / "examples" / name, self.root / ".alphadiff" / name)
+        status, html = self.request("/report")
+        self.assertEqual(status, 200)
+        self.assertIn("<body data-live>", html)
+        self.assertNotIn(self.payload["why"], html)
+        self.assertFalse((self.root / "alphadiff-report.html").exists())
+        export = build_report_html(self.root, strict=True).read_text(encoding="utf-8")
+        self.assertNotIn("<body data-live>", export)
+        with self.assertRaisesRegex(ValueError, "review-on"):
+            adopt(self.root, "handoff", None, "en")
+
+    def test_interactive_demo_is_disposable(self):
+        def try_demo(project, args):
+            self.assertTrue(args.demo)
+            self.assertFalse(list_decisions(project))
+            self.assertIn("handoff", render_memory(project, live=True, demo=True))
+            add_decision(project, self.payload)
+            return 0
+
+        with patch.object(sys, "argv", ["serve.py", "--demo"]), patch("builtins.print"), \
+                patch("scripts.serve.serve", side_effect=try_demo) as server:
+            self.assertEqual(serve_main(), 0)
+            self.assertFalse(server.call_args.args[0].exists())
+        self.assertFalse(self.folder.exists())
+
+    def test_demo_and_project_flags_do_not_mix(self):
+        for flags in (["--project", str(self.root)], ["--host", "0.0.0.0"]):
+            with self.subTest(flags=flags), patch.object(sys, "argv", ["serve.py", "--demo", *flags]), \
+                    patch("sys.stderr"), self.assertRaises(SystemExit) as stop:
+                serve_main()
+            self.assertEqual(stop.exception.code, 2)
 
     def test_workbench_review_and_private_state(self):
         code, body = self.request("/api/memory", self.payload)

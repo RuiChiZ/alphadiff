@@ -21,6 +21,22 @@ another entry with the prior ID as its source.
 
 ![A fictional notebook project deciding whether to sync in the background](../assets/decision-memory.png)
 
+## From a brief to a result
+
+Try `python scripts/serve.py --demo` to use the example in a temporary
+directory. Stop the server with Ctrl+C to discard its entries. For real work,
+open `python scripts/serve.py --project /path/to/project --report` after
+your agent writes the brief. Choose **Record decision** on the recommendation
+or **Record from brief** in the journal. Edit the draft, then save. The journal
+checks the brief again on save. If a cited line has changed, refresh the
+evidence. Existing records remain available even when that check fails.
+
+For a [local repair](report.md#local-fixes), you can also run
+`python scripts/memory.py adopt start` before editing the file. Use the
+actual Fix ID. A fix defaults to review today. Once you rerun the original
+steps, use **Add review** to save what changed and any remaining problem.
+Keep a failed check open if there is more work. Only record results observed.
+
 ## Record a choice from a conversation
 
 For example, a fictional notebook project could choose to test manual sync

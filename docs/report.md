@@ -10,6 +10,43 @@ Read the [complete example](../examples/report_data.json) alongside its
 with a pinned Spec Kit README and two public issue excerpts. The experiment's
 success threshold is a proposal. No participant results are implied.
 
+## Local fixes
+
+When a user is already blocked, reproduce the failure first. For example,
+suppose a project's README tells users to run a removed entry point. Save
+the following before changing the README. No watchlist or snapshot is needed.
+
+```json
+{
+  "meta": {"project": "Notes", "title": "Can a newcomer start Notes?"},
+  "executive_verdict": {"headline": "Fix the broken startup command."},
+  "focus": {"decision_id": "start"},
+  "decisions": [{
+    "id": "start", "verdict": "Fix", "title": "Correct the quickstart",
+    "our_gap": "The documented command exits 2. The old entry point is gone.",
+    "local_path": "README.md", "local_anchor": "python obsolete_entry.py",
+    "reproduce": "Follow the quickstart from a fresh checkout.",
+    "plan": "Change the startup command to python main.py.",
+    "success": "The documented command prints Ready and exits 0."
+  }]
+}
+```
+
+Set `focus.decision_id` to the first repair. Add other fixes to `decisions`.
+Keep new experiments for a separate brief. A `Fix` uses local evidence
+without a competitor claim or URL. Use a project-relative file path and
+one complete source line that occurs exactly once after trimming whitespace.
+The builder checks UTF-8 text files up to 2 MB inside the project, excluding
+`.git` and `.alphadiff`. It calculates a one-based line number and removes
+`local_anchor` from the HTML. File names, steps and other authored fields
+are visible. Keep secrets out of every field.
+
+Run `python scripts/serve.py --project /path/to/project --report` to open
+the local brief. Record accepted repairs before editing the source, then
+repeat the original checks and [record what happened](decision-memory.md).
+Rebuild from current evidence after changes. The builder never runs commands
+from a brief or asserts that a failure is reproducible.
+
 ## Smallest useful report
 
 When evidence is insufficient, a hold can stand alone. This JSON works without a network connection.
@@ -53,7 +90,7 @@ Reports without `focus` retain the v0.3 summary and multi-select queue.
 - `--strict` checks decision fields, cited competitor cells, quotes, external
   stack entries and appendix references against `latest_signals.json`. Repeated
   links count once per entry. The count says nothing about whether an inference
-  is correct, whether a local path exists, or whether a URL is still live.
+  is correct or whether a URL is still live. Only `Fix` verifies a local path.
   Check these yourself before sharing.
 - Without `--strict`, missing matches are flagged. Without authored JSON,
   AlphaDiff can show a descriptive snapshot from collected signals and Markdown.
@@ -86,7 +123,7 @@ Built-in credentials are limited to the default API bases. Review destinations
 in unfamiliar watchlists. `--hn` sends each target name to Algolia.
 
 Keep the raw directory and generated files out of version control unless
-reviewed. A report embeds its entire authored JSON. The optional
+reviewed. A report embeds the authored JSON except for the local anchor fields. The optional
 `python scripts/serve.py --project /path/to/project` editor can write files.
 Use it only on a trusted local project. Its static export embeds project state,
 including raw evidence, and should stay private.

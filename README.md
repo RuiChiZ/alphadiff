@@ -1,26 +1,36 @@
 # AlphaDiff
 
-**Turn competitor updates into one experiment worth your time, or a reason to wait.**
+**What should you fix now, and which competitor updates can you skip?**
 
 [简体中文](README.zh-CN.md) · [Try the demo](#try-it-offline) · [Install the skill](#use-it-in-your-project) · [Report format](docs/report.md) · [Contribute](CONTRIBUTING.md)
 
-You have a Saturday free. A competitor just shipped a feature and three people
-asked about it. Should you follow? AlphaDiff helps your coding agent check the
-request against **your code**, pick a small test and decide when to stop.
+AlphaDiff helps your coding agent follow a real user task through **your code**.
+If the task breaks, you get the failing steps, the file and line, and a way to
+verify the fix. For an open product question, compare external evidence and
+try one small experiment or wait. Record what you chose and what happened
+so the next review starts there.
 
-[![An AlphaDiff brief recommending a two-hour handoff experiment and deferring two features](assets/brief.png)](examples/sample-report.html)
+[![An AlphaDiff brief recommending a two-hour handoff experiment and deferring two features](assets/brief.png)](#try-it-offline)
 
 ## Try it offline
 
-With Python 3.10+ and Git, run the following in a terminal. The demo needs no agent, API key, package install or server.
+[Download the preview ZIP](https://github.com/RuiChiZ/alphadiff/archive/refs/heads/refine/first-brief.zip) or clone the preview branch below. The commands on this page use the version in [PR #1](https://github.com/RuiChiZ/alphadiff/pull/1). Once merged, you can omit `--branch refine/first-brief`.
+
+Use Python 3.10+ and Git. The bundled demo needs no agent, API key or package install.
 
 ```sh
-git clone https://github.com/RuiChiZ/alphadiff.git
+git clone --branch refine/first-brief https://github.com/RuiChiZ/alphadiff.git
 cd alphadiff
-python scripts/build_report.py --demo --strict --open
+python scripts/serve.py --demo
 ```
 
-You can also download [sample-report.html](examples/sample-report.html) and open it in a browser. GitHub shows the source by default. Use **Download raw file**. Switch languages, expand **Skip for now**, or choose **Copy experiment** to see the proposed task. Copying never runs it.
+Choose **Record decision** beside the recommendation. Review the prefilled
+plan, save it and use **Add review** to try recording a result. The local
+demo uses a temporary project. Ctrl+C stops it and clears the entries.
+
+For a read-only file, run `python scripts/build_report.py --demo --strict --open`
+or download [sample-report.html](examples/sample-report.html) using **Download raw file**.
+Copying a task never runs it.
 
 ### Why the example changed our minds
 
@@ -41,16 +51,27 @@ Install in an Agent Skills directory recognized by your coding agent. Pick one l
 
 ```sh
 # Inside your project for clients that read .agents/skills
-git clone https://github.com/RuiChiZ/alphadiff.git .agents/skills/alphadiff
+git clone --branch refine/first-brief https://github.com/RuiChiZ/alphadiff.git .agents/skills/alphadiff
 
 # Or install for your user in Claude Code
-git clone https://github.com/RuiChiZ/alphadiff.git ~/.claude/skills/alphadiff
+git clone --branch refine/first-brief https://github.com/RuiChiZ/alphadiff.git ~/.claude/skills/alphadiff
 
 # Or install for your user in Cursor
-git clone https://github.com/RuiChiZ/alphadiff.git ~/.cursor/skills/alphadiff
+git clone --branch refine/first-brief https://github.com/RuiChiZ/alphadiff.git ~/.cursor/skills/alphadiff
 ```
 
-For WorkBuddy, import `https://github.com/RuiChiZ/alphadiff` from **Skills → Import from GitHub**. Start a session in the project you want to improve and try this prompt.
+For clients that only import the default branch, use the extracted ZIP as a local skill if supported. Start a session in the project you want to improve.
+
+**For a broken workflow**, try this prompt.
+
+> Use AlphaDiff. Follow our quickstart in a clean directory, from cloning to
+> the first useful result. Fix every blocker you can reproduce in that path.
+> Show the file, line, and before and after checks. Stay offline after cloning.
+
+Local repairs require no watchlist. The agent reproduces the failure. The
+builder checks the cited source line. [See the real quickstart failure we found in AlphaDiff](docs/first-run.md).
+
+**For an open product question**, try this instead.
 
 > Use AlphaDiff. I have two hours to improve first-run onboarding. Read our code,
 > compare one relevant GitHub or Gitee project and tell me what to try, what to
@@ -62,6 +83,7 @@ A popular issue can stay open for months. Seeing it again doesn't make it news.
 
 | What happens | What you get |
 | --- | --- |
+| For a broken flow, the agent reproduces each failure and verifies the repair | [A local repair brief](docs/report.md#local-fixes) and before/after checks |
 | The agent checks your repo and confirms scope before online research | `01_brief.md` with a user, a time budget and non-goals |
 | Python samples GitHub or Gitee releases, commits, issues, comments, READMEs and dependencies | `.alphadiff/latest_signals.json` and a comparison with the previous scan |
 | The agent connects evidence to code and chooses a test or a hold | `02_references.md`, `03_product_spec.md`, dated `diffs/` and `.alphadiff/report_data.json` |
@@ -77,11 +99,15 @@ Ask your agent to remember a choice in the current project.
 
 The journal keeps the original reason and expectations alongside later outcomes.
 Use `alphadiff update` to revisit earlier decisions before chasing another feature.
-Open the local journal or check reviews due today.
+From the AlphaDiff checkout, point `PROJECT` at your project. Open the
+journal, check due reviews, or open a checked brief to record a task.
 
 ```sh
-python scripts/serve.py --project . --memory
-python scripts/memory.py --project . list --due
+PROJECT=/path/to/your/project
+python scripts/serve.py --project "$PROJECT" --memory
+python scripts/memory.py --project "$PROJECT" list --due
+# Once the agent has written .alphadiff/report_data.json
+python scripts/serve.py --project "$PROJECT" --report
 ```
 
 Decisions stay in `.alphadiff/decisions/` on this machine, outside shared

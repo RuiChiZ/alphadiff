@@ -1,24 +1,28 @@
 # AlphaDiff
 
-**竞品又发版了。这周值得跟进哪一件事？也许一件都不用做。**
+**自己的项目哪里得马上修？竞品的新功能，哪些可以先跳过？**
 
 [English](README.md) · [离线体验](#离线体验) · [安装技能](#在自己的项目里用) · [报告格式](docs/report.md) · [参与贡献](CONTRIBUTING.md)
 
-只剩一个周六，看到别人的项目突然很火，很容易顺手给自己加三个需求。AlphaDiff 让编程助手先读**你的代码**，再核对竞品发布记录和用户反馈，挑一个小实验，写清楚花多少时间、如何验收、什么时候停。
+AlphaDiff 让编程助手沿着用户的实际操作读**你的代码**。流程跑不通，就给出复现步骤、文件行号和验收方法。拿不准要不要跟进一个新功能，就对照竞品证据，挑一个小实验或暂缓。你可以记下决定和实际结果，下次接着判断。
 
-[![AlphaDiff 中文简报，首屏展示一个两小时实验和两个暂缓方向](assets/brief-zh.png)](examples/sample-report.html)
+[![AlphaDiff 中文简报，首屏展示一个两小时实验和两个暂缓方向](assets/brief-zh.png)](#离线体验)
 
 ## 离线体验
 
-准备好 Git 和 Python 3.10 以上版本。下载仓库后，示例可完全离线运行，无需助手、密钥、额外依赖或本地服务器。
+[下载预览版 ZIP](https://github.com/RuiChiZ/alphadiff/archive/refs/heads/refine/first-brief.zip)，或用下面的命令克隆预览分支。本页使用 [PR #1](https://github.com/RuiChiZ/alphadiff/pull/1) 中的版本，合并后可省去 `--branch refine/first-brief`。
+
+需要 Git 和 Python 3.10 以上版本。下载后可以离线体验，无需助手、密钥或额外依赖。
 
 ```sh
-git clone https://github.com/RuiChiZ/alphadiff.git
+git clone --branch refine/first-brief https://github.com/RuiChiZ/alphadiff.git
 cd alphadiff
-python scripts/build_report.py --demo --strict --open
+python scripts/serve.py --demo
 ```
 
-也可以直接进入 [sample-report.html](examples/sample-report.html)，点 **Download raw file** 下载后用浏览器打开。切到中文，展开「暂时跳过」看看什么情况值得重看。点「复制实验给助手」只会复制任务，不会自动执行。
+切到中文，在建议旁点「记录决策」，检查预填内容，保存后点「填写复盘」。可以马上填一次模拟结果。演示使用临时项目，按 Ctrl+C 停止服务后清空演示记录。
+
+只想看单文件简报，可以运行 `python scripts/build_report.py --demo --strict --open`，或者进入 [sample-report.html](examples/sample-report.html)，点 **Download raw file** 下载后用浏览器打开。复制任务不会自动执行。
 
 ### 为什么这个案例值得看
 
@@ -32,16 +36,24 @@ python scripts/build_report.py --demo --strict --open
 
 ```sh
 # 在项目根目录安装，适用于支持 .agents/skills 的客户端
-git clone https://github.com/RuiChiZ/alphadiff.git .agents/skills/alphadiff
+git clone --branch refine/first-brief https://github.com/RuiChiZ/alphadiff.git .agents/skills/alphadiff
 
 # 或安装到 Claude Code 的个人技能目录
-git clone https://github.com/RuiChiZ/alphadiff.git ~/.claude/skills/alphadiff
+git clone --branch refine/first-brief https://github.com/RuiChiZ/alphadiff.git ~/.claude/skills/alphadiff
 
 # 或安装到 Cursor 的个人技能目录
-git clone https://github.com/RuiChiZ/alphadiff.git ~/.cursor/skills/alphadiff
+git clone --branch refine/first-brief https://github.com/RuiChiZ/alphadiff.git ~/.cursor/skills/alphadiff
 ```
 
-WorkBuddy 可在「技能 → 从 GitHub 导入」里粘贴 `https://github.com/RuiChiZ/alphadiff`。在你想改进的项目里新开会话，试着这样说。
+若客户端只能导入默认分支，请在支持本地技能时使用解压后的预览版。在你想改进的项目里新开会话。
+
+**已有流程跑不通**，可以直接给助手这个任务。
+
+> 用 AlphaDiff 从空目录按 README 走一遍，从克隆到看到第一个有用的结果。把这条路径上能复现的阻碍都修掉，给出文件、行号和修改前后的验证结果。克隆后离线操作。
+
+这条路径不用配竞品清单。助手负责复现问题，脚本核对引用的源文件行。[看看 AlphaDiff 自己在第一次运行时踩了什么坑](docs/first-run.md)。
+
+**还在纠结产品方向**，可以这样问。
 
 > 用 AlphaDiff 帮我看看第一次使用的体验。我只有两小时，不加新后端。先读我们的代码，找一个相关的 GitHub 或 Gitee 项目对照。给一个值得试的改动，告诉我什么先不做、看到什么结果就该停。
 
@@ -49,6 +61,7 @@ WorkBuddy 可在「技能 → 从 GitHub 导入」里粘贴 `https://github.com/
 
 | 步骤 | 产物 |
 | --- | --- |
+| 对已知问题，助手逐项复现并验证修复 | [本地修复简报](docs/report.md#local-fixes)和修复前后的实测结果 |
 | 助手先读本地仓库，确认用户、时间预算和范围 | `01_brief.md` |
 | Python 采样 GitHub 或 Gitee 的发布、提交、Issue、评论、README 和依赖 | `.alphadiff/latest_signals.json` 和上次采集的差异 |
 | 助手对照代码和证据，建议试一件事或暂缓 | `02_references.md`、`03_product_spec.md`、`diffs/` 和 `.alphadiff/report_data.json` |
@@ -60,11 +73,14 @@ WorkBuddy 可在「技能 → 从 GitHub 导入」里粘贴 `https://github.com/
 
 > 帮我记下这个决定。先做手动同步，自动上传会消耗移动流量。如果有两次独立的编辑丢失反馈，再考虑后台同步。两周后复盘，看看三位试用者能不能在没有指导的情况下完成同步。
 
-下一次运行 `alphadiff update` 时，助手会先查相关记录，看看当初暂缓的理由是否还成立。复盘时可以选择继续、调整、完成或停止，原始决定和预期会保留。下面两条命令分别用于打开本地页面和查看到期事项。
+下一次运行 `alphadiff update` 时，助手会先查相关记录，看看当初暂缓的理由是否还成立。复盘时可以选择继续、调整、完成或停止，原始决定和预期会保留。从 AlphaDiff 目录运行，先把 `PROJECT` 换成实际项目路径，再选需要的命令。
 
 ```sh
-python scripts/serve.py --project . --memory
-python scripts/memory.py --project . list --due
+PROJECT=/path/to/your/project
+python scripts/serve.py --project "$PROJECT" --memory
+python scripts/memory.py --project "$PROJECT" list --due
+# 助手写好 .alphadiff/report_data.json 后，可以从简报直接记录任务
+python scripts/serve.py --project "$PROJECT" --report
 ```
 
 记录保存在本机项目的 `.alphadiff/decisions/`，默认不随 Git 或普通简报分享。打开页面或运行命令时检查到期情况，不会在后台发送通知。详见[命令示例、隐私和备份](docs/decision-memory.md)。

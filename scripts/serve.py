@@ -15,7 +15,9 @@ from __future__ import annotations
 
 import argparse
 import json
+import shutil
 import sys
+import tempfile
 import webbrowser
 from http import HTTPStatus
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
@@ -26,6 +28,7 @@ SCRIPT_DIR = Path(__file__).resolve().parent
 if str(SCRIPT_DIR) not in sys.path:
     sys.path.insert(0, str(SCRIPT_DIR))
 
+from build_report import render_report_html  # noqa: E402
 from build_ui import build_static_ui, render_ui_html  # noqa: E402
 from decision_memory import add_decision, render_memory, review_decision  # noqa: E402
 from fetch_signals import collect_project_signals  # noqa: E402
@@ -38,7 +41,7 @@ from state_parser import (  # noqa: E402
 )
 
 
-def make_handler(project_root: Path):
+def make_handler(project_root: Path, *, demo=False):
     class AlphadiffHandler(BaseHTTPRequestHandler):
         def log_message(self, format: str, *args: Any) -> None:
             sys.stderr.write(f"[alphadiff] {self.address_string()} - {format % args}\n")
@@ -80,12 +83,15 @@ def make_handler(project_root: Path):
 
         def do_GET(self) -> None:
             path = self.path.split("?", 1)[0]
-            if path == "/memory":
+            if path in ("/memory", "/report"):
                 if not self._memory_allowed():
                     self._send_json({"error": "Local access only"}, status=HTTPStatus.FORBIDDEN)
                     return
                 try:
-                    self._send_html(render_memory(project_root, live=True))
+                    if path == "/report":
+                        self._send_html(render_report_html(project_root, strict=True, live=True))
+                    else:
+                        self._send_html(render_memory(project_root, live=True, demo=demo))
                 except (OSError, ValueError) as exc:
                     self._send_json({"error": str(exc)}, status=HTTPStatus.BAD_REQUEST)
                 return
@@ -172,19 +178,37 @@ def make_handler(project_root: Path):
 
 def main() -> int:
     parser = argparse.ArgumentParser(description="Run the local alphadiff Interactive Workbench.")
-    parser.add_argument("--project", default=".", help="Path to target project directory (e.g., flagship/)")
+    target = parser.add_mutually_exclusive_group()
+    target.add_argument("--demo", action="store_true", help="Try the brief and journal in a temporary project")
+    target.add_argument("--project", help="Path to target project directory (e.g., flagship/)")
     parser.add_argument("--host", default="127.0.0.1", help="Bind address (default: 127.0.0.1)")
     parser.add_argument("--port", type=int, default=4173, help="Port to listen on (default: 4173)")
-    parser.add_argument("--memory", action="store_true", help="Start at the local decision journal")
+    start = parser.add_mutually_exclusive_group()
+    start.add_argument("--report", action="store_true", help="Start with the checked project brief")
+    start.add_argument("--memory", action="store_true", help="Start at the local decision journal")
     parser.add_argument("--no-browser", action="store_true", help="Do not auto-open the browser")
     args = parser.parse_args()
 
-    if args.memory and args.host not in ("localhost", "127.0.0.1"):
-        parser.error("--memory requires localhost or 127.0.0.1")
-    project_root = Path(args.project).resolve()
-    project_root.mkdir(parents=True, exist_ok=True)
-    server = ThreadingHTTPServer((args.host, args.port), make_handler(project_root))
-    url = f"http://{args.host}:{server.server_port}" + ("/memory" if args.memory else "")
+    if (args.demo or args.memory or args.report) and args.host not in ("localhost", "127.0.0.1"):
+        parser.error("The demo, brief and journal require localhost or 127.0.0.1")
+    if args.demo:
+        with tempfile.TemporaryDirectory(prefix="alphadiff-demo-") as tmp:
+            project = Path(tmp) / "AlphaDiff"
+            state = project / ".alphadiff"
+            state.mkdir(parents=True)
+            for name in ("report_data.json", "latest_signals.json"):
+                shutil.copyfile(SCRIPT_DIR.parent / "examples" / name, state / name)
+            print("[alphadiff] Temporary demo. Entries disappear when this server stops.")
+            return serve(project, args)
+    project = Path(args.project or ".").resolve()
+    project.mkdir(parents=True, exist_ok=True)
+    return serve(project, args)
+
+
+def serve(project_root: Path, args: argparse.Namespace) -> int:
+    server = ThreadingHTTPServer((args.host, args.port), make_handler(project_root, demo=args.demo))
+    route = "/memory" if args.memory else "/report" if args.report or args.demo else ""
+    url = f"http://{args.host}:{server.server_port}{route}"
     print(f"[alphadiff] Workbench running at {url} for project: {project_root}")
     print("[alphadiff] Press Ctrl+C to stop.")
     if not args.no_browser:

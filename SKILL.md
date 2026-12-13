@@ -2,9 +2,10 @@
 name: alphadiff
 description: >-
   Help someone decide what to build next, whether to follow a competitor, or
-  what changed since last week. Compare their actual repo with GitHub or Gitee
-  evidence. Deliver one time-boxed experiment or a reason to wait, with a
-  bilingual offline HTML brief. Use for alphadiff update, roadmap triage,
+  what changed since last week. Reproduce local blockers and verify repairs.
+  For open product questions, compare the actual repo with GitHub or Gitee
+  evidence and recommend one experiment or a reason to wait. Use for
+  alphadiff update, improve this project now, 修复首次体验, roadmap triage,
   decision memory, 记下这个决定, 竞品调研, 项目复盘 and 下一步做什么.
 license: Apache-2.0
 ---
@@ -43,7 +44,7 @@ and ask what happened if the result matters. An overdue review is not a failure.
 
 - Record only a choice the user has actually made. Use `memory.py add` for a
   conversation, or `memory.py adopt ID` for an explicitly accepted, checked
-  report experiment. Save the reason, expected benefit, trigger and agreed
+  fix or experiment. Save the reason, expected benefit, trigger and agreed
   review date. Use `--lang zh` for a Chinese report when adopting.
 - Check for an existing record before adding. Summarize the decision in the
   user's language, without storing the transcript. Confirm the returned ID
@@ -55,6 +56,34 @@ and ask what happened if the result matters. An overdue review is not a failure.
   queries unless the user explicitly wants particular details shared.
 
 See the [command examples](docs/decision-memory.md) for flags and storage.
+
+## When the current workflow breaks
+
+If someone wants to improve a project now, walk through the affected task
+from their starting point. Check related decisions first. A future review
+date never postpones a known repair.
+
+1. Try the user's path in a clean, disposable environment when practical.
+   Inspect commands before running them. Note the first failure, what you
+   expected, what happened, and which file explains it. Continue past that
+   point to check the rest of the path. Distinguish a suspected problem from
+   one you reproduced.
+2. For a brief, list every confirmed blocker as a [Fix](docs/report.md#local-fixes).
+   Put the most consequential one first. Skip discovery paperwork and
+   external lookup when local evidence suffices. Build with `--strict`
+   before editing the cited lines. The check locates code. It cannot test it.
+3. If the user wants the choice recorded, adopt each accepted fix by ID
+   before applying the patch. If implementation is in scope, repair the
+   confirmed problems now. Rerun the same checks on a clean start, add
+   regression coverage, and report exactly which checks still fail.
+   For an assessment alone, hand off the specific steps and acceptance checks.
+4. When tracking the decision, append actual results to the saved ID.
+   On `alphadiff update` retest open blockers first, remove resolved items
+   from the next brief, then check the next step in the same workflow.
+   Keep the dated evidence. Never report an automated check as user feedback.
+
+Only use the discovery steps below for unresolved product choices. A
+time-boxed experiment and a hold both require a genuine open question.
 
 ## 1. Understand the decision offline
 
@@ -141,8 +170,8 @@ python "$SKILL/scripts/build_report.py" --project "$PROJECT" --strict
 ```
 
 Fix reported fields before delivery. Never edit the snapshot to make a check
-pass. When working entirely offline without evidence, give a local assessment
-and a hold with a concrete next check. After a successful online review and
+pass. If neither local failures nor external evidence justify action, give a hold
+with a concrete next check. After a successful online review and
 build, advance only reviewed targets' `last_checked` to the snapshot date.
 Leave unrelated watchlist settings intact.
 

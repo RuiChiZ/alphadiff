@@ -72,6 +72,9 @@
   .event p { margin:7px 0 0 }
   .review { padding:19px 0 0 }
   .empty { border:1px dashed #bdc9c1; border-radius:8px; padding:18px }
+  #fromReport { width:min(300px,82vw); cursor:pointer; color:var(--green); border-color:#72af97 }
+  #stale { color:#91450a; padding-bottom:18px }
+  @media print { #stale { display:none } }
   dialog { color:inherit; border:1px solid var(--rule); padding:22px 26px; border-radius:14px;
     width:min(530px,95vw); max-height:94vh; overflow-y:auto }
   dialog::backdrop { background:#0c271fc0 }
@@ -116,8 +119,12 @@
 <main class="wrap">
   <div class="title row between">
     <div><h1 id="title"></h1><p class="subtle" id="caption"></p></div>
-    <button id="add" class="primary" hidden></button>
+    <div class="row">
+      <select id="fromReport" hidden></select>
+      <button id="add" class="primary" hidden></button>
+    </div>
   </div>
+  <p class="subtle" id="stale" hidden></p>
   <div class="layout">
     <aside>
       <input id="search" type="search">
@@ -130,6 +137,7 @@
 <dialog id="editor" aria-labelledby="formTitle">
   <form id="form" autocomplete="off">
     <h2 id="formTitle"></h2>
+    <div id="notice" class="subtle"></div>
     <div id="fields"></div>
     <p id="error" role="alert"></p>
     <div class="row"><button type="button" id="cancel"></button><button class="primary" id="save"></button></div>
@@ -140,6 +148,7 @@
   const words = {
     en: {
       title:'Decision memory', local:'Local to this project', snapshot:'Private snapshot', back:'Workbench',
+      demo:'Temporary demo · Closing the server clears entries', report:'Brief', fromReport:'Record from brief…', stale:'The brief needs a fresh check. Run build_report.py --strict to see why. You can still review saved decisions.',
       add:'Record decision', review:'Add review', question:'What are you deciding?',
       decision:'Decision', why:'Why we chose this', expected:'Expected benefit', revisit:'When to reconsider',
       review_on:'Original review date', next_review:'Next review', source:'Source or context',
@@ -154,6 +163,7 @@
     },
     zh: {
       title:'决策记忆', local:'保存在当前项目本地', snapshot:'私有快照', back:'工作台',
+      demo:'临时演示，关闭服务后清空记录', report:'简报', fromReport:'从简报选择任务…', stale:'当前简报未通过检查。运行 build_report.py --strict 查看原因。已有记录仍可复盘。',
       add:'记录决策', review:'填写复盘', question:'这次在决定什么？',
       decision:'当时的决定', why:'为什么这么选', expected:'预期收益', revisit:'什么情况下重新考虑',
       review_on:'原定复盘日期', next_review:'下次复盘', source:'依据或背景',
@@ -193,10 +203,18 @@
     $('language').textContent = lang === 'en' ? '中文' : 'EN';
     $('project').textContent = data.project;
     $('title').textContent = t('title');
-    $('caption').textContent = `${t(data.live ? 'local' : 'snapshot')} · ${data.today}`;
-    $('back').textContent = t('back');
+    $('caption').textContent = `${t(data.demo ? 'demo' : data.live ? 'local' : 'snapshot')} · ${data.today}`;
+    $('back').textContent = t(data.demo ? 'report' : 'back');
+    $('back').href = data.demo ? '/report' : '/';
     $('add').textContent = '+ ' + t('add');
     $('back').hidden = $('add').hidden = !data.live;
+    const choices = $('fromReport');
+    choices.hidden = !data.drafts?.length;
+    choices.setAttribute('aria-label', t('fromReport'));
+    choices.replaceChildren(new Option(t('fromReport'), ''));
+    (data.drafts || []).forEach((draft, i) => choices.add(new Option(draft[lang].question, i)));
+    $('stale').hidden = !data.stale;
+    $('stale').textContent = t('stale');
     $('search').placeholder = t('search');
     $('search').setAttribute('aria-label', t('search'));
     $('filters').innerHTML = Object.keys(matches).map(key => `
@@ -249,9 +267,10 @@
       `<input ${attrs} type="${type}" ${type==='date' ? `value="${data.suggested}" min="${data.today}"` : ''}>`;
     return `<label>${t(key)}${optional ? ' · '+t('optional') : ''}${control}</label>`;
   }
-  function edit(record) {
+  function edit(record, draft) {
     const form = $('form');
     $('formTitle').textContent = record ? `${t('review')} · ${record.id}` : t('add');
+    if (data.demo) $('notice').textContent = t('demo');
     $('cancel').textContent = t('cancel');
     $('save').textContent = t('save');
     $('error').textContent = '';
@@ -263,6 +282,9 @@
       </select></label>${field('next_review','date')}` :
       field('question') + ['decision','why','expected','revisit'].map(k=>field(k,'textarea')).join('') +
       field('source','text',true) + field('review_on','date');
+    if (draft) {
+      for (const [key,value] of Object.entries(draft)) form.elements.namedItem(key).value = value;
+    }
     if (record) {
       const {status,next_review:next} = form.elements;
       next.min = new Date(Date.parse(data.today) + 86400000).toISOString().slice(0,10);
@@ -273,6 +295,7 @@
     form.onsubmit = async event => {
       event.preventDefault();
       const payload = Object.fromEntries(new FormData(form));
+      if (draft) payload.draft = draft;
       if (record) Object.assign(payload, {id:record.id,version:record.reviews.length});
       $('save').disabled = true;
       try {
@@ -290,6 +313,11 @@
     };
     $('editor').showModal();
   }
+  $('fromReport').onchange = event => {
+    const draft = data.drafts[event.target.value];
+    event.target.value = '';
+    if (draft) edit(null, draft[lang]);
+  };
   $('add').onclick = () => edit(null);
   $('cancel').onclick = () => $('editor').close();
   $('search').oninput = renderList;
@@ -305,7 +333,18 @@
     if (data.live) { try { localStorage.setItem('alphadiff_lang',lang); } catch {} }
     render();
   };
+  const params = new URLSearchParams(location.search);
+  const item = data.live && params.get('item');
+  if (item && ['zh','en'].includes(params.get('lang'))) {
+    lang = params.get('lang');
+    try { localStorage.setItem('alphadiff_lang',lang); } catch {}
+  }
   render();
+  if (item) {
+    history.replaceState(null, '', location.pathname);
+    const draft = data.drafts?.find(d => d.id === item);
+    if (draft) edit(null, draft[lang]);
+  }
 </script>
 </body>
 </html>

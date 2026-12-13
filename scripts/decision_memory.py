@@ -153,6 +153,10 @@ def list_decisions(root: Path, *, as_of: str | None = None, due_only=False, sear
 
 def add_decision(root: Path, payload: dict) -> dict:
     directory = _folder(root)
+    if "draft" in payload:
+        drafts = report_drafts(root)
+        if not any(payload["draft"] in d.values() for d in drafts.values()):
+            raise ValueError("The brief changed. Refresh before recording this decision.")
     fields = _decision(payload)
     number = max((int(p.stem[3:]) for p in directory.glob("AD-*.json")
                   if ID.fullmatch(p.stem)), default=0) + 1
@@ -182,14 +186,68 @@ def review_decision(root: Path, key: str, payload: dict) -> dict:
     return get_decision(root, key)
 
 
-def render_memory(root: Path, *, live=False, lang=None) -> str:
+def _draft(report: dict, item: dict, lang: str) -> dict:
+    def pick(value):
+        if isinstance(value, dict):
+            return value.get(lang) or value.get("en") or value.get("zh")
+        return value
+
+    fields = {
+        "question": pick(report["meta"]["title"]),
+        "expected": pick(item["success"]),
+        "source": f"{item['id']} · {pick(item['local_path'])}",
+    }
+    if item["verdict"] == "Fix":
+        fields["question"] = pick(item["title"])
+        fields["decision"] = pick(item["plan"])
+        fields["why"] = f"{pick(item['our_gap'])}\n{pick(item['reproduce'])}"
+        fields["source"] += f" · L{item['local_line']}"
+        fields["revisit"] = ("按原步骤仍能复现，或回归测试失败。" if lang == "zh"
+                             else "The original steps still fail or the regression test fails.")
+        fields["review_on"] = dt.date.today().isoformat()
+    else:
+        fields["decision"] = f"{pick(item['title'])} · {pick(item['timebox'])}\n{pick(item['plan'])}"
+        fields["why"] = f"{pick(item['our_gap'])}\n{pick(item['competitor_move'])}"
+        fields["source"] += f" · {item['url']}"
+        fields["revisit"] = pick(item["stop"])
+    return fields
+
+
+def report_drafts(root: Path) -> dict:
+    """Offer only checked, actionable items. A hold or a legacy brief has no draft."""
+    if __package__:
+        from .build_report import load_report_payload
+    else:
+        from build_report import load_report_payload
+
+    report = load_report_payload(root, strict=True)
+    focus = report.get("focus", {}).get("decision_id")
+    items = sorted(report.get("decisions", []), key=lambda d: d["id"] != focus)
+    return {
+        d["id"]: {lang: _draft(report, d, lang) for lang in ("en", "zh")}
+        for d in items if d["id"] == focus or d["verdict"] == "Fix"
+    }
+
+
+def render_memory(root: Path, *, live=False, lang=None, demo=False) -> str:
     """Only the dedicated local page or an explicit private export gets the journal."""
     today = dt.date.today()
     state = {
-        "project": root.name, "live": live, "lang": lang, "today": today.isoformat(),
-        "suggested": (today + dt.timedelta(days=30)).isoformat(),
+        "project": root.name, "live": live, "demo": demo, "lang": lang, "today": today.isoformat(),
+        "suggested": (today + dt.timedelta(days=7)).isoformat(),
         "records": list_decisions(root, as_of=today.isoformat()),
     }
+    if live and (root / ".alphadiff" / "report_data.json").is_file():
+        try:
+            logged = {r["source"] for r in state["records"]}
+            state["drafts"] = [
+                {"id": key, **draft}
+                for key, draft in report_drafts(root).items()
+                if all(fields["source"] not in logged for fields in draft.values())
+            ]
+        except (OSError, ValueError):
+            # A stale report must never prevent reviewing past decisions.
+            state["stale"] = True
     template = Path(__file__).resolve().parents[1] / "templates" / "memory.html"
     encoded = json.dumps(state, ensure_ascii=False).replace("<", "\\u003c")
     return template.read_text(encoding="utf-8").replace("/*__MEMORY__*/ {}", encoded, 1)

@@ -181,7 +181,10 @@ def load_report_payload(project_root: Path, *, demo=False, strict=False) -> dict
             raise ValueError("No signals or brief yet. Run with --demo or configure watchlist.yaml and run fetch_signals.py.")
         report = _fallback_report_from_state(state)
 
-    errors = audit_report(report, signals)
+    errors = audit_report(report, signals, root=SKILL_ROOT if demo else project_root)
+    # A local check may include source code. Only carry the resolved file and line forward.
+    for item in report.get("decisions", []):
+        item.pop("local_anchor", None)
     if errors:
         message = "\n".join(errors)
         if strict:
@@ -190,14 +193,21 @@ def load_report_payload(project_root: Path, *, demo=False, strict=False) -> dict
     return report
 
 
-def build_report_html(project_root: Path, output_name: str = "alphadiff-report.html",
-                      *, demo=False, strict=False) -> Path:
+def render_report_html(project_root: Path, *, demo=False, strict=False, live=False) -> str:
+    """Only the local workbench adds a link to the project journal."""
     payload = load_report_payload(project_root, demo=demo, strict=strict)
     template = TEMPLATE_PATH.read_text(encoding="utf-8")
     safe_json = json.dumps(payload, ensure_ascii=False, allow_nan=False).replace("<", "\\u003c")
     if PLACEHOLDER not in template:
         raise RuntimeError(f"Placeholder {PLACEHOLDER!r} missing in {TEMPLATE_PATH}")
-    html = template.replace(PLACEHOLDER, safe_json, 1)
+    if live:
+        template = template.replace("<body>", "<body data-live>", 1)
+    return template.replace(PLACEHOLDER, safe_json, 1)
+
+
+def build_report_html(project_root: Path, output_name: str = "alphadiff-report.html",
+                      *, demo=False, strict=False) -> Path:
+    html = render_report_html(project_root, demo=demo, strict=strict)
     out_path = project_root / output_name
     out_path.write_text(html, encoding="utf-8")
     return out_path

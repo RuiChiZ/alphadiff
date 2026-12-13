@@ -1,4 +1,5 @@
 import json
+import re
 import tempfile
 import unittest
 from pathlib import Path
@@ -29,6 +30,16 @@ class ReportTests(unittest.TestCase):
         path = build_report_html(self.root, demo=True, strict=True)
         self.assertEqual(path.read_text(encoding="utf-8"),
                          (SKILL_ROOT / "examples/sample-report.html").read_text(encoding="utf-8"))
+
+    def test_preview_install_commands_match_download_branch(self):
+        for name in ("README.md", "README.zh-CN.md"):
+            guide = (SKILL_ROOT / name).read_text(encoding="utf-8")
+            clones = re.findall(r"^git clone .*$", guide, flags=re.MULTILINE)
+            preview = re.search(r"/archive/refs/heads/(.+?)\.zip", guide)
+            self.assertTrue(clones, name)
+            if preview:
+                for command in clones:
+                    self.assertIn(f"--branch {preview.group(1)} ", command, name)
 
     def test_edited_quote_blocks_output(self):
         self.report["voice_of_customer"][0]["quote"] += "!"

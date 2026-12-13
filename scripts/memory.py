@@ -8,37 +8,22 @@ import json
 from pathlib import Path
 
 if __package__:
-    from .decision_memory import add_decision, get_decision, list_decisions, render_memory, review_decision
+    from .decision_memory import add_decision, get_decision, list_decisions, render_memory, report_drafts, review_decision
 else:
-    from decision_memory import add_decision, get_decision, list_decisions, render_memory, review_decision
+    from decision_memory import add_decision, get_decision, list_decisions, render_memory, report_drafts, review_decision
 
 
-def adopt(root: Path, key: str, review_on: str, lang: str) -> dict:
-    """Freeze an explicitly accepted experiment before the next report replaces it."""
-    if __package__:
-        from .build_report import load_report_payload
-    else:
-        from build_report import load_report_payload
-
-    report = load_report_payload(root, strict=True)
-    if report.get("focus", {}).get("decision_id") != key:
-        raise ValueError("Choose the current focus.decision_id, or use add for a separate decision")
-    item = next(d for d in report["decisions"] if d["id"] == key)
-
-    def pick(value):
-        if isinstance(value, dict):
-            return value.get(lang) or value.get("en") or value.get("zh")
-        return value
-
-    return add_decision(root, {
-        "question": pick(report["meta"]["title"]),
-        "decision": f"{pick(item['title'])} · {pick(item['timebox'])}\n{pick(item['plan'])}",
-        "why": f"{pick(item['our_gap'])}\n{pick(item['competitor_move'])}",
-        "expected": pick(item["success"]),
-        "revisit": pick(item["stop"]),
-        "source": f"{key} · {pick(item['local_path'])}\n{item['url']}",
-        "review_on": review_on,
-    })
+def adopt(root: Path, key: str, review_on: str | None, lang: str) -> dict:
+    """Freeze an accepted recommendation before changing the referenced files."""
+    draft = report_drafts(root).get(key)
+    if not draft:
+        raise ValueError("Choose the current focus.decision_id or a Fix in this brief")
+    fields = draft[lang]
+    if review_on:
+        fields["review_on"] = review_on
+    if "review_on" not in fields:
+        raise ValueError("Choose --review-on YYYY-MM-DD for an experiment")
+    return add_decision(root, fields)
 
 
 def describe(record: dict) -> str:
@@ -78,9 +63,9 @@ def parser() -> argparse.ArgumentParser:
     add.add_argument("--source", help="Optional evidence, local path or URL")
     add.add_argument("--date", help="Original decision date (default: today)")
 
-    accept = commands.add_parser("adopt", parents=[common], help="Accept a cited experiment from the current brief")
-    accept.add_argument("id", help="The report's focus.decision_id")
-    accept.add_argument("--review-on", required=True, metavar="YYYY-MM-DD")
+    accept = commands.add_parser("adopt", parents=[common], help="Record a checked fix or experiment from the current brief")
+    accept.add_argument("id", help="The focused experiment ID or a Fix ID")
+    accept.add_argument("--review-on", metavar="YYYY-MM-DD", help="Defaults to today for a Fix")
     accept.add_argument("--lang", choices=("zh", "en"), default="en")
 
     listing = commands.add_parser("list", parents=[common], help="Find decisions, earliest review first")
