@@ -391,6 +391,7 @@
     .table-wrap { overflow:visible; }
     table.matrix { min-width:0; table-layout:fixed; }
     table.matrix th, table.matrix td { padding:6px; }
+    .sec-head { break-after:avoid; }
     tr { break-inside:avoid; }
     .page { padding:0; }
   }
@@ -869,7 +870,7 @@
           ${it.translation?.[LANG] ? `<p style="margin:8px 0 0;font-size:13.5px;color:var(--muted);">${esc(it.translation[LANG])}</p>` : ''}
         </div>
         <div>
-          <div class="quote-so-what"><strong>${t('soWhat')}</strong> ${esc(pick(it.implication))}</div>
+          ${it.implication ? `<div class="quote-so-what"><strong>${t('soWhat')}</strong> ${esc(pick(it.implication))}</div>` : ''}
           ${citation(it)}
         </div>
       </article>

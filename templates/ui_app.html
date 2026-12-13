@@ -271,6 +271,16 @@
             <input id="fConstraints" />
           </div>
         </div>
+        <div class="grid-2">
+          <div class="field">
+            <label for="fDecision" id="lblDecision"></label>
+            <input id="fDecision" />
+          </div>
+          <div class="field">
+            <label for="fBudget" id="lblBudget"></label>
+            <input id="fBudget" />
+          </div>
+        </div>
         <div class="field">
           <label id="lblPositioning"></label>
           <textarea id="fPositioning"></textarea>
@@ -437,6 +447,8 @@
       notSavedYet: 'Not saved yet',
       lblProjectName: 'Project Name',
       phProjectName: 'e.g., flagship',
+      lblDecision: 'What are you deciding?',
+      lblBudget: 'Time available for a test',
       lblConstraints: 'Technical / Distribution Constraints',
       phConstraints: 'e.g., Local-first, Git-native, GitHub + Gitee compatible',
       lblPositioning: '1. One-Line Positioning',
@@ -549,6 +561,8 @@
       notSavedYet: '尚未保存',
       lblProjectName: '项目名称',
       phProjectName: '例如：flagship',
+      lblDecision: '你正在考虑什么改动？',
+      lblBudget: '可以花多少时间做实验？',
       lblConstraints: '技术与分发约束',
       phConstraints: '例如：本地优先、Git 原生、兼容 GitHub + Gitee',
       lblPositioning: '1. 一句话产品定位',
@@ -690,6 +704,8 @@
     document.getElementById('gateDesc').innerHTML = t('gateDesc');
     document.getElementById('lblProjectName').textContent = t('lblProjectName');
     document.getElementById('fProjectName').placeholder = t('phProjectName');
+    document.getElementById('lblDecision').textContent = t('lblDecision');
+    document.getElementById('lblBudget').textContent = t('lblBudget');
     document.getElementById('lblConstraints').textContent = t('lblConstraints');
     document.getElementById('fConstraints').placeholder = t('phConstraints');
     document.getElementById('lblPositioning').textContent = t('lblPositioning');
@@ -875,6 +891,8 @@
     document.getElementById('fUsers').value = (b.target_users || []).join('\n');
     document.getElementById('fScenarios').value = (b.core_scenarios || []).join('\n');
     document.getElementById('fNonGoals').value = (b.non_goals || []).join('\n');
+    document.getElementById('fDecision').value = b.decision || '';
+    document.getElementById('fBudget').value = b.time_budget || '';
     document.getElementById('fConstraints').value = b.constraints || '';
     document.getElementById('fSuccess').value = b.success_signal || '';
     document.getElementById('fConfirmed').checked = !!b.confirmed;
@@ -887,6 +905,8 @@
       target_users: document.getElementById('fUsers').value.split('\n').map(s => s.trim()).filter(Boolean),
       core_scenarios: document.getElementById('fScenarios').value.split('\n').map(s => s.trim()).filter(Boolean),
       non_goals: document.getElementById('fNonGoals').value.split('\n').map(s => s.trim()).filter(Boolean),
+      decision: document.getElementById('fDecision').value.trim(),
+      time_budget: document.getElementById('fBudget').value.trim(),
       constraints: document.getElementById('fConstraints').value.trim(),
       success_signal: document.getElementById('fSuccess').value.trim(),
       confirmed: document.getElementById('fConfirmed').checked,

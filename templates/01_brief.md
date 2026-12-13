@@ -30,8 +30,8 @@
 
 ## 5. Constraints & Success Criteria
 
-- **Decision** — `<What are we tempted to build?>`
-- **Time budget** — `<hours or days available for a test>`
+- **Decision**: `<What are we tempted to build?>`
+- **Time budget**: `<hours or days available for a test>`
 - **Technical / Distribution Constraints**: `<e.g., local-first, zero-backend, Git-native, OSS license>`
 - **30-Day / v0.1 Success Signal**: `<measurable outcome proving value>`
 

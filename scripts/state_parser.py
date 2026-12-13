@@ -304,6 +304,8 @@ def load_brief(root: Path) -> dict[str, Any]:
             "target_users": [],
             "core_scenarios": [],
             "non_goals": [],
+            "decision": "",
+            "time_budget": "",
             "constraints": "",
             "success_signal": "",
             "raw": "",
@@ -311,7 +313,7 @@ def load_brief(root: Path) -> dict[str, Any]:
     raw = path.read_text(encoding="utf-8")
 
     def meta(label: str, default: str = "") -> str:
-        m = re.search(rf"(?im)^\s*-\s+\*\*{re.escape(label)}\*\*:\s*`?([^`\n]+)`?", raw)
+        m = re.search(rf"(?im)^\s*-\s+\*\*{re.escape(label)}\*\*:[ \t]*`?([^`\n]+)`?", raw)
         return m.group(1).strip() if m else default
 
     status = meta("Status", "Draft")
@@ -344,6 +346,8 @@ def load_brief(root: Path) -> dict[str, Any]:
         "target_users": users,
         "core_scenarios": scenarios,
         "non_goals": non_goals,
+        "decision": meta("Decision"),
+        "time_budget": meta("Time budget"),
         "constraints": constraints,
         "success_signal": success_signal,
         "raw": raw,
@@ -353,7 +357,7 @@ def load_brief(root: Path) -> dict[str, Any]:
 def save_brief(root: Path, payload: dict[str, Any]) -> Path:
     project_name = (payload.get("project_name") or root.name).strip()
     date_str = (payload.get("date") or today_iso()).strip()
-    confirmed = bool(payload.get("confirmed", True))
+    confirmed = bool(payload.get("confirmed", False))
     status = "Confirmed (Phase 1 Gate passed)" if confirmed else "Draft"
     positioning = (payload.get("positioning") or "").strip()
 
@@ -399,6 +403,8 @@ def save_brief(root: Path, payload: dict[str, Any]) -> Path:
         "",
         "## 5. Constraints & Success Criteria",
         "",
+        f"- **Decision**: {payload.get('decision') or ''}",
+        f"- **Time budget**: {payload.get('time_budget') or ''}",
         f"- **Technical / Distribution Constraints**: {constraints}",
         f"- **30-Day / v0.1 Success Signal**: {success_signal or 'TBD'}",
         "",

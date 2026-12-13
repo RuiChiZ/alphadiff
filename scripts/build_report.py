@@ -64,7 +64,7 @@ def _fallback_report_from_state(state: dict[str, Any]) -> dict[str, Any]:
             "summary": meta.get("description") or "",
             "stack": deps,
             "recent_bet": latest_rel.get("name") or latest_commit.get("message") or "",
-            "tradeoff": f"{len(t.get('issues') or [])} active open issues extracted.",
+            "tradeoff": "",
         })
 
     # Build Voice of Customer cards from top open issues with body excerpts
@@ -81,7 +81,7 @@ def _fallback_report_from_state(state: dict[str, Any]) -> dict[str, Any]:
                 "upvotes": iss.get("upvotes", 0),
                 "comments": iss.get("comments", 0),
                 "quote": quote,
-                "implication": "Review this pain point against our 01_brief.md scope and Non-Goals.",
+                "implication": "",
                 "cite_label": f"{t.get('name')} #{iss.get('number')}",
                 "url": iss.get("url", ""),
             })
@@ -105,7 +105,7 @@ def _fallback_report_from_state(state: dict[str, Any]) -> dict[str, Any]:
         for bucket, verdict in (("must_have", "Copy"), ("differentiators", "Counter"), ("anti_patterns", "Avoid")):
             for item in spec.get(bucket) or []:
                 decisions.append({
-                    "id": item.get("id", ""),
+                    "id": item.get("id") or f"SPEC-{len(decisions)+1}",
                     "verdict": verdict,
                     "priority": item.get("meta") if bucket == "must_have" else "",
                     "title": item.get("title", ""),
@@ -123,23 +123,27 @@ def _fallback_report_from_state(state: dict[str, Any]) -> dict[str, Any]:
     changes = [t["changes"] for t in targets if t.get("changes", {}).get("status") == "compared"]
     first_seen = sum(len(c["first_seen"]) for c in changes)
     updated = sum(len(c["updated_issues"]) for c in changes)
-    summary = (f"Across {len(changes)} previously scanned repositories, {first_seen} items appeared "
-               f"for the first time in this sample and {updated} issues changed."
-               if changes else "First snapshot. Run the collector again to see changes.")
+    summary = {
+        "en": f"Previously scanned repos · {len(changes)} / First seen · {first_seen} / Updated issues · {updated}",
+        "zh": f"重复采集仓库 {len(changes)} 个 · 首次出现 {first_seen} 条 · Issue 更新 {updated} 条",
+    } if changes else {
+        "en": "Run the collector again to compare snapshots.",
+        "zh": "再次采集后可以对比两次快照。",
+    }
     return {
         "meta": {
             "project": proj,
-            "mode": "Baseline Snapshot",
+            "mode": {"en": "Snapshot", "zh": "资料快照"},
             "date": signals.get("date") or today_iso(),
-            "window": "",
             "forges": forges,
-            "title": {"en": f"{proj} — Competitive Intelligence Brief", "zh": f"{proj} — 竞品深度情报简报"},
-            "subtitle": brief.get("positioning") or summary,
+            "title": {"en": "Repository snapshot", "zh": "仓库快照"},
+            "subtitle": summary,
         },
         "executive_verdict": {
-            "headline": {"en": f"Snapshot of {len(targets)} repositories. Ask your agent to compare these signals with your project and write .alphadiff/report_data.json.",
-                         "zh": f"已整理 {len(targets)} 个仓库的快照。请让助手结合本地项目做判断，写入 .alphadiff/report_data.json。"},
-            "opportunity": "",
+            "headline": {
+                "en": "Ask your agent to compare these signals with your project and write .alphadiff/report_data.json.",
+                "zh": "请让助手结合本地项目做判断，写入 .alphadiff/report_data.json。",
+            },
         },
         "capability_matrix": {
             "competitors": [{"name": t.get("name"), "platform": t.get("platform"), "stars": (t.get("meta") or {}).get("stars", "")} for t in targets],

@@ -6,7 +6,7 @@ from pathlib import Path
 from unittest.mock import patch
 
 from scripts import fetch_signals as fetch
-from scripts.state_parser import load_brief, parse_watchlist_yaml, dump_watchlist_yaml
+from scripts.state_parser import load_brief, save_brief, parse_watchlist_yaml, dump_watchlist_yaml
 
 
 class CollectorTests(unittest.TestCase):
@@ -107,3 +107,13 @@ class CollectorTests(unittest.TestCase):
         self.assertEqual((target["platform"], target["repo"], target["notes"]), ("gitee", "org/one", 'a "quote"'))
         (self.root / "01_brief.md").write_text("- **Status**: Unconfirmed\n")
         self.assertFalse(load_brief(self.root)["confirmed"])
+
+    def test_budget_survives_workbench_edits(self):
+        save_brief(self.root, {"decision": "Try offline?", "time_budget": "2h"})
+        brief = load_brief(self.root)
+        self.assertEqual((brief["decision"], brief["time_budget"]), ("Try offline?", "2h"))
+        self.assertFalse(brief["confirmed"])
+        save_brief(self.root, {"confirmed": True})
+        brief = load_brief(self.root)
+        self.assertTrue(brief["confirmed"])
+        self.assertEqual(brief["time_budget"], "")
