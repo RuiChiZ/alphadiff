@@ -246,6 +246,7 @@
   </header>
 
   <nav class="tabs">
+    <a class="tab" href="/memory" id="memoryLink" style="display:none;text-decoration:none"></a>
     <button class="tab active" data-tab="gate" onclick="switchTab('gate')"><span id="tabGateLabel">01 · Scoping Gate</span> <span class="badge" id="badgeGate">Draft</span></button>
     <button class="tab" data-tab="radar" onclick="switchTab('radar')"><span id="tabRadarLabel">02 · Radar &amp; Live Triage</span> <span class="badge" id="badgeRadar">0</span></button>
     <button class="tab" data-tab="spec" onclick="switchTab('spec')"><span id="tabSpecLabel">03 · Product Spec Board</span> <span class="badge" id="badgeSpec">0</span></button>
@@ -695,6 +696,7 @@
     document.getElementById('btnExport').textContent = t('btnExport');
     document.getElementById('btnCopyPrompt').textContent = t('btnCopyPrompt');
 
+    document.getElementById('memoryLink').textContent = LANG === 'zh' ? '决策记忆 ↗' : 'Decision memory ↗';
     document.getElementById('tabGateLabel').textContent = t('tabGate');
     document.getElementById('tabRadarLabel').textContent = t('tabRadar');
     document.getElementById('tabSpecLabel').textContent = t('tabSpec');
@@ -810,6 +812,7 @@
         const res = await fetch('/api/health');
         if (res.ok) {
           IS_LIVE = true;
+          if ((await res.json()).memory) document.getElementById('memoryLink').style.display = 'inline-flex';
           const pill = document.getElementById('modePill');
           pill.className = 'mode-pill live';
           const stateRes = await fetch('/api/state');
@@ -1280,7 +1283,7 @@
 
   async function exportStatic() {
     if (!IS_LIVE) return;
-    const res = await fetch('/api/export-static', { method: 'POST' });
+    const res = await fetch('/api/export-static', { method: 'POST', headers: {'Content-Type':'application/json'}, body:'{}' });
     if (res.ok) {
       const data = await res.json();
       toast(t('toastExported') + (data.output || 'alphadiff-ui.html'));

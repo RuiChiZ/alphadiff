@@ -27,6 +27,7 @@ if str(SCRIPT_DIR) not in sys.path:
     sys.path.insert(0, str(SCRIPT_DIR))
 
 from build_ui import build_static_ui, render_ui_html  # noqa: E402
+from decision_memory import add_decision, render_memory, review_decision  # noqa: E402
 from fetch_signals import collect_project_signals  # noqa: E402
 from state_parser import (  # noqa: E402
     add_spec_item,
@@ -48,6 +49,7 @@ def make_handler(project_root: Path):
             self.send_header("Content-Type", "application/json; charset=utf-8")
             self.send_header("Content-Length", str(len(body)))
             self.send_header("Cache-Control", "no-store")
+            self.send_header("X-Frame-Options", "DENY")
             self.end_headers()
             self.wfile.write(body)
 
@@ -57,6 +59,7 @@ def make_handler(project_root: Path):
             self.send_header("Content-Type", "text/html; charset=utf-8")
             self.send_header("Content-Length", str(len(body)))
             self.send_header("Cache-Control", "no-store")
+            self.send_header("X-Frame-Options", "DENY")
             self.end_headers()
             self.wfile.write(body)
 
@@ -67,13 +70,30 @@ def make_handler(project_root: Path):
             raw = self.rfile.read(length).decode("utf-8", errors="replace")
             return json.loads(raw) if raw.strip() else {}
 
+        def _memory_allowed(self) -> bool:
+            port = self.server.server_port
+            return (
+                self.server.server_address[0] == "127.0.0.1"
+                and self.client_address[0] == "127.0.0.1"
+                and self.headers.get("Host") in (f"localhost:{port}", f"127.0.0.1:{port}")
+            )
+
         def do_GET(self) -> None:
             path = self.path.split("?", 1)[0]
+            if path == "/memory":
+                if not self._memory_allowed():
+                    self._send_json({"error": "Local access only"}, status=HTTPStatus.FORBIDDEN)
+                    return
+                try:
+                    self._send_html(render_memory(project_root, live=True))
+                except (OSError, ValueError) as exc:
+                    self._send_json({"error": str(exc)}, status=HTTPStatus.BAD_REQUEST)
+                return
             if path in ("/", "/index.html"):
                 self._send_html(render_ui_html(project_root))
                 return
             if path == "/api/health":
-                self._send_json({"ok": True, "app": "alphadiff-workbench", "project": str(project_root)})
+                self._send_json({"ok": True, "app": "alphadiff-workbench", "memory": self._memory_allowed(), "project": str(project_root)})
                 return
             if path == "/api/state":
                 self._send_json(load_project_state(project_root))
@@ -91,6 +111,18 @@ def make_handler(project_root: Path):
                 return
             try:
                 body = self._read_json_body()
+                if path in ("/api/memory", "/api/memory/review"):
+                    if not self._memory_allowed():
+                        self._send_json({"error": "Local access only"}, status=HTTPStatus.FORBIDDEN)
+                        return
+                    if path.endswith("/review"):
+                        if "version" not in body:
+                            raise ValueError("Missing review version")
+                        entry = review_decision(project_root, body.get("id"), body)
+                    else:
+                        entry = add_decision(project_root, body)
+                    self._send_json({"id": entry["id"]}, status=HTTPStatus.CREATED)
+                    return
                 if path == "/api/brief":
                     out = save_brief(project_root, body)
                     self._send_json({"ok": True, "file": str(out)})
@@ -143,13 +175,16 @@ def main() -> int:
     parser.add_argument("--project", default=".", help="Path to target project directory (e.g., flagship/)")
     parser.add_argument("--host", default="127.0.0.1", help="Bind address (default: 127.0.0.1)")
     parser.add_argument("--port", type=int, default=4173, help="Port to listen on (default: 4173)")
+    parser.add_argument("--memory", action="store_true", help="Start at the local decision journal")
     parser.add_argument("--no-browser", action="store_true", help="Do not auto-open the browser")
     args = parser.parse_args()
 
+    if args.memory and args.host not in ("localhost", "127.0.0.1"):
+        parser.error("--memory requires localhost or 127.0.0.1")
     project_root = Path(args.project).resolve()
     project_root.mkdir(parents=True, exist_ok=True)
     server = ThreadingHTTPServer((args.host, args.port), make_handler(project_root))
-    url = f"http://{args.host}:{args.port}"
+    url = f"http://{args.host}:{server.server_port}" + ("/memory" if args.memory else "")
     print(f"[alphadiff] Workbench running at {url} for project: {project_root}")
     print("[alphadiff] Press Ctrl+C to stop.")
     if not args.no_browser:
