@@ -54,6 +54,21 @@ WorkBuddy 可在「技能 → 从 GitHub 导入」里粘贴 `https://github.com/
 | 助手对照代码和证据，建议试一件事或暂缓 | `02_references.md`、`03_product_spec.md`、`diffs/` 和 `.alphadiff/report_data.json` |
 | 脚本核对引用并排版 | `alphadiff-report.html`，支持中英文、深色模式、打印 PDF 和复制任务 |
 
+## 决策记忆
+
+在需要做取舍时，直接告诉助手。
+
+> 帮我记下这个决定。先做手动同步，自动上传会消耗移动流量。如果有两次独立的编辑丢失反馈，再考虑后台同步。两周后复盘，看看三位试用者能不能在没有指导的情况下完成同步。
+
+下一次运行 `alphadiff update` 时，助手会先查相关记录，看看当初暂缓的理由是否还成立。复盘时可以选择继续、调整、完成或停止，原始决定和预期会保留。下面两条命令分别用于打开本地页面和查看到期事项。
+
+```sh
+python scripts/serve.py --project . --memory
+python scripts/memory.py --project . list --due
+```
+
+记录保存在本机项目的 `.alphadiff/decisions/`，默认不随 Git 或普通简报分享。打开页面或运行命令时检查到期情况，不会在后台发送通知。详见[命令示例、隐私和备份](docs/decision-memory.md)。
+
 ## 单独运行脚本
 
 从 AlphaDiff 目录运行，把 `PROJECT` 换成你的项目路径。在目标项目里按[示例](watchlist.yaml)写好要对比的仓库。脚本只依赖 Python 标准库。产品判断由助手或你自己写。

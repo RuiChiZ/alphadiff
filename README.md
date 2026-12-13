@@ -67,6 +67,26 @@ A popular issue can stay open for months. Seeing it again doesn't make it news.
 | The agent connects evidence to code and chooses a test or a hold | `02_references.md`, `03_product_spec.md`, dated `diffs/` and `.alphadiff/report_data.json` |
 | The builder checks citations and renders the brief | `alphadiff-report.html` with EN/中文, dark mode, print/PDF and task copy |
 
+## Decision memory
+
+Ask your agent to remember a choice in the current project.
+
+> Record our decision to try manual sync first. Automatic uploads cost mobile data.
+> We'll reconsider after two lost edits. Check in two weeks whether three testers
+> can sync without help.
+
+The journal keeps the original reason and expectations alongside later outcomes.
+Use `alphadiff update` to revisit earlier decisions before chasing another feature.
+Open the local journal or check reviews due today.
+
+```sh
+python scripts/serve.py --project . --memory
+python scripts/memory.py --project . list --due
+```
+
+Decisions stay in `.alphadiff/decisions/` on this machine, outside shared
+reports and Git. Reviews appear on demand. See [examples, privacy and backups](docs/decision-memory.md).
+
 ## Run the scripts directly
 
 From the AlphaDiff checkout, point `PROJECT` at your project. Add a [watchlist](watchlist.yaml) there with the repositories you want to compare. The collector and renderer use the Python standard library. A coding agent or a human writes the recommendation.
