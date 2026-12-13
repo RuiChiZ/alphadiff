@@ -2,13 +2,13 @@
 
 - **Project Name**: `<project-name>`
 - **Date**: `YYYY-MM-DD`
-- **Status**: `Confirmed` *(Phase 1 Gate passed)*
+- **Status**: `Draft`
 
 ---
 
 ## 1. One-Line Positioning
 
-> For `<target users>` who `<core pain / trigger>`, `<project-name>` is a `<category>` that `<core value proposition>`, unlike `<status quo / alternatives>` which `<key limitation>`.
+> `<Who is stuck, where, and what outcome do they want?>`
 
 ## 2. Target Users
 
@@ -30,6 +30,8 @@
 
 ## 5. Constraints & Success Criteria
 
+- **Decision** — `<What are we tempted to build?>`
+- **Time budget** — `<hours or days available for a test>`
 - **Technical / Distribution Constraints**: `<e.g., local-first, zero-backend, Git-native, OSS license>`
 - **30-Day / v0.1 Success Signal**: `<measurable outcome proving value>`
 
@@ -37,6 +39,6 @@
 
 ## Gate Confirmation Log
 
-- **Confirmed by User**: `YYYY-MM-DD`
+- **Confirmed by User**: `Pending`
 - **Key Scoping Decisions**:
   - `<summary of answers from the max-4 Gate questions>`

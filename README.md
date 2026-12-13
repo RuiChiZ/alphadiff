@@ -1,197 +1,93 @@
-<div align="center">
+# AlphaDiff
 
-![alphadiff — Git-native project discovery & competitor intelligence skill for AI coding agents](assets/banner.svg)
+**Turn competitor updates into one experiment worth your time, or a reason to wait.**
 
-# alphadiff
+[简体中文](README.zh-CN.md) · [Try the demo](#try-it-offline) · [Install the skill](#use-it-in-your-project) · [Report format](docs/report.md) · [Contribute](CONTRIBUTING.md)
 
-**PM-grade project discovery & Deep Repo X-Ray skill for AI coding agents — GitHub + Gitee dual-forge, zero-fluff evidence, and an editorial single-file HTML brief.**
+You have a Saturday free. A competitor just shipped a feature and three people
+asked about it. Should you follow? AlphaDiff helps your coding agent check the
+request against **your code**, pick a small test and decide when to stop.
 
-*Markdown is for Git. Product reviews deserve an editorial brief a PM will actually read.*
+[![An AlphaDiff brief recommending a two-hour handoff experiment and deferring two features](assets/brief.png)](examples/sample-report.html)
 
-<p>
-  <strong>English</strong> · <a href="README.zh-CN.md">简体中文</a>
-</p>
+## Try it offline
 
-<p>
-  <a href="LICENSE"><img src="https://img.shields.io/badge/License-Apache--2.0-34D399?style=for-the-badge" alt="License: Apache-2.0"></a>
-  <a href="SKILL.md"><img src="https://img.shields.io/badge/Agent_Skill-SKILL.md-38BDF8?style=for-the-badge" alt="Agent Skill Spec"></a>
-  <img src="https://img.shields.io/badge/Forges-GitHub_%2B_Gitee-F43F5E?style=for-the-badge" alt="GitHub and Gitee Support">
-  <img src="https://img.shields.io/badge/Output-Editorial_HTML_Brief_(EN%2F中文)-A78BFA?style=for-the-badge" alt="Editorial HTML Report">
-  <img src="https://img.shields.io/badge/Dependencies-Zero_(Python_Stdlib)-64748B?style=for-the-badge" alt="Zero Dependencies">
-</p>
+With Python 3.10+ and Git, run the following in a terminal. The demo needs no agent, API key, package install or server.
 
-<p>
-  <a href="#why-alphadiff-v03">Why alphadiff</a> ·
-  <a href="#editorial-html-brief-zero-server">Editorial Brief</a> ·
-  <a href="#deep-repo-x-ray-github--gitee">Deep X-Ray (GitHub + Gitee)</a> ·
-  <a href="#how-it-works">Workflow</a> ·
-  <a href="#quick-start">Quick Start</a> ·
-  <a href="#roadmap">Roadmap</a>
-</p>
-
-</div>
-
----
-
-## Why `alphadiff` v0.3?
-
-Most AI competitor research fails two tests: **the insights read like generic fluff**, and **the output is an unreadable Markdown wall (or a clunky dev dashboard) that no PM will ever open**.
-
-| Typical AI Research Prompt | `alphadiff` v0.3 |
-| :--- | :--- |
-| Analyzes competitors in a vacuum with zero knowledge of your codebase | **Local-First Context Scan** — scans your own repo (`README`, tree, manifests) first so every gap is anchored to what you *actually* built |
-| Only skims landing pages or 1-line commit titles | **Deep Repo X-Ray (GitHub + Gitee)** — extracts competitor **READMEs, top-level trees, actual dependency manifests, full Open Issue bodies & top comments, Release notes, and HN threads** |
-| Writes vague corporate platitudes (*"improve UX / optimize performance"*) | **Anti-Fluff Contract** — forces concrete capability comparisons, verbatim **Voice of Customer** pain quotes, and `Copy / Counter / Avoid` cards with Priority (`P0–P2`) & Effort (`S/M/L`) |
-| Dumps 800 lines of Markdown or requires starting a local server just to read | **Editorial Single-File HTML Brief (`alphadiff-report.html`)** — warm-paper light mode (+ Dark toggle), **EN / 中文** switcher, clean citation chips, interactive sprint checkboxes, and **1-click Print / PDF** |
-
----
-
-## Editorial HTML Brief (Zero Server)
-
-When `alphadiff` finishes a 0-to-1 discovery or weekly `alphadiff update`, it compiles a single, shareable **`alphadiff-report.html`** and opens it directly — no local server, no `npm install`, no buried tabs:
-
-1. **01 · 30-Second Executive Verdict** — One bold bottom-line judgment + 3 callouts (**Biggest Opportunity**, **Biggest Threat**, **Top Trap to Avoid**).
-2. **02 · Head-to-Head Capability Matrix** — Your repo (`Ours`) side-by-side against GitHub & Gitee competitors (`Leading` / `Parity` / `Partial` / `Missing` / `User Pain`), with a 1-click **"Gaps & Pain Only"** filter.
-3. **03 · Voice of Customer Wall** — Real verbatim pain quotes from GitHub/Gitee Issues & HN comments (with 👍 counts, clean `Issue #142 ↗` chips, and *"Implication for us"* takeaways).
-4. **04 · Architecture & Tech Stack X-Ray** — Actual dependency chips parsed from `package.json`, `pyproject.toml`, `go.mod`, `Cargo.toml`, `pom.xml` + recent 90-day engineering bets and trade-offs.
-5. **05 · Actionable Sprint Queue (`Copy` · `Counter` · `Avoid`)** — Check the items you approve for next sprint and hit **📋 Copy Sprint Brief for Agent** to hand straight back to WorkBuddy / Claude Code / Cursor.
-6. **Ready to Share** — Built-in **EN / 中文** switcher, **☀️ / 🌙** theme toggle, and `@media print` styling (`🖨 PDF`) for instant team sharing.
-
----
-
-## Deep Repo X-Ray (GitHub + Gitee)
-
-`scripts/fetch_signals.py` runs on **Python 3 standard library only** and treats **GitHub REST API v3** and **Gitee OpenAPI v5** as equal first-class citizens:
-
-```yaml
-targets:
-  - name: "global-benchmark"
-    platform: "github"                      # GitHub REST API v3
-    repo: "org-a/competitor-a"
-    url: "https://github.com/org-a/competitor-a"
-    last_checked: "2026-11-15"
-
-  - name: "domestic-benchmark"
-    platform: "gitee"                       # Gitee OpenAPI v5
-    repo: "org-b/competitor-b"
-    url: "https://gitee.com/org-b/competitor-b"
-    last_checked: "2026-11-15"
+```sh
+git clone https://github.com/RuiChiZ/alphadiff.git
+cd alphadiff
+python scripts/build_report.py --demo --strict --open
 ```
 
-- **Auto-detection**: URLs containing `gitee.com` route automatically to `https://gitee.com/api/v5`.
-- **Optional Auth** (public repos work out of the box; set env vars for private repos or higher limits):
-  ```bash
-  export GITHUB_TOKEN="ghp_..."   # Auto-falls back to `gh auth token` if installed
-  export GITEE_TOKEN="..."        # Gitee personal access token (API v5)
-  ```
+You can also download [sample-report.html](examples/sample-report.html) and open it in a browser. GitHub shows the source by default. Use **Download raw file**. Switch languages, expand **Skip for now**, or choose **Copy experiment** to see the proposed task. Copying never runs it.
 
----
+### Why the example changed our minds
 
-## How It Works
+[Spec Kit issue #3478](https://github.com/github/spec-kit/issues/3478) asks for
+space to think before writing a spec. On its own that sounds like a feature to
+build. The [project's own guide](https://github.com/github/spec-kit/blob/425e9b14305d3e19547f36b9371c849c96fe6a74/README.md#idea-assessment)
+already describes an assessment workflow and a handoff to specification.
 
-```mermaid
-flowchart LR
-    subgraph P1["Phase 1 · Context-Aware Gate (Offline)"]
-        L["Scan Our Repo First\n(--scan-local-only)"] --> G["≤ 4 Strategic Questions\nLock 01_brief.md"]
-    end
+So we looked at AlphaDiff v0.3. Readers had to scroll through four sections and
+tick a box to copy a plan. The demo proposes a smaller bet. Put the task next
+to the recommendation and see whether two of three builders can hand it to an
+agent within a minute. **That's the proposed test.** We haven't measured that
+outcome yet.
 
-    subgraph P2["Phase 2 · Deep Repo X-Ray"]
-        X["scripts/fetch_signals.py\nGitHub API + Gitee API v5 + HN"] --> E["README · Tree · Real Deps\nIssue Bodies & Comments · Releases"]
-    end
+## Use it in your project
 
-    subgraph P3["Phase 3 · Anti-Fluff Synthesis & Delivery"]
-        S["Markdown Ledger in Git\n02_references · 03_product_spec · diffs/"] --> R["scripts/build_report.py --open\nalphadiff-report.html (Zero Server)"]
-    end
+Install in an Agent Skills directory recognized by your coding agent. Pick one location.
 
-    G --> X
-    E --> S
-```
+```sh
+# Inside your project for clients that read .agents/skills
+git clone https://github.com/RuiChiZ/alphadiff.git .agents/skills/alphadiff
 
----
-
-## Quick Start
-
-### 1. Install into Your AI Coding Agent
-
-#### WorkBuddy
-1. Open **WorkBuddy** → **Skills** → **Import from GitHub** (or your Gitee mirror).
-2. Paste `https://github.com/RuiChiZ/alphadiff` and confirm import.
-
-#### Claude Code / Cursor / Antigravity
-```bash
-# Claude Code
+# Or install for your user in Claude Code
 git clone https://github.com/RuiChiZ/alphadiff.git ~/.claude/skills/alphadiff
 
-# Cursor
+# Or install for your user in Cursor
 git clone https://github.com/RuiChiZ/alphadiff.git ~/.cursor/skills/alphadiff
-
-# Antigravity / generic Agent Skills directory
-git clone https://github.com/RuiChiZ/alphadiff.git .agents/skills/alphadiff
 ```
 
-### 2. Trigger Inside Your Project (e.g., `flagship/`)
+For WorkBuddy, import `https://github.com/RuiChiZ/alphadiff` from **Skills → Import from GitHub**. Start a session in the project you want to improve and try this prompt.
 
-```text
-# Mode A — 0-to-1 discovery & head-to-head brief
-Use alphadiff skill to scope flagship and build a deep competitor intelligence brief.
+> Use AlphaDiff. I have two hours to improve first-run onboarding. Read our code,
+> compare one relevant GitHub or Gitee project and tell me what to try, what to
+> skip and what result would make us stop. No new backend.
 
-# Mode B — Weekly incremental semantic diff
-alphadiff update
+Next time, tell your agent **`alphadiff update`** and include any experiment
+results. It checks the last successful snapshot and your dated decisions.
+A popular issue can stay open for months. Seeing it again doesn't make it news.
+
+| What happens | What you get |
+| --- | --- |
+| The agent checks your repo and confirms scope before online research | `01_brief.md` with a user, a time budget and non-goals |
+| Python samples GitHub or Gitee releases, commits, issues, comments, READMEs and dependencies | `.alphadiff/latest_signals.json` and a comparison with the previous scan |
+| The agent connects evidence to code and chooses a test or a hold | `02_references.md`, `03_product_spec.md`, dated `diffs/` and `.alphadiff/report_data.json` |
+| The builder checks citations and renders the brief | `alphadiff-report.html` with EN/中文, dark mode, print/PDF and task copy |
+
+## Run the scripts directly
+
+From the AlphaDiff checkout, point `PROJECT` at your project. Add a [watchlist](watchlist.yaml) there with the repositories you want to compare. The collector and renderer use the Python standard library. A coding agent or a human writes the recommendation.
+
+```sh
+PROJECT=/path/to/your/project
+python scripts/fetch_signals.py --project "$PROJECT" --scan-local-only
+# After reviewing the targets in "$PROJECT/watchlist.yaml"
+python scripts/fetch_signals.py --project "$PROJECT"
+python scripts/build_report.py --project "$PROJECT" --open
 ```
 
-### 3. Run Scripts Directly (Optional CLI)
+Without authored JSON the last command builds a descriptive snapshot. Use
+`--strict` for an authored brief. It catches missing source URLs and altered
+quotes against the saved excerpts. You still need to check the conclusions.
+See [how matching and weekly comparisons work](docs/report.md).
 
-```bash
-# Scan your local repo offline
-python /path/to/alphadiff/scripts/fetch_signals.py --project ./flagship --scan-local-only
+**For work projects** keep `.alphadiff/` private and inspect the HTML before
+sharing it. The local scan stays offline. Collection contacts the configured
+forges. Public repositories can work without tokens. Hacker News search is
+opt-in via `--hn` and sends target names to Algolia. Your agent's own data
+settings still apply.
 
-# Run Deep Repo X-Ray across GitHub + Gitee targets in watchlist.yaml
-python /path/to/alphadiff/scripts/fetch_signals.py --project ./flagship
-
-# Compile & auto-open the single-file editorial HTML brief
-python /path/to/alphadiff/scripts/build_report.py --project ./flagship --open
-```
-
----
-
-## Repository Structure
-
-```text
-alphadiff/
-├── assets/
-│   └── banner.svg             # Vector hero banner
-├── scripts/
-│   ├── fetch_signals.py       # Deep Repo X-Ray (Local scan + GitHub REST + Gitee API v5 + HN)
-│   ├── build_report.py        # Compiles & opens single-file editorial `alphadiff-report.html`
-│   ├── state_parser.py        # Zero-dep Markdown / YAML / JSON state parser
-│   ├── build_ui.py            # Optional static workbench builder
-│   └── serve.py               # Optional localhost auto-write workbench server
-├── templates/
-│   ├── report_app.html        # Publication-grade editorial HTML report (Light/Dark + EN/中文 + PDF)
-│   ├── ui_app.html            # Optional interactive workbench template
-│   ├── 01_brief.md            # Gate-locked project brief template
-│   ├── 02_references.md       # Deep reference log template
-│   ├── 03_product_spec.md     # Must-Have / Differentiators / Anti-Patterns spec template
-│   └── diff_report.md         # Incremental semantic diff template
-├── SKILL.md                   # Anti-Fluff Contract & agent workflow
-├── watchlist.yaml             # Dual-forge example manifest (GitHub + Gitee)
-├── LICENSE                    # Apache-2.0
-├── README.md
-└── README.zh-CN.md
-```
-
----
-
-## Roadmap
-
-- [x] Context-Aware Phase 1 Gate & Incremental `alphadiff update`
-- [x] **Deep Repo X-Ray** across **GitHub + Gitee** (README, tree, real deps, issue bodies/comments, releases, HN)
-- [x] **Anti-Fluff Contract** + **Editorial Single-File HTML Brief** (Warm-light default, Dark toggle, EN/中文 switcher, PDF export, Sprint Brief copy)
-- [ ] GitLab & self-hosted Gitea adapter
-- [ ] GitHub Actions & Gitee Go cron workflow for automated weekly brief PRs
-
----
-
-## License
-
-Released under the [Apache License 2.0](LICENSE).
+[Agent instructions](SKILL.md) · [Contributing](CONTRIBUTING.md) · [Apache-2.0](LICENSE)
