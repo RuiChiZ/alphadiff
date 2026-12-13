@@ -765,6 +765,10 @@
     return String(str || '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
   }
 
+  function safeLink(url) {
+    return /^https?:\/\//i.test(url) ? esc(url) : '#';
+  }
+
   function linkify(str) {
     const s = esc(str);
     return s.replace(/(https?:\/\/[^\s<)]+)/g, '<a href="$1" target="_blank" rel="noreferrer">$1</a>');
@@ -983,7 +987,7 @@
         <div class="spec-item-top">
           <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
             <span class="forge ${pClass}">${pLabel}</span>
-            <strong><a href="${esc(tg.url)}" target="_blank" rel="noreferrer">${esc(tg.repo || tg.name)}</a></strong>
+            <strong><a href="${safeLink(tg.url)}" target="_blank" rel="noreferrer">${esc(tg.repo || tg.name)}</a></strong>
             <span class="badge">${esc(tg.category)}</span>
           </div>
           <button class="btn sm" onclick="removeTarget(${idx})" title="${esc(t('removeTitle'))}">✕</button>
@@ -1027,13 +1031,13 @@
             <span class="mono muted">${esc(r.repo)} · ${esc(r.date)}</span>
             ${v ? `<span class="verdict ${v}">${v}</span>` : ''}
           </div>
-          <div style="font-weight:600;margin-bottom:3px;"><a href="${esc(r.url)}" target="_blank" rel="noreferrer">${esc(r.title)}</a></div>
+          <div style="font-weight:600;margin-bottom:3px;"><a href="${safeLink(r.url)}" target="_blank" rel="noreferrer">${esc(r.title)}</a></div>
           <div class="muted" style="font-size:12.5px;">${esc(r.detail)}</div>
         </div>
         <div class="signal-actions">
-          <button class="btn sm copy ${v==='Copy'?'active':''}" onclick='triageSignal(${JSON.stringify(r)}, "Copy")'>${t('btnCopy')}</button>
-          <button class="btn sm counter ${v==='Counter'?'active':''}" onclick='triageSignal(${JSON.stringify(r)}, "Counter")'>${t('btnCounter')}</button>
-          <button class="btn sm ignore ${v==='Ignore'?'active':''}" onclick='triageSignal(${JSON.stringify(r)}, "Ignore")'>${t('btnIgnore')}</button>
+          <button class="btn sm copy ${v==='Copy'?'active':''}" onclick='triageSignal(${esc(JSON.stringify(r))}, "Copy")'>${t('btnCopy')}</button>
+          <button class="btn sm counter ${v==='Counter'?'active':''}" onclick='triageSignal(${esc(JSON.stringify(r))}, "Counter")'>${t('btnCounter')}</button>
+          <button class="btn sm ignore ${v==='Ignore'?'active':''}" onclick='triageSignal(${esc(JSON.stringify(r))}, "Ignore")'>${t('btnIgnore')}</button>
         </div>
       </div>`;
     }).join('');

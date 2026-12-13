@@ -51,6 +51,11 @@ def infer_repo_from_url(url: str) -> str:
 def _unquote(val: str) -> str:
     s = val.strip()
     if len(s) >= 2 and ((s[0] == '"' and s[-1] == '"') or (s[0] == "'" and s[-1] == "'")):
+        if s.startswith('"'):
+            try:
+                return json.loads(s)
+            except ValueError:
+                pass
         return s[1:-1]
     return s
 
@@ -268,7 +273,7 @@ def save_watchlist(root: Path, data: dict[str, Any]) -> Path:
 # ---------------------------------------------------------------------------
 
 def _extract_section(text: str, heading_pattern: str) -> str:
-    m = re.search(rf"(?im)^##\s+{heading_pattern}.*$", text)
+    m = re.search(rf"(?im)^##\s+(?:{heading_pattern}).*$", text)
     if not m:
         return ""
     start = m.end()
@@ -310,7 +315,7 @@ def load_brief(root: Path) -> dict[str, Any]:
         return m.group(1).strip() if m else default
 
     status = meta("Status", "Draft")
-    confirmed = "confirmed" in status.lower() or "已确认" in status or "passed" in status.lower()
+    confirmed = bool(re.match(r"^(confirmed\b|已确认|passed\b)", status, re.I))
 
     pos_block = _extract_section(raw, r"1\.\s*One-Line Positioning|Positioning")
     pos_lines = [ln.lstrip("> ").strip() for ln in pos_block.splitlines() if ln.strip()]

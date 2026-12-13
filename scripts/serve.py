@@ -82,6 +82,13 @@ def make_handler(project_root: Path):
 
         def do_POST(self) -> None:
             path = self.path.split("?", 1)[0]
+            origin = self.headers.get("Origin")
+            if origin and origin != f"http://{self.headers.get('Host')}":
+                self._send_json({"error": "Invalid origin"}, status=HTTPStatus.FORBIDDEN)
+                return
+            if self.headers.get_content_type() != "application/json":
+                self._send_json({"error": "Expected JSON"}, status=HTTPStatus.UNSUPPORTED_MEDIA_TYPE)
+                return
             try:
                 body = self._read_json_body()
                 if path == "/api/brief":
@@ -111,10 +118,14 @@ def make_handler(project_root: Path):
                     signals = collect_project_signals(
                         project_root,
                         since_override=body.get("since", ""),
-                        include_hn=bool(body.get("include_hn", True)),
+                        include_hn=bool(body.get("include_hn", False)),
                         update_cursor=bool(body.get("update_cursor", False)),
                     )
-                    self._send_json({"ok": True, "targets": len(signals.get("targets") or [])})
+                    if any(t["warnings"] for t in signals["targets"]):
+                        self._send_json({"error": "Partial sync. See .alphadiff/partial_signals.json"},
+                                        status=HTTPStatus.BAD_GATEWAY)
+                        return
+                    self._send_json({"ok": True, "targets": len(signals["targets"])})
                     return
                 if path == "/api/export-static":
                     out = build_static_ui(project_root)
