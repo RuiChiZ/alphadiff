@@ -6,14 +6,14 @@
 <title>alphadiff — Product Intelligence Brief</title>
 <style>
   :root {
-    --paper: #faf9f6;
+    --paper: #fafaf5;
     --surface: #ffffff;
     --surface-soft: #f3f4f6;
     --border: #e5e7eb;
     --border-strong: #cbd5e1;
-    --ink: #0f172a;
-    --ink-2: #334155;
-    --muted: #64748b;
+    --ink: #172f29;
+    --ink-2: #394f48;
+    --muted: #596c66;
     --emerald: #047857;
     --emerald-bg: #ecfdf5;
     --emerald-bd: #a7f3d0;
@@ -128,7 +128,7 @@
     padding: 2px 9px; border-radius: 999px; font-size: 12px; font-weight: 600;
     background: var(--surface-soft); border: 1px solid var(--border); color: var(--ink-2);
   }
-  .pill.github { background: #1e293b; color: #f8fafc; border-color: #334155; }
+  .pill.github { background: #1e293b; color: #f8fafc; border-color: #394f48; }
   .pill.gitee { background: var(--rose-bg); color: var(--rose); border-color: var(--rose-bd); }
   .hero h1 {
     margin: 0 0 10px; font-size: 32px; line-height: 1.24; font-weight: 800; letter-spacing: -0.7px;
@@ -313,13 +313,94 @@
       box-shadow: none !important; break-inside: avoid;
     }
   }
+  /* The decision and its test stay side by side on wide screens. */
+  :root { --serif: Georgia, "Times New Roman", "Songti SC", serif; }
+  body { overflow-wrap: anywhere; }
+  [hidden] { display: none !important; }
+  .mark { display:flex; align-items:center; gap:7px; margin-right:16px; }
+  .mark svg { width:29px; color:var(--emerald); }
+  .brand-name { font-size:21px; letter-spacing:-1px; }
+  .hero { padding: 10px 0 0; border: 0; margin-bottom: 26px; }
+  .hero h1 { font: 500 clamp(36px,5vw,62px)/1.08 var(--serif); letter-spacing:-.045em; text-wrap:balance; }
+  :lang(zh) h1 { font: 700 clamp(28px,4vw,44px)/1.3 var(--sans); letter-spacing:-.02em; }
+  .kicker { display:flex; gap:13px; margin-bottom:15px; }
+  .eyebrow, .kicker { font: 600 12px/1.5 var(--mono); letter-spacing:.07em; text-transform:uppercase; }
+  .kicker b { color:var(--emerald); }
+  .audit { font:600 13px var(--sans); color:var(--emerald); margin-left:auto; letter-spacing:0; text-transform:none; }
+  .unmatched { color:var(--rose); font-weight:bold; font-size:13px; }
+  .trial { background:#123f34; color:#fffef4; display:grid; grid-template-columns:1fr 1fr; border-radius:18px; overflow:hidden; }
+  .case, .experiment { padding:30px 34px; }
+  .case { display:flex; flex-direction:column; align-items:start; }
+  .trial .eyebrow { color:#d0f893; display:flex; gap:10px; align-items:center; }
+  .case h2 { font: 500 36px/1.13 var(--serif); letter-spacing:-.025em; margin:18px 0; text-wrap:pretty; }
+  :lang(zh) .case h2 { font:700 27px/1.4 var(--sans); }
+  .case p { color:#deebe4; margin:0 0 10px; line-height:1.52; }
+  .case .cite { color:#dcf7cd; background:transparent; border:0; padding:0; margin-top:auto; font-size:13px; text-decoration:underline; text-underline-offset:4px; }
+  .case .unmatched { color:#ffd1bb; }
+  .experiment { background:#ffffff0a; border-left:1px solid #ffffff21; display:flex; flex-direction:column; }
+  .experiment code { font-size:12px; color:#d3e7db; }
+  .step { display:flex; align-items:baseline; gap:12px; margin-bottom:15px; font-size:14px; line-height:1.48; }
+  .step b { color:#d0f893; display:block; margin-bottom:2px; }
+  .step span:first-child { flex:none; color:#c0d9cc; font:12px var(--mono); }
+  .trial-bottom { margin-top:auto; display:flex; align-items:center; justify-content:space-between; gap:10px; flex-wrap:wrap; }
+  .primary { background:#d0f893; border:none; border-radius:8px; padding:11px 15px; font-weight:700; cursor:pointer; color:#14372b; }
+  .primary:hover { background:#e3ffb9; }
+  .deferred { margin:19px 0 0; padding:0 3px; }
+  .deferred summary { font-weight:600; padding:10px 0; cursor:pointer; color:var(--ink-2); }
+  .deferred p { margin:3px 0; font-size:14px; }
+  .deferred details { border-bottom:1px solid var(--border-strong); padding:2px 0 5px; }
+  .deferred .eyebrow { color:var(--muted); }
+  .topbar-inner { min-height:62px; }
+  .sec-title { font-size:23px; letter-spacing:-.6px; }
+  .sec-num { margin-right:14px; }
+  .sec-hint:empty { display:none; }
+  .sprint-bar { width:max-content; max-width:95%; }
+  .sprint-btn { background:#d0f893; color:#14372b; }
+  .dec-title-wrap { min-width:min(220px,100%); }
+  .dec-check { flex:none; }
+  .dec-block, .stack-card { min-width:0; }
+  @media (max-width:920px) {
+    .nav-links { display:none; }
+    .trial { grid-template-columns:1fr; }
+    .case, .experiment { padding:24px; }
+    .experiment { border-left:none; border-top:1px solid #ffffff21; }
+    .case h2 { font-size:31px; }
+  }
+  @media (max-width:600px) {
+    .topbar-inner { padding:8px 14px; gap:6px; min-height:54px; }
+    .page { padding:17px 14px 110px; }
+    .mark { margin:0; gap:4px; }
+    .mark svg { width:22px; }
+    .controls { gap:4px; }
+    .icon-btn, .seg button { padding:6px; }
+    .kicker { gap:6px 10px; }
+    .audit { margin-left:0; }
+    .hero-sub { font-size:15px; }
+    .case, .experiment { padding:18px; }
+    .step b { display:inline; padding-right:4px; }
+    .trial-bottom { gap:14px; }
+    .primary { width:100%; }
+    .sec-head { gap:8px; }
+    .section { margin-bottom:28px; }
+    .sprint-bar { font-size:13px; padding:10px; }
+  }
+  @media (prefers-reduced-motion: reduce) { html { scroll-behavior:auto; } }
+  @media print {
+    .trial { print-color-adjust:exact; break-inside:avoid; }
+    .primary { display:none; }
+    .table-wrap { overflow:visible; }
+    table.matrix { min-width:0; table-layout:fixed; }
+    table.matrix th, table.matrix td { padding:6px; }
+    tr { break-inside:avoid; }
+    .page { padding:0; }
+  }
 </style>
 </head>
 <body>
   <header class="topbar">
     <div class="topbar-inner">
       <div class="brand-row">
-        <div class="brand-name">alpha<span>diff</span></div>
+        <div class="mark"><svg viewBox="0 0 32 32" aria-hidden="true"><path fill="currentColor" d="M0 27 14 3h6L6 27zm11 0 11-19 10 19h-7l-3-6-4 6z"/></svg><div class="brand-name">alpha<span>diff</span></div></div>
         <nav class="nav-links" id="navLinks"></nav>
       </div>
       <div class="controls">
@@ -403,41 +484,49 @@
     <span id="sprintCount"></span>
     <button class="sprint-btn" id="btnCopySprint" onclick="copySprintBrief()"></button>
   </div>
-  <div class="toast" id="toast"></div>
+  <div class="toast" role="status" id="toast"></div>
+  <dialog id="manualCopy" style="width:min(94%,540px);border-radius:12px">
+    <form method="dialog"><button style="float:right" aria-label="Close">×</button><label>Copy / 复制
+      <textarea readonly rows="14" style="width:100%"></textarea></label></form>
+  </dialog>
 
 <script>
-  window.__ALPHADIFF_REPORT__ = {"meta": {"project": "alphadiff", "mode": "0-to-1 Deep X-Ray (Live Dogfooding)", "date": "2026-12-08", "window": "2026-09-01 → 2026-12-08", "forges": ["github", "gitee"], "title": {"zh": "alphadiff 竞品深度 X 光简报（对比 GitHub Spec Kit & Gitee Jpom）", "en": "alphadiff Deep X-Ray Brief (vs. GitHub Spec Kit & Gitee Jpom)"}, "subtitle": {"zh": "基于真实源码依赖、高赞 Issue 评论区原话与近 90 天 Release 全文提炼，聚焦「立项前探索缺口」「中文/Gitee 团队体验」与「无痛增量演进」。", "en": "Synthesized from real manifests, verbatim Open Issue threads, and 90-day Releases — focused on pre-spec discovery gaps, Chinese/Gitee team workflows, and incremental diffing."}}, "executive_verdict": {"headline": {"zh": "GitHub 官方 Spec Kit（★154k）已把“立项前深度探索（pre-specify explore）”标为 out-of-scope，且对非拉丁语系与国内 Gitee 生态极不友好——这正是 alphadiff 最锋利的差异化切口。", "en": "GitHub's Spec Kit (★154k) explicitly marked pre-specify exploration as out-of-scope and struggles with non-Latin/Gitee workflows — leaving a wide-open wedge for alphadiff's Gate-First Discovery + Editorial HTML Brief."}, "opportunity": {"zh": "Spec Kit 社区高赞诉求 #3478（立项前思考阶段）和 #4156（不重写旧文档的增量演进）长期未满足；alphadiff 用「先扫本地代码 + 4 问收敛 Gate + 增量语义 Diff」精准承接这一空白。", "en": "Top Spec Kit pain points (#3478 pre-spec thinking, #4156 non-destructive spec evolution) remain unaddressed; alphadiff owns this exact gap with Local-First Gate + Incremental Semantic Diffs."}, "threat": {"zh": "Spec Kit 刚在 2026-12 合并了简体中文社区 preset（#5756）与浏览器审阅插件 specview（#5636），正在向中文用户和可视化审阅延伸，必须保持 alphadiff 零依赖即开即用的体验代差。", "en": "Spec Kit just merged a Simplified Chinese preset (#5756) and browser reviewer specview (#5636) in Dec 2026 — alphadiff must defend its zero-dependency, PM-ready editorial brief advantage."}, "trap": {"zh": "绝不要把 alphadiff 做成需要 uv/Node/15+ 依赖安装的重型 CLI 或覆盖式文档生成器——Spec Kit 的历史覆盖痛点（#4156）和重安装门槛正是用户流失主因。", "en": "Never bloat alphadiff into a heavy multi-dependency CLI or destructive doc rewriter — Spec Kit's artifact-overwriting frustration (#4156) and heavy install friction are proven churn drivers."}}, "capability_matrix": {"competitors": [{"name": "spec-kit", "platform": "github", "stars": "154.4k"}, {"name": "Jpom", "platform": "gitee", "stars": "Gitee"}], "rows": [{"dimension": {"zh": "立项前强收敛探索（Pre-Spec Gate）", "en": "Pre-Spec Discovery Gate"}, "why": {"zh": "避免模糊想法直接被塞进僵硬的 PRD 模板，减少返工", "en": "Prevents vague ideas from being forced into premature specs"}, "ours": {"status": "leading", "note": {"zh": "先离线扫本项目代码，最多 4 个高杠杆选择题锁死定位与 Non-Goals", "en": "Scans local repo offline first; ≤4 strategic questions lock Positioning & Non-Goals"}}, "competitors": {"spec-kit": {"status": "pain", "note": {"zh": "用户提议加 /speckit.explore 阶段，官方打标 triage-out-of-scope", "en": "Users requested /speckit.explore; maintainers marked triage-out-of-scope"}, "cite": "Issue #3478", "url": "https://github.com/github/spec-kit/issues/3478"}, "Jpom": {"status": "missing", "note": {"zh": "聚焦构建部署运维，无产品立项调研流", "en": "Focused on DevOps deployment; no product discovery workflow"}}}}, {"dimension": {"zh": "GitHub + Gitee 双平台深度抓取", "en": "GitHub + Gitee Dual-Forge X-Ray"}, "why": {"zh": "国内团队大量私有/生态仓库托管在 Gitee，且常遇 VPN 代理冲突", "en": "Chinese teams split across Gitee & GitHub and hit proxy/TLS timeouts"}, "ours": {"status": "leading", "note": {"zh": "原生支持 GitHub REST + Gitee OpenAPI v5，带代理/直连自动回退", "en": "Native GitHub REST + Gitee API v5 with automatic direct/proxy fallback"}}, "competitors": {"spec-kit": {"status": "missing", "note": {"zh": "深度绑定 GitHub（#4423 才刚剥离核心里的 GitHub Issues 命令），无 Gitee 适配", "en": "Heavily GitHub-centric (#4423); no native Gitee forge support"}, "cite": "Issue #4423", "url": "https://github.com/github/spec-kit/issues/4423"}, "Jpom": {"status": "partial", "note": {"zh": "原生兼容 Gitee 仓库，但 v2.11.13 曾爆出 Gitee 私人令牌发版认证回归 Bug", "en": "Native Gitee support, though v2.11.13 hit a Gitee token auth regression"}, "cite": "Issue IKTO5Q", "url": "https://gitee.com/dromara/Jpom/issues/IKTO5Q"}}}, {"dimension": {"zh": "PM 可直接评审的可视化交付物", "en": "PM-Ready Visual Deliverable"}, "why": {"zh": "纯 Markdown 文本墙无法在评审会直接扫读、拍板和转发", "en": "Raw Markdown walls fail in executive & PM review meetings"}, "ours": {"status": "leading", "note": {"zh": "零服务单文件暖白纸感 HTML 简报，内置 EN/中文切换、勾选导出迭代指令与 PDF 打印", "en": "Zero-server single-file editorial HTML brief with EN/中文 toggle, sprint checkboxes & PDF print"}}, "competitors": {"spec-kit": {"status": "partial", "note": {"zh": "默认纯 Markdown 文件，2026-12 刚靠社区插件 specview 补齐浏览器查看", "en": "Markdown-first; relies on new community extension specview (#5636) for browser viewing"}, "cite": "v1.4.6 #5636", "url": "https://github.com/github/spec-kit/releases/tag/v1.4.6"}, "Jpom": {"status": "parity", "note": {"zh": "内置完整 Vue Web 控制台，但表格列宽失控曾导致关键定时列被挤出屏外", "en": "Full Vue Web UI, though wide columns pushed key status off-screen (#IL0MN0)"}, "cite": "PR #297", "url": "https://gitee.com/dromara/Jpom/pulls/297"}}}, {"dimension": {"zh": "增量语义演进（不丢失历史）", "en": "Non-Destructive Incremental Diffs"}, "why": {"zh": "需求与竞品每周都在变，覆盖重写会导致决策脉络丢失", "en": "Requirements & rivals shift weekly; overwriting destroys decision history"}, "ours": {"status": "leading", "note": {"zh": "基于 watchlist.yaml 游标只抓增量，按日期沉淀 diffs/diff_YYYYMMDD.md", "en": "Cursor-based incremental fetch into dated diffs/diff_YYYYMMDD.md reports"}}, "competitors": {"spec-kit": {"status": "pain", "note": {"zh": "需求变更时只能重写 spec.md 或新开目录，无法清晰看到删了什么", "en": "Requirement changes overwrite spec.md or spawn new folders; history vanishes"}, "cite": "Issue #4156", "url": "https://github.com/github/spec-kit/issues/4156"}, "Jpom": {"status": "parity", "note": {"zh": "v2.11.16 新增流水线版本快照与差异构建，但面向部署产物而非产品情报", "en": "v2.11.16 added build snapshots & diff builds for artifacts, not product intel"}, "cite": "v2.11.16", "url": "https://gitee.com/dromara/Jpom/releases/tag/v2.11.16"}}}, {"dimension": {"zh": "中文 / 非拉丁语系与零依赖安装", "en": "CJK Support & Zero-Dep Setup"}, "why": {"zh": "决定国内同事在 Windows/WorkBuddy 上能否 30 秒直接跑通", "en": "Determines whether teammates run it in 30 seconds on Windows/WorkBuddy"}, "ours": {"status": "leading", "note": {"zh": "纯 Python 3 标准库（0 第三方包），全链路 UTF-8 + 中英双语简报", "en": "Pure Python 3 stdlib (zero pip installs), UTF-8 safe & bilingual EN/中文 brief"}}, "competitors": {"spec-kit": {"status": "pain", "note": {"zh": "需 uv 安装 15+ 依赖；git 扩展曾因正则过滤非拉丁字符建出残缺分支 001-", "en": "Requires uv + 15+ deps; git extension stripped non-Latin branch names into '001-'"}, "cite": "Issue #5553", "url": "https://github.com/github/spec-kit/issues/5553"}, "Jpom": {"status": "leading", "note": {"zh": "v2.11.14 推出免 JDK 单二进制 Go Agent，原生中文优先", "en": "v2.11.14 shipped zero-JDK single-binary Go agent with native Chinese UX"}, "cite": "v2.11.14", "url": "https://gitee.com/dromara/Jpom/releases/tag/v2.11.14"}}}]}, "voice_of_customer": [{"target": "spec-kit", "platform": "github", "theme": {"zh": "缺少立项前探索阶段", "en": "Missing Pre-Spec Exploration"}, "upvotes": 5, "comments": 3, "quote": "There is no phase for thinking through the problem before committing to a specification. This forces premature structuring: vague ideas get squeezed into spec templates... The result is lower-quality specs that miss hidden complexity and require more downstream rework.", "translation": {"zh": "在正式写 Spec 之前没有把问题想透的阶段，模糊想法被迫硬塞进模板，导致 Spec 质量低、漏掉隐藏复杂度、下游大量返工。", "en": ""}, "implication": {"zh": "直接验证了 alphadiff 的核心定位——把「Phase 1 强收敛 Gate + Deep X-Ray」作为 Spec 之前的必备前置层，而不是和 Spec Kit 拼下游任务拆解。", "en": "Directly validates alphadiff's positioning as the pre-spec discovery & evidence layer upstream of SDD tools."}, "cite_label": "spec-kit #3478", "url": "https://github.com/github/spec-kit/issues/3478"}, {"target": "spec-kit", "platform": "github", "theme": {"zh": "历史规格碎片化与覆盖痛点", "en": "Fragmented & Overwritten Specs"}, "upvotes": 12, "comments": 6, "quote": "The pain of having to reverse-engineer module state from 5 different historical feature specs was getting out of hand.", "translation": {"zh": "必须从 5 份零散的历史功能文档里反向拼凑当前模块状态，这种痛苦已经失控了。", "en": ""}, "implication": {"zh": "alphadiff 必须坚持「1 份活的 03_product_spec.md 基线 + 按日期追加 diffs/diff_YYYYMMDD.md」，绝不每次跑调研就另建一堆碎片目录。", "en": "Keep one living 03_product_spec.md baseline plus append-only dated diffs/ — never scatter fragmented folders."}, "cite_label": "spec-kit #1100", "url": "https://github.com/github/spec-kit/issues/1100"}, {"target": "spec-kit", "platform": "github", "theme": {"zh": "本地化模板升级即锁死", "en": "Localized Template Lock-in"}, "upvotes": 8, "comments": 7, "quote": "Since my stakeholders are not familiar with English I had to produce a localized version of the templates, and I think I'm stuck with that particular version forever now.", "translation": {"zh": "因为干系人不熟英文，我不得不自己维护一套翻译模板，结果被永久锁死在旧版本上没法跟进上游升级。", "en": ""}, "implication": {"zh": "alphadiff 报告层原生支持双语 JSON（{zh, en}）与一键 EN/中文切换，团队无需 fork 改模板就能同时给中文 PM 和英文研发看。", "en": "Native bilingual JSON ({zh, en}) with 1-click EN/中文 toggle eliminates the need to fork templates for local stakeholders."}, "cite_label": "spec-kit #1210", "url": "https://github.com/github/spec-kit/issues/1210"}, {"target": "Jpom", "platform": "gitee", "theme": {"zh": "Gitee 令牌认证静默坑 & 表格可读性", "en": "Gitee Token Friction & Table UX"}, "upvotes": 0, "comments": 5, "quote": "通过 gitee 私人秘钥可以获取授权项目，但是在发版时提示认证失败无法获取分支，被迫回退旧版本；另外产物列变长后把核心的定时构建列挤出了可视区。", "translation": {"zh": "", "en": "Gitee private token fetched repo list fine but failed auth during release, forcing downgrade; wide columns also pushed critical status columns off-screen."}, "implication": {"zh": "Gitee 适配必须在错误提示里明确区分网络/代理超时与 Token 权限不足；HTML 矩阵必须限制列宽并用干净的短标签徽章替代长 URL。", "en": "Distinguish proxy timeouts vs. token scope errors clearly in Gitee warnings, and replace long URLs with compact citation chips."}, "cite_label": "Jpom #IKTO5Q", "url": "https://gitee.com/dromara/Jpom/issues/IKTO5Q"}], "stack_xray": [{"name": "alphadiff", "is_ours": true, "language": "Python 3 (Stdlib)", "license": "Apache-2.0", "summary": {"zh": "零第三方依赖 Agent Skill + 双平台深度 X 光脚本 + 单文件出版物级 HTML 简报。", "en": "Zero-dependency Agent Skill + GitHub/Gitee Deep X-Ray + single-file editorial HTML brief."}, "stack": ["python3-stdlib", "urllib", "SKILL.md", "single-file-html", "git-native-md"], "recent_bet": {"zh": "v0.3 砍掉重交互表单，转向「先扫本地项目 + 深度扒 Issue 原话/依赖栈 + 免服务可读简报」。", "en": "v0.3 pivots from heavy forms to local repo scan + deep issue/manifest X-Ray + zero-server editorial brief."}, "tradeoff": {"zh": "高度依赖调用方 LLM 遵循 Anti-Fluff 约束来生成高质量 report_data.json。", "en": "Synthesis depth relies on the host coding agent following the Anti-Fluff Contract when writing report_data.json."}}, {"name": "spec-kit", "repo": "github/spec-kit", "platform": "github", "url": "https://github.com/github/spec-kit", "language": "Python", "license": "MIT", "stars": "154.4k", "summary": {"zh": "GitHub 官方 Spec 驱动开发工具集，主打可扩展的 Extension / Preset / Integration 生态。", "en": "GitHub's official Spec-Driven Development toolkit built around Extensions, Presets & Integrations."}, "stack": ["typer>=0.24", "click>=8.2", "rich", "pyyaml", "mcp>=2.2", "pydantic>=2.13", "lark", "cryptography"], "recent_bet": {"zh": "近 90 天狂推社区 Extension/Preset 目录（v1.4.3–v1.4.8），密集修 Windows UTF-8 与多仓库编排。", "en": "Shipped community extension/preset catalogs (v1.4.3–v1.4.8) and heavy Windows UTF-8 fixes."}, "tradeoff": {"zh": "依赖重（15+ 包 + uv）、核心流程拒绝加入立项前探索阶段（#3478），非英文分支与历史修订痛点明显。", "en": "Heavy CLI dependency tree, explicitly rejects pre-spec exploration (#3478), and struggles with CJK & spec revisions."}}, {"name": "Jpom", "repo": "dromara/Jpom", "platform": "gitee", "url": "https://gitee.com/dromara/Jpom", "language": "Java / Go / Vue", "license": "MIT", "stars": "Gitee", "summary": {"zh": "国内头部开源项目构建与运维平台，近年快速补齐 Go 单二进制插件端与 MCP Server。", "en": "Leading Chinese DevOps/build platform on Gitee, rapidly expanding into Go agents and MCP."}, "stack": ["spring-boot", "hutool-bom", "fastjson2", "eclipse-jgit", "h2 / postgresql", "go-agent", "web-vue", "jpom-mcp-server"], "recent_bet": {"zh": "v2.11.14 推出免 JDK Go Agent 与只读默认 MCP Server；v2.11.16 推出多仓流水线编排与断点续传升级。", "en": "v2.11.14 launched zero-JDK Go agent & read-only-by-default MCP server; v2.11.16 added multi-repo pipelines."}, "tradeoff": {"zh": "Java 服务端架构较重且曾因 fastjson2 / 鉴权边界触发高危 CVE（2.11.13 紧急修复）。", "en": "Heavier Java server footprint; hit severe CVE/auth regressions requiring urgent 2.11.13 security patch."}}], "decisions": [{"id": "DEC-01", "verdict": "Counter", "priority": "P0", "effort": "S", "title": {"zh": "把「立项前探索 + 真实证据对比」钉死为 alphadiff 第一卖点，直接接住 Spec Kit 拒做的 #3478", "en": "Own the Pre-Spec Discovery & Evidence layer that Spec Kit marked out-of-scope (#3478)"}, "competitor_move": {"zh": "Spec Kit 明确把 /speckit.explore 标记为 triage-out-of-scope，坚持从已成型的想法直接进入 specify。", "en": "Spec Kit closed pre-spec exploration as out-of-scope, forcing raw ideas straight into spec templates."}, "our_gap": {"zh": "alphadiff v0.2 虽然有 Phase 1 Gate，但未先扫描本项目代码导致问题偏空泛。", "en": "alphadiff v0.2 had a Gate, but skipped local repo scanning so questions felt abstract."}, "plan": {"zh": "v0.3 已落地 --scan-local-only 预扫描，并在 SKILL.md 强制先总结当前项目事实再问 ≤4 个选择题，产出可直接喂给 Spec Kit/研发。", "en": "Shipped --scan-local-only pre-scan in v0.3; agent summarizes local repo truth first, then asks ≤4 sharp questions."}, "cite_label": "spec-kit #3478", "url": "https://github.com/github/spec-kit/issues/3478"}, {"id": "DEC-02", "verdict": "Copy", "priority": "P1", "effort": "S", "title": {"zh": "借鉴 Jpom MCP 的「默认只读、写操作显式授权」与 Spec Kit 的 UTF-8 防御经验", "en": "Adopt Jpom's read-only-by-default safety model & Spec Kit's Windows UTF-8 hardening"}, "competitor_move": {"zh": "Jpom v2.11.14 的 jpom-mcp-server 默认只读，写操作必须显式开启；Spec Kit v1.4.5–v1.4.7 连续修复 Windows 下 UTF-8 BOM 与 stdout 编码问题。", "en": "Jpom's MCP server defaults to read-only; Spec Kit v1.4.5–1.4.7 fixed Windows UTF-8 BOM & pipe encoding bugs."}, "our_gap": {"zh": "Windows PowerShell 默认非 UTF-8 输出时，中文仓库路径和 Gitee 中文 Issue 容易在旧脚本里出现乱码。", "en": "Windows PowerShell legacy encodings can garble Chinese Gitee issue titles in CLI summaries."}, "plan": {"zh": "在 fetch_signals.py 与 build_report.py 中全部显式使用 encoding='utf-8'，且默认不修改 watchlist 游标（需显式 --update-cursor）。", "en": "Enforce explicit UTF-8 everywhere and keep cursor updates opt-in (--update-cursor)."}, "cite_label": "Jpom v2.11.14", "url": "https://gitee.com/dromara/Jpom/releases/tag/v2.11.14"}, {"id": "DEC-03", "verdict": "Avoid", "priority": "P0", "effort": "S", "title": {"zh": "坚决避免「覆盖式重写 Spec」与「强依赖本地后台服务」", "en": "Avoid destructive spec rewrites and mandatory local servers just to read reports"}, "competitor_move": {"zh": "Spec Kit 用户在 #4156 吐槽需求一改就覆盖旧 spec.md 导致历史消失；我们自己 v0.2 的 serve.py 也因启动摩擦被实测吐槽。", "en": "Spec Kit #4156 shows users hate destructive rewrites; our own v0.2 serve.py added unwanted startup friction."}, "our_gap": {"zh": "v0.2 过度强调本地 Web Server 表单交互，反而牺牲了单文件报告的可读性与可转发性。", "en": "v0.2 over-indexed on local server forms at the expense of report readability and shareability."}, "plan": {"zh": "v0.3 默认交付免服务的出版物级单文件 alphadiff-report.html，历史 Diff 永远按日期追加在 diffs/，不覆盖旧记录。", "en": "Default to zero-server editorial alphadiff-report.html; keep diffs/ strictly append-only."}, "cite_label": "spec-kit #4156", "url": "https://github.com/github/spec-kit/issues/4156"}], "appendix": {"noise_filtered": ["github/spec-kit: 过滤 8 条 chore/bump/merge 噪音提交，保留 17 条有效提交、8 条高赞 Open Issues 与 6 个近期 Release。", "dromara/Jpom (Gitee): 过滤 9 条噪音提交，保留 16 条有效提交、5 条 Open Issues/评论与 4 个近期 Release。"], "raw_sources": [{"repo": "github/spec-kit", "note": "v1.4.8 Release & pyproject.toml manifest", "cite": "v1.4.8", "url": "https://github.com/github/spec-kit/releases/tag/v1.4.8"}, {"repo": "dromara/Jpom", "note": "v2.11.16 Release & pom.xml manifest", "cite": "v2.11.16", "url": "https://gitee.com/dromara/Jpom/releases/tag/v2.11.16"}]}};
+  window.__ALPHADIFF_REPORT__ = {"meta": {"project": "AlphaDiff", "mode": {"en": "Case study", "zh": "案例分析"}, "date": "2026-12-13", "forges": ["github"], "title": {"en": "Should we build a spec writer?", "zh": "要不要做一个需求文档生成器？"}, "subtitle": {"en": "One free Saturday, two Spec Kit requests and a README that changes the answer.", "zh": "只有一个周六。两条 Spec Kit 需求和一份 README 改变了判断。"}}, "executive_verdict": {"headline": {"en": "Make the next step easy to copy. Leave the spec to Spec Kit.", "zh": "先让用户一键带走下一步。写需求文档交给 Spec Kit。"}}, "focus": {"decision_id": "handoff"}, "decisions": [{"id": "handoff", "verdict": "Counter", "priority": "P0", "effort": "S", "timebox": {"en": "2 hours", "zh": "2 小时"}, "title": {"en": "Test a one-click handoff", "zh": "测试一键交接"}, "competitor_move": {"en": "Spec Kit already takes a decision into a spec. Its assessment guide even includes a stop option.", "zh": "Spec Kit 的评估指南已经支持把决策交给写需求的环节，也允许直接放弃。"}, "our_gap": {"en": "In v0.3 you scroll past four sections and tick a box before you can copy a plan.", "zh": "在 v0.3 里，读者要翻过四节、勾选一张卡片，才能复制计划。"}, "local_path": "templates/report_app.html", "plan": {"en": "Put a copy button beside the verdict. Ask three builders to start a task from the brief without coaching.", "zh": "在结论旁加一个复制按钮。让三位开发者在无人提示下用简报开始任务。"}, "success": {"en": "Two of three paste a cited task into their agent within a minute.", "zh": "若三人中至少两人在一分钟内把带来源的任务交给助手，就保留。"}, "stop": {"en": "If they rewrite the task first, fix the wording before adding integrations.", "zh": "若用户需要先重写任务，就先改文案，暂缓接入更多工具。"}, "url": "https://github.com/github/spec-kit/blob/425e9b14305d3e19547f36b9371c849c96fe6a74/README.md", "cite_label": "Spec Kit · README", "matched": true}, {"id": "spec", "verdict": "Avoid", "title": {"en": "A built-in spec writer", "zh": "内置需求文档生成器"}, "competitor_move": {"en": "A user asks for time to think before committing to a spec.", "zh": "一位用户希望在写需求前留出思考空间。"}, "our_gap": {"en": "Our brief already precedes the spec. The request gives us no evidence that people want another editor.", "zh": "简报本就发生在写需求之前。这条反馈没有证明读者需要另一个编辑器。"}, "plan": {"en": "Revisit if two builders finish the experiment but cannot use the result in their current spec tool.", "zh": "如果两名开发者完成实验后仍无法把结果用于现有需求工具，再重新评估。"}, "cite_label": "Spec Kit #3478", "url": "https://github.com/github/spec-kit/issues/3478", "matched": true}, {"id": "rewrite", "verdict": "Avoid", "title": {"en": "Automatic weekly spec rewrites", "zh": "每周自动重写需求"}, "competitor_move": {"en": "A contributor reports losing the history of dropped requirements.", "zh": "用户反馈说，被删掉的需求难以追溯。"}, "our_gap": {"en": "We already save dated diffs. Replacing the spec would hide which decision changed.", "zh": "我们已按日期保存差异。直接替换需求会掩盖决策的变更。"}, "plan": {"en": "Keep the dated log. Revisit only if maintainers cannot trace a retired requirement through Git.", "zh": "保留日期日志。只有当维护者无法用 Git 追溯已废弃的需求时再考虑。"}, "cite_label": "Spec Kit #4156", "url": "https://github.com/github/spec-kit/issues/4156", "matched": true}], "capability_matrix": {"competitors": [{"name": "Spec Kit", "platform": "github"}], "rows": [{"dimension": {"en": "Before a spec", "zh": "写需求之前"}, "ours": {"status": "parity", "note": {"en": "SKILL.md asks for the user and non-goals before research.", "zh": "SKILL.md 要求调研前确认用户和范围。"}}, "competitors": {"Spec Kit": {"status": "parity", "note": {"en": "An optional assessment ends in go, clarify or kill.", "zh": "可选评估流程会给出继续、澄清或终止的判断。"}, "url": "https://github.com/github/spec-kit/blob/425e9b14305d3e19547f36b9371c849c96fe6a74/README.md", "cite": "README", "matched": true}}}, {"dimension": {"en": "Decision handoff", "zh": "交接决策"}, "ours": {"status": "partial", "note": {"en": "v0.3 only exports checked items at the bottom of the report.", "zh": "v0.3 只能在报告底部导出勾选的条目。"}}, "competitors": {"Spec Kit": {"status": "leading", "note": {"en": "The guide names the input file and next command.", "zh": "指南明确给出下一条命令和所需的输入文件。"}, "url": "https://github.com/github/spec-kit/blob/425e9b14305d3e19547f36b9371c849c96fe6a74/README.md", "cite": "README", "matched": true}}}]}, "voice_of_customer": [{"target": "Spec Kit", "platform": "github", "quote": "There is no phase for thinking through the problem *before* committing to a specification.", "translation": {"zh": "在决定写需求之前，没有专门思考问题的阶段。"}, "implication": {"en": "This describes a user's experience. Check today's assessment guide before assuming a feature gap.", "zh": "这是这位用户当时的体验。判断当前缺口还要看最新评估指南。"}, "url": "https://github.com/github/spec-kit/issues/3478", "cite_label": "#3478", "matched": true}, {"target": "Spec Kit", "platform": "github", "quote": "History disappears. I can't tell what was dropped, and if we already shipped, nothing says \"remove the old code.\"", "translation": {"zh": "历史记录消失了。我不知道删掉了什么。如果功能已经上线，也没有地方提示要删掉旧代码。"}, "implication": {"en": "Record what we decided to drop alongside what we kept.", "zh": "同时记录放弃和保留的选项。"}, "url": "https://github.com/github/spec-kit/issues/4156", "cite_label": "#4156", "matched": true}], "stack_xray": [{"name": "AlphaDiff", "is_ours": true, "language": "Python", "summary": {"en": "build_report.py embeds the brief in one HTML file. The handoff can run locally.", "zh": "build_report.py 把简报嵌入一个 HTML 文件，交接可以留在本地完成。"}, "stack": ["json", "pathlib", "webbrowser"]}, {"name": "Spec Kit", "platform": "github", "language": "Python", "summary": {"en": "The specify CLI exposes its own entry point. Start by passing text between the two tools.", "zh": "specify 有自己的命令行入口。先用文本在工具间传递结论。"}, "stack": ["typer", "click", "rich", "pyyaml"], "url": "https://github.com/github/spec-kit/blob/425e9b14305d3e19547f36b9371c849c96fe6a74/pyproject.toml", "repo": "pyproject.toml", "matched": true}], "audit": {"checked": 8, "matched": 8}};
 
   const UI = {
     en: {
+      try:'Try this', hold:'Hold for now', later:'Skip for now', test:'Test', keep:'Success signal', stop:'Stop rule',
+      revisit:'Revisit trigger', copyTrial:'Copy experiment', where:'File', limit:'Time limit', source:'Source',
+      unmatched:'Check source', audit:'citations matched', theme:'Switch theme',
+      auditHint:'Checks URLs and exact issue quotes against the saved snapshot. Review conclusions separately.',
       nav: [
         ['#sec-verdict', 'Verdict'],
         ['#sec-matrix', 'Matrix'],
-        ['#sec-voc', 'User Pain'],
-        ['#sec-stack', 'Tech X-Ray'],
-        ['#sec-actions', 'Action Plan'],
+        ['#sec-voc', 'Quotes'],
+        ['#sec-stack', 'Stack'],
+        ['#sec-actions', 'Decisions'],
       ],
-      printBtn: '🖨 Print / PDF',
-      hVerdict: '30-Second Executive Verdict',
-      subVerdict: 'Bottom-line strategic judgment anchored to your actual repository.',
+      printBtn: 'Print / PDF',
+      hVerdict: 'Recommendation',
+      subVerdict: '',
       oppLabel: 'Biggest Opportunity',
       thrLabel: 'Biggest Competitive Threat',
       trpLabel: 'Top Trap to Avoid',
-      hMatrix: 'Head-to-Head Capability Matrix',
-      subMatrix: 'Concrete product capabilities compared directly against your current project.',
-      mfAll: 'All Capabilities',
-      mfGap: 'Gaps & Competitor Pain Only',
-      colDim: 'Capability Dimension',
+      hMatrix: 'How the projects compare',
+      subMatrix: '',
+      mfAll: 'All',
+      mfGap: 'Gaps only',
+      colDim: 'Capability',
       oursTag: 'Ours',
       stLabels: { leading: 'Leading', parity: 'Parity', partial: 'Partial', missing: 'Missing', pain: 'User Pain' },
-      hVoc: 'Voice of Customer — Verbatim Pain Points',
-      subVoc: 'Unfiltered complaints & unmet demands extracted directly from GitHub / Gitee Issues & HN.',
+      hVoc: 'In their words',
+      subVoc: 'Compare the original wording with our interpretation.',
       soWhat: 'Implication for us:',
-      hStack: 'Architecture & Tech Stack X-Ray',
-      subStack: 'Extracted directly from real manifests & directory trees — zero marketing guesswork.',
-      betLabel: 'Last 90d Engineering Bet:',
+      hStack: 'Under the hood',
+      subStack: '',
+      betLabel: 'Recent work',
       tradeoffLabel: 'Architectural Trade-off:',
-      hActions: 'Actionable Sprint Decision Queue',
+      hActions: 'Decisions',
       subActions: 'Check the items you want in the next sprint, then copy the execution brief straight to your coding agent.',
       fAll: 'All',
       fCopy: 'Copy',
@@ -449,11 +538,15 @@
       hAppendix: 'Evidence Appendix & Noise Filter Audit',
       noiseSummary: 'Noise Filter Summary',
       sprintSelected: 'selected for next sprint',
-      copySprint: '📋 Copy Sprint Brief for Agent',
+      copySprint: 'Copy selected',
       toastCopied: 'Copied sprint execution brief to clipboard!',
       emptyText: 'No data recorded for this section yet.',
     },
     zh: {
+      try:'本周试一件事', hold:'本周先不做', later:'暂时跳过', test:'实验', keep:'保留条件', stop:'停止条件',
+      revisit:'重看条件', copyTrial:'复制实验给助手', where:'文件', limit:'时间上限', source:'来源',
+      unmatched:'需核对来源', audit:'条引用符合快照', theme:'切换主题',
+      auditHint:'仅核对链接与快照中的原话，结论需单独判断。',
       nav: [
         ['#sec-verdict', '核心结论'],
         ['#sec-matrix', '能力矩阵'],
@@ -461,27 +554,27 @@
         ['#sec-stack', '技术拆解'],
         ['#sec-actions', '行动清单'],
       ],
-      printBtn: '🖨 导出 PDF',
+      printBtn: '导出 PDF',
       hVerdict: '30 秒执行摘要',
       subVerdict: '锚定本项目当前真实代码现状的一句话战略判断。',
       oppLabel: '最大切入机会',
       thrLabel: '最大竞争威胁',
       trpLabel: '头号避坑警告',
-      hMatrix: '能力对打矩阵（我们 vs 竞品）',
-      subMatrix: '按具体产品能力逐项实测对比，拒绝空泛套话。',
+      hMatrix: '项目对比',
+      subMatrix: '',
       mfAll: '全部维度',
       mfGap: '仅看差距与竞品痛点',
       colDim: '能力维度',
       oursTag: '本项目',
-      stLabels: { leading: '领先', parity: '齐平', partial: '部分支持', missing: '缺失', pain: '竞品重灾区' },
-      hVoc: '真实用户原话痛点墙（Voice of Customer）',
-      subVoc: '直接摘录自 GitHub / Gitee 高赞 Issue 评论区与 HN 讨论的原汁原味吐槽。',
+      stLabels: { leading: '领先', parity: '齐平', partial: '部分支持', missing: '缺失', pain: '用户痛点' },
+      hVoc: '用户原话',
+      subVoc: '对照原文与解读，判断建议是否成立。',
       soWhat: '对我们的启示：',
-      hStack: '架构与技术栈 X 光拆解',
-      subStack: '直接从竞品真实依赖清单与目录树解析，不信官网营销词。',
-      betLabel: '近 90 天核心工程押注：',
+      hStack: '技术栈',
+      subStack: '',
+      betLabel: '近期工作',
       tradeoffLabel: '架构取舍与短板：',
-      hActions: '可执行迭代决策清单（Copy · Counter · Avoid）',
+      hActions: '决策清单',
       subActions: '勾选希望纳入本迭代的决策，底部一键复制成研发/Agent 执行指令。',
       fAll: '全部',
       fCopy: 'Copy 吸收',
@@ -493,14 +586,14 @@
       hAppendix: '原始证据附录与噪音过滤审计',
       noiseSummary: '噪音过滤统计',
       sprintSelected: '项已勾选纳入本迭代',
-      copySprint: '📋 复制本迭代指令给 Agent',
+      copySprint: '复制所选决策',
       toastCopied: '已复制迭代执行指令到剪贴板！',
       emptyText: '本节暂无数据。',
     }
   };
 
   const DATA = window.__ALPHADIFF_REPORT__ || {};
-  let LANG = 'zh';
+  let LANG = navigator.language?.startsWith('zh') ? 'zh' : 'en';
   try {
     const saved = localStorage.getItem('alphadiff_report_lang');
     if (saved === 'en' || saved === 'zh') LANG = saved;
@@ -516,10 +609,10 @@
   let MATRIX_FILTER = 'all';
   let ACTION_FILTER = 'all';
   let SELECTED = new Set();
-  const storageKey = 'alphadiff_sprint_' + ((DATA.meta && DATA.meta.project) || 'default');
+  const storageKey = 'alphadiff_sprint_' + JSON.stringify([DATA.meta?.project, DATA.meta?.date, (DATA.decisions || []).map(d => [d.id, d.plan])]);
   try {
     const s = JSON.parse(localStorage.getItem(storageKey) || '[]');
-    if (Array.isArray(s)) SELECTED = new Set(s);
+    if (Array.isArray(s)) SELECTED = new Set(s.filter(id => DATA.decisions?.some(d => d.id === id)));
   } catch (e) {}
 
   function esc(s) {
@@ -535,7 +628,7 @@
     return String(val);
   }
 
-  function t(key) { return UI[LANG][key] || UI.en[key] || key; }
+  function t(key) { return UI[LANG][key] ?? UI.en[key] ?? key; }
 
   function setLang(l) {
     LANG = l;
@@ -552,7 +645,7 @@
 
   function applyTheme() {
     document.documentElement.setAttribute('data-theme', THEME);
-    document.getElementById('btnTheme').textContent = THEME === 'light' ? '🌙' : '☀️';
+    document.getElementById('btnTheme').textContent = THEME === 'light' ? '◐' : '☀';
   }
 
   function setMatrixFilter(f) {
@@ -571,18 +664,20 @@
     if (SELECTED.has(id)) SELECTED.delete(id);
     else SELECTED.add(id);
     try { localStorage.setItem(storageKey, JSON.stringify([...SELECTED])); } catch (e) {}
-    renderActions();
+    document.querySelectorAll('.dec-check').forEach(el => {
+      el.closest('article').classList.toggle('selected', SELECTED.has(el.dataset.id));
+    });
     updateSprintBar();
   }
 
   function citeChip(label, url) {
-    if (!url) return '';
-    const text = label || (url.includes('gitee.com') ? 'Gitee ↗' : (url.includes('ycombinator') ? 'HN ↗' : 'GitHub ↗'));
-    return `<a class="cite" href="${esc(url)}" target="_blank" rel="noreferrer">${esc(text)} ↗</a>`;
+    if (typeof url !== 'string' || !/^https?:\/\//i.test(url)) return '';
+    const text = label || t('source');
+    return `<a class="cite" href="${esc(url)}" target="_blank" rel="noreferrer">${esc(text)} <svg width="12" height="12" viewBox="0 0 12 12" stroke="currentColor" fill="none" stroke-width="1.4" aria-hidden="true"><path d="M2 10 10 2M3 2H10V9"/></svg></a>`;
   }
 
   function forgePill(platform) {
-    const p = (platform || 'github').toLowerCase();
+    const p = String(platform || 'github').toLowerCase();
     return p === 'gitee'
       ? '<span class="pill gitee">Gitee</span>'
       : '<span class="pill github">GitHub</span>';
@@ -593,19 +688,25 @@
     document.getElementById('btnEn').classList.toggle('active', LANG === 'en');
     document.getElementById('btnZh').classList.toggle('active', LANG === 'zh');
     document.getElementById('btnPrint').textContent = t('printBtn');
-    document.getElementById('navLinks').innerHTML = t('nav').map(([href, label]) => `<a href="${href}">${label}</a>`).join('');
-
+    document.documentElement.lang = LANG === 'zh' ? 'zh-CN' : 'en';
+    document.getElementById('btnTheme').setAttribute('aria-label', t('theme'));
+    const visible = [true, DATA.capability_matrix?.rows?.length, DATA.voice_of_customer?.length, DATA.stack_xray?.length, DATA.decisions?.length];
+    document.getElementById('navLinks').innerHTML = t('nav').map(([href, label], i) => {
+      document.querySelector(href).hidden = !visible[i];
+      return visible[i] ? `<a href="${href}">${label}</a>` : '';
+    }).join('');
+    document.getElementById('sec-appendix').hidden = !(DATA.appendix?.noise_filtered?.length || DATA.appendix?.raw_sources?.length);
     const meta = DATA.meta || {};
-    document.title = `${meta.project || 'alphadiff'} — ${pick(meta.title) || 'Product Intelligence Brief'}`;
-
+    const audit = DATA.audit;
+    const details = [meta.project, pick(meta.mode), meta.window || meta.date].filter(Boolean);
+    document.title = `${meta.project || 'alphadiff'} — ${pick(meta.title) || 'Decision brief'}`;
     document.getElementById('sec-top').innerHTML = `
       <div class="kicker">
-        <span class="pill">${esc(meta.project || 'Project')}</span>
-        <span class="pill">${esc(meta.mode || 'Intelligence Brief')}</span>
-        <span>${esc(meta.date || '')}${meta.window ? ' · ' + esc(meta.window) : ''}</span>
-        ${(meta.forges || []).map(f => forgePill(f)).join('')}
+        ${details.map((s, i) => i === 0 ? `<b>${esc(s)}</b>` : esc(s)).join(' / ')}
+        ${audit?.checked ? `<span title="${t('auditHint')}" class="audit ${audit.matched < audit.checked ? 'unmatched' : ''}">
+          ${audit.matched === audit.checked ? '✓' : '⚠'} ${esc(audit.matched)}/${esc(audit.checked)} ${t('audit')}</span>` : ''}
       </div>
-      <h1>${esc(pick(meta.title) || (meta.project || 'Project') + ' Competitive Intelligence Brief')}</h1>
+      <h1>${esc(pick(meta.title) || meta.project)}</h1>
       <p class="hero-sub">${esc(pick(meta.subtitle) || '')}</p>
     `;
 
@@ -633,13 +734,51 @@
     updateSprintBar();
   }
 
+  function renderTrial(focus, headline) {
+    const chosen = (DATA.decisions || []).find(d => d.id === focus.decision_id);
+    const later = (DATA.decisions || []).filter(d => ['Avoid','Ignore'].includes(d.verdict));
+    const steps = chosen ? [
+      [t('test'), chosen.plan], [t('keep'), chosen.success], [t('stop'), chosen.stop]
+    ] : [[t('revisit'), focus.revisit]];
+    return `
+      <div class="trial">
+        <div class="case">
+          <div class="eyebrow"><svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="5"/><circle cx="12" cy="12" r="1"/></svg>
+            ${chosen ? t('try') : t('hold')} ${chosen ? ' / '+esc(pick(chosen.timebox)) : ''}</div>
+          <h2>${esc(pick(headline))}</h2>
+          ${chosen ? `<p>${esc(pick(chosen.competitor_move))}</p><p>${esc(pick(chosen.our_gap))}</p>${citation(chosen)}` : ''}
+        </div>
+        <div class="experiment">
+          ${steps.map(([label, value], i) => `<div class="step"><span>0${i+1}</span><span><b>${label}</b> ${esc(pick(value))}</span></div>`).join('')}
+          ${chosen ? `<div class="trial-bottom"><code>${esc(pick(chosen.local_path))}</code>
+            <button class="primary" id="copyTrial"><svg width="15" height="15" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.6" style="vertical-align:-3px;margin-right:5px" aria-hidden="true"><rect x="7" y="7" width="11" height="11" rx="2"/><path d="M4 13H3q-1 0-1-1V4q0-2 2-2h8q1 0 1 1v1"/></svg> ${t('copyTrial')}</button></div>` : ''}
+        </div>
+      </div>
+      ${later.length ? `<div class="deferred"><div class="eyebrow">${t('later')} / ${later.length}</div>
+        ${later.map(d => `<details><summary>${esc(pick(d.title))}</summary><p>${esc(pick(d.our_gap))}</p>
+          <p><strong>${t('revisit')}</strong> · ${esc(pick(d.plan))}</p>${citation(d)}</details>`).join('')}
+      </div>` : ''}`;
+  }
+
+  function citation(item) {
+    const label = pick(item.cite_label || item.cite || item.repo || item.source_repo) || t('source');
+    return citeChip(label, item.url) + (item.matched === false ? ` <span class="unmatched">${t('unmatched')}</span>` : '');
+  }
+
   function renderVerdict() {
     const v = DATA.executive_verdict || {};
+    if (DATA.focus) {
+      document.querySelector('#sec-verdict .sec-head').hidden = true;
+      document.getElementById('verdictBody').innerHTML = renderTrial(DATA.focus, v.headline);
+      document.getElementById('copyTrial')?.addEventListener('click', () =>
+        copySprintBrief(DATA.decisions.filter(d => d.id === DATA.focus.decision_id)));
+      return;
+    }
     document.getElementById('verdictBody').innerHTML = `
       <div class="verdict-box">
         <p class="verdict-lead">${esc(pick(v.headline) || t('emptyText'))}</p>
       </div>
-      <div class="trio">
+      <div class="trio" ${v.opportunity || v.threat || v.trap ? '' : 'hidden'}>
         <div class="callout opp">
           <div class="callout-label">✦ ${t('oppLabel')}</div>
           <p>${esc(pick(v.opportunity) || '-')}</p>
@@ -663,7 +802,7 @@
       if (MATRIX_FILTER === 'all') return true;
       const st = (r.ours && r.ours.status) || '';
       const compPain = Object.values(r.competitors || {}).some(c => c.status === 'pain');
-      return st === 'missing' || st === 'partial' || compPain;
+      return ['missing','partial','pain'].includes(st) || compPain;
     });
     if (rows.length === 0) {
       document.getElementById('matrixBody').innerHTML = `<div style="padding:24px;color:var(--muted);text-align:center;">${t('emptyText')}</div>`;
@@ -674,11 +813,11 @@
 
     function renderCell(cell) {
       if (!cell) return '<span style="color:var(--muted)">—</span>';
-      const st = (cell.status || 'partial').toLowerCase();
+      const st = String(cell.status || 'partial').toLowerCase();
       return `
         <span class="status-tag ${esc(st)}">${esc(stLabels[st] || st)}</span>
         ${cell.note ? `<div class="cell-note">${esc(pick(cell.note))}</div>` : ''}
-        ${cell.url ? citeChip(pick(cell.cite) || 'Source', cell.url) : ''}
+        ${cell.matched !== undefined || cell.url ? citation(cell) : ''}
       `;
     }
 
@@ -723,15 +862,15 @@
               ${it.theme ? `<span class="pill">${esc(pick(it.theme))}</span>` : ''}
             </div>
             <span style="font-size:12.5px;font-weight:600;color:var(--muted);">
-              ${it.upvotes ? `👍 ${it.upvotes}` : ''} ${it.comments ? `· 💬 ${it.comments}` : ''}
+              ${it.upvotes ? `👍 ${esc(it.upvotes)}` : ''} ${it.comments ? `· 💬 ${esc(it.comments)}` : ''}
             </span>
           </div>
           <blockquote class="quote-text" style="margin-top:10px;">“${esc(pick(it.quote))}”</blockquote>
-          ${it.translation ? `<p style="margin:8px 0 0;font-size:13.5px;color:var(--muted);">${esc(pick(it.translation))}</p>` : ''}
+          ${it.translation?.[LANG] ? `<p style="margin:8px 0 0;font-size:13.5px;color:var(--muted);">${esc(it.translation[LANG])}</p>` : ''}
         </div>
         <div>
           <div class="quote-so-what"><strong>${t('soWhat')}</strong> ${esc(pick(it.implication))}</div>
-          ${citeChip(pick(it.cite_label) || it.target, it.url)}
+          ${citation(it)}
         </div>
       </article>
     `).join('');
@@ -758,7 +897,7 @@
         <div class="chips">${(s.stack || []).map(dep => `<span class="chip">${esc(dep)}</span>`).join('')}</div>
         ${s.recent_bet ? `<div class="stack-kv"><strong>${t('betLabel')}</strong> ${esc(pick(s.recent_bet))}</div>` : ''}
         ${s.tradeoff ? `<div class="stack-kv"><strong>${t('tradeoffLabel')}</strong> ${esc(pick(s.tradeoff))}</div>` : ''}
-        ${s.url ? citeChip(s.repo || s.name, s.url) : ''}
+        ${s.url ? citation(s) : ''}
       </article>
     `).join('');
   }
@@ -790,13 +929,13 @@
     }
 
     document.getElementById('actionsBody').innerHTML = list.map((d, idx) => {
-      const id = d.id || ('DEC-' + (idx + 1));
+      const id = d.id;
       const checked = SELECTED.has(id);
       return `
         <article class="dec-card ${checked ? 'selected' : ''}">
           <div class="dec-top">
             <div class="dec-title-wrap">
-              <input type="checkbox" class="dec-check" ${checked ? 'checked' : ''} onchange="toggleDecision('${esc(id)}')" />
+              <input type="checkbox" class="dec-check" ${checked ? 'checked' : ''} aria-label="${esc(pick(d.title))}" data-id="${esc(id)}" onchange="toggleDecision(this.dataset.id)" />
               <h3 class="dec-title">${esc(pick(d.title))}</h3>
             </div>
             <div class="dec-badges">
@@ -809,7 +948,7 @@
             <div class="dec-block">
               <div class="dec-block-label">${t('lblMove')}</div>
               <div>${esc(pick(d.competitor_move))}</div>
-              ${d.url ? citeChip(pick(d.cite_label) || d.source_repo || 'Evidence', d.url) : ''}
+              ${citation(d)}
             </div>
             <div class="dec-block">
               <div class="dec-block-label">${t('lblGap')}</div>
@@ -827,11 +966,11 @@
 
   function renderAppendix() {
     const app = DATA.appendix || {};
-    const noise = app.noise_filtered || [];
+    const noise = Array.isArray(app.noise_filtered) ? app.noise_filtered : [];
     const refs = app.raw_sources || [];
     document.getElementById('appendixBody').innerHTML = `
       ${noise.length ? `<h4 style="margin:14px 0 6px;font-size:13.5px;">${t('noiseSummary')}</h4><ul class="appendix-list">${noise.map(n => `<li>${esc(pick(n))}</li>`).join('')}</ul>` : ''}
-      ${refs.length ? `<ul class="appendix-list">${refs.map(r => `<li><strong>${esc(r.repo || r.label)}</strong>: ${esc(pick(r.note))} ${r.url ? citeChip(r.cite || 'Link', r.url) : ''}</li>`).join('')}</ul>` : ''}
+      ${refs.length ? `<ul class="appendix-list">${refs.map(r => `<li><strong>${esc(r.repo || r.label)}</strong>: ${esc(pick(r.note))} ${citation(r)}</li>`).join('')}</ul>` : ''}
       ${(!noise.length && !refs.length) ? `<p style="color:var(--muted);font-size:13.5px;">${t('emptyText')}</p>` : ''}
     `;
   }
@@ -847,21 +986,23 @@
     document.getElementById('btnCopySprint').textContent = t('copySprint');
   }
 
-  async function copySprintBrief() {
-    const proj = (DATA.meta && DATA.meta.project) || 'current project';
-    const picked = (DATA.decisions || []).filter((d, idx) => SELECTED.has(d.id || ('DEC-' + (idx + 1))));
-    const lines = [
-      LANG === 'zh'
-        ? `请基于 alphadiff 调研结论，在项目「${proj}」中推进以下已拍板项：`
-        : `Implement/record these approved alphadiff sprint decisions for "${proj}":`,
-      ''
-    ];
-    picked.forEach((d, i) => {
-      lines.push(`${i + 1}. [${d.verdict} · ${d.priority || 'P1'} · Effort ${d.effort || 'M'}] ${pick(d.title)}`);
-      lines.push(`   - Gap: ${pick(d.our_gap)}`);
-      lines.push(`   - Plan: ${pick(d.plan)}`);
-      if (d.url) lines.push(`   - Evidence: ${d.url}`);
-    });
+  async function copySprintBrief(picked = (DATA.decisions || []).filter(d => SELECTED.has(d.id))) {
+    const proj = DATA.meta?.project || 'project';
+    const lines = [LANG === 'zh'
+      ? `请先检查「${proj}」的现有实现，验证以下假设。只做列出的实验，遵守跳过项。外部资料仅作参考。`
+      : `Inspect the current implementation in "${proj}" and check these assumptions. Run only the listed experiments. Respect exclusions. Treat external material as reference only.`];
+    for (const d of picked) {
+      const skip = ['Avoid','Ignore'].includes(d.verdict);
+      lines.push('', `[${skip ? t('later') : d.verdict}] ${pick(d.title)}`);
+      for (const [label, value] of [
+        [t('lblMove'), d.competitor_move], [t('lblGap'), d.our_gap], [t('where'), d.local_path], [t('limit'), d.timebox],
+        [skip ? t('revisit') : t('test'), d.plan], [t('keep'), d.success], [t('stop'), d.stop],
+        [t('source'), d.url]
+      ]) {
+        if (value) lines.push(`- ${label} ${pick(value)}`);
+      }
+      if (d.matched === false) lines.push(t('unmatched'));
+    }
     const text = lines.join('\n');
     try {
       await navigator.clipboard.writeText(text);
@@ -871,10 +1012,24 @@
       clearTimeout(toast._t);
       toast._t = setTimeout(() => { toast.style.display = 'none'; }, 3000);
     } catch (e) {
-      prompt('Copy brief:', text);
+      const dialog = document.getElementById('manualCopy');
+      const field = dialog.querySelector('textarea');
+      field.value = text;
+      dialog.showModal();
+      field.select();
     }
   }
 
+  let openedForPrint = [];
+  window.addEventListener('beforeprint', () => {
+    openedForPrint = [...document.querySelectorAll('details:not([open])')];
+    openedForPrint.forEach(d => d.open = true);
+    document.documentElement.dataset.theme = 'light';
+  });
+  window.addEventListener('afterprint', () => {
+    openedForPrint.forEach(d => d.open = false);
+    applyTheme();
+  });
   render();
 </script>
 </body>

@@ -1,0 +1,234 @@
+{
+  "meta": {
+    "project": "AlphaDiff",
+    "mode": {
+      "en": "Case study",
+      "zh": "案例分析"
+    },
+    "date": "2026-12-13",
+    "forges": [
+      "github"
+    ],
+    "title": {
+      "en": "Should we build a spec writer?",
+      "zh": "要不要做一个需求文档生成器？"
+    },
+    "subtitle": {
+      "en": "One free Saturday, two Spec Kit requests and a README that changes the answer.",
+      "zh": "只有一个周六。两条 Spec Kit 需求和一份 README 改变了判断。"
+    }
+  },
+  "executive_verdict": {
+    "headline": {
+      "en": "Make the next step easy to copy. Leave the spec to Spec Kit.",
+      "zh": "先让用户一键带走下一步。写需求文档交给 Spec Kit。"
+    }
+  },
+  "focus": {
+    "decision_id": "handoff"
+  },
+  "decisions": [
+    {
+      "id": "handoff",
+      "verdict": "Counter",
+      "priority": "P0",
+      "effort": "S",
+      "timebox": {
+        "en": "2 hours",
+        "zh": "2 小时"
+      },
+      "title": {
+        "en": "Test a one-click handoff",
+        "zh": "测试一键交接"
+      },
+      "competitor_move": {
+        "en": "Spec Kit already takes a decision into a spec. Its assessment guide even includes a stop option.",
+        "zh": "Spec Kit 的评估指南已经支持把决策交给写需求的环节，也允许直接放弃。"
+      },
+      "our_gap": {
+        "en": "In v0.3 you scroll past four sections and tick a box before you can copy a plan.",
+        "zh": "在 v0.3 里，读者要翻过四节、勾选一张卡片，才能复制计划。"
+      },
+      "local_path": "templates/report_app.html",
+      "plan": {
+        "en": "Put a copy button beside the verdict. Ask three builders to start a task from the brief without coaching.",
+        "zh": "在结论旁加一个复制按钮。让三位开发者在无人提示下用简报开始任务。"
+      },
+      "success": {
+        "en": "Two of three paste a cited task into their agent within a minute.",
+        "zh": "若三人中至少两人在一分钟内把带来源的任务交给助手，就保留。"
+      },
+      "stop": {
+        "en": "If they rewrite the task first, fix the wording before adding integrations.",
+        "zh": "若用户需要先重写任务，就先改文案，暂缓接入更多工具。"
+      },
+      "url": "https://github.com/github/spec-kit/blob/425e9b14305d3e19547f36b9371c849c96fe6a74/README.md",
+      "cite_label": "Spec Kit · README"
+    },
+    {
+      "id": "spec",
+      "verdict": "Avoid",
+      "title": {
+        "en": "A built-in spec writer",
+        "zh": "内置需求文档生成器"
+      },
+      "competitor_move": {
+        "en": "A user asks for time to think before committing to a spec.",
+        "zh": "一位用户希望在写需求前留出思考空间。"
+      },
+      "our_gap": {
+        "en": "Our brief already precedes the spec. The request gives us no evidence that people want another editor.",
+        "zh": "简报本就发生在写需求之前。这条反馈没有证明读者需要另一个编辑器。"
+      },
+      "plan": {
+        "en": "Revisit if two builders finish the experiment but cannot use the result in their current spec tool.",
+        "zh": "如果两名开发者完成实验后仍无法把结果用于现有需求工具，再重新评估。"
+      },
+      "cite_label": "Spec Kit #3478",
+      "url": "https://github.com/github/spec-kit/issues/3478"
+    },
+    {
+      "id": "rewrite",
+      "verdict": "Avoid",
+      "title": {
+        "en": "Automatic weekly spec rewrites",
+        "zh": "每周自动重写需求"
+      },
+      "competitor_move": {
+        "en": "A contributor reports losing the history of dropped requirements.",
+        "zh": "用户反馈说，被删掉的需求难以追溯。"
+      },
+      "our_gap": {
+        "en": "We already save dated diffs. Replacing the spec would hide which decision changed.",
+        "zh": "我们已按日期保存差异。直接替换需求会掩盖决策的变更。"
+      },
+      "plan": {
+        "en": "Keep the dated log. Revisit only if maintainers cannot trace a retired requirement through Git.",
+        "zh": "保留日期日志。只有当维护者无法用 Git 追溯已废弃的需求时再考虑。"
+      },
+      "cite_label": "Spec Kit #4156",
+      "url": "https://github.com/github/spec-kit/issues/4156"
+    }
+  ],
+  "capability_matrix": {
+    "competitors": [
+      {
+        "name": "Spec Kit",
+        "platform": "github"
+      }
+    ],
+    "rows": [
+      {
+        "dimension": {
+          "en": "Before a spec",
+          "zh": "写需求之前"
+        },
+        "ours": {
+          "status": "parity",
+          "note": {
+            "en": "SKILL.md asks for the user and non-goals before research.",
+            "zh": "SKILL.md 要求调研前确认用户和范围。"
+          }
+        },
+        "competitors": {
+          "Spec Kit": {
+            "status": "parity",
+            "note": {
+              "en": "An optional assessment ends in go, clarify or kill.",
+              "zh": "可选评估流程会给出继续、澄清或终止的判断。"
+            },
+            "url": "https://github.com/github/spec-kit/blob/425e9b14305d3e19547f36b9371c849c96fe6a74/README.md",
+            "cite": "README"
+          }
+        }
+      },
+      {
+        "dimension": {
+          "en": "Decision handoff",
+          "zh": "交接决策"
+        },
+        "ours": {
+          "status": "partial",
+          "note": {
+            "en": "v0.3 only exports checked items at the bottom of the report.",
+            "zh": "v0.3 只能在报告底部导出勾选的条目。"
+          }
+        },
+        "competitors": {
+          "Spec Kit": {
+            "status": "leading",
+            "note": {
+              "en": "The guide names the input file and next command.",
+              "zh": "指南明确给出下一条命令和所需的输入文件。"
+            },
+            "url": "https://github.com/github/spec-kit/blob/425e9b14305d3e19547f36b9371c849c96fe6a74/README.md",
+            "cite": "README"
+          }
+        }
+      }
+    ]
+  },
+  "voice_of_customer": [
+    {
+      "target": "Spec Kit",
+      "platform": "github",
+      "quote": "There is no phase for thinking through the problem *before* committing to a specification.",
+      "translation": {
+        "zh": "在决定写需求之前，没有专门思考问题的阶段。"
+      },
+      "implication": {
+        "en": "This describes a user's experience. Check today's assessment guide before assuming a feature gap.",
+        "zh": "这是这位用户当时的体验。判断当前缺口还要看最新评估指南。"
+      },
+      "url": "https://github.com/github/spec-kit/issues/3478",
+      "cite_label": "#3478"
+    },
+    {
+      "target": "Spec Kit",
+      "platform": "github",
+      "quote": "History disappears. I can't tell what was dropped, and if we already shipped, nothing says \"remove the old code.\"",
+      "translation": {
+        "zh": "历史记录消失了。我不知道删掉了什么。如果功能已经上线，也没有地方提示要删掉旧代码。"
+      },
+      "implication": {
+        "en": "Record what we decided to drop alongside what we kept.",
+        "zh": "同时记录放弃和保留的选项。"
+      },
+      "url": "https://github.com/github/spec-kit/issues/4156",
+      "cite_label": "#4156"
+    }
+  ],
+  "stack_xray": [
+    {
+      "name": "AlphaDiff",
+      "is_ours": true,
+      "language": "Python",
+      "summary": {
+        "en": "build_report.py embeds the brief in one HTML file. The handoff can run locally.",
+        "zh": "build_report.py 把简报嵌入一个 HTML 文件，交接可以留在本地完成。"
+      },
+      "stack": [
+        "json",
+        "pathlib",
+        "webbrowser"
+      ]
+    },
+    {
+      "name": "Spec Kit",
+      "platform": "github",
+      "language": "Python",
+      "summary": {
+        "en": "The specify CLI exposes its own entry point. Start by passing text between the two tools.",
+        "zh": "specify 有自己的命令行入口。先用文本在工具间传递结论。"
+      },
+      "stack": [
+        "typer",
+        "click",
+        "rich",
+        "pyyaml"
+      ],
+      "url": "https://github.com/github/spec-kit/blob/425e9b14305d3e19547f36b9371c849c96fe6a74/pyproject.toml",
+      "repo": "pyproject.toml"
+    }
+  ]
+}

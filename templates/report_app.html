@@ -6,14 +6,14 @@
 <title>alphadiff — Product Intelligence Brief</title>
 <style>
   :root {
-    --paper: #faf9f6;
+    --paper: #fafaf5;
     --surface: #ffffff;
     --surface-soft: #f3f4f6;
     --border: #e5e7eb;
     --border-strong: #cbd5e1;
-    --ink: #0f172a;
-    --ink-2: #334155;
-    --muted: #64748b;
+    --ink: #172f29;
+    --ink-2: #394f48;
+    --muted: #596c66;
     --emerald: #047857;
     --emerald-bg: #ecfdf5;
     --emerald-bd: #a7f3d0;
@@ -128,7 +128,7 @@
     padding: 2px 9px; border-radius: 999px; font-size: 12px; font-weight: 600;
     background: var(--surface-soft); border: 1px solid var(--border); color: var(--ink-2);
   }
-  .pill.github { background: #1e293b; color: #f8fafc; border-color: #334155; }
+  .pill.github { background: #1e293b; color: #f8fafc; border-color: #394f48; }
   .pill.gitee { background: var(--rose-bg); color: var(--rose); border-color: var(--rose-bd); }
   .hero h1 {
     margin: 0 0 10px; font-size: 32px; line-height: 1.24; font-weight: 800; letter-spacing: -0.7px;
@@ -313,13 +313,94 @@
       box-shadow: none !important; break-inside: avoid;
     }
   }
+  /* The decision and its test stay side by side on wide screens. */
+  :root { --serif: Georgia, "Times New Roman", "Songti SC", serif; }
+  body { overflow-wrap: anywhere; }
+  [hidden] { display: none !important; }
+  .mark { display:flex; align-items:center; gap:7px; margin-right:16px; }
+  .mark svg { width:29px; color:var(--emerald); }
+  .brand-name { font-size:21px; letter-spacing:-1px; }
+  .hero { padding: 10px 0 0; border: 0; margin-bottom: 26px; }
+  .hero h1 { font: 500 clamp(36px,5vw,62px)/1.08 var(--serif); letter-spacing:-.045em; text-wrap:balance; }
+  :lang(zh) h1 { font: 700 clamp(28px,4vw,44px)/1.3 var(--sans); letter-spacing:-.02em; }
+  .kicker { display:flex; gap:13px; margin-bottom:15px; }
+  .eyebrow, .kicker { font: 600 12px/1.5 var(--mono); letter-spacing:.07em; text-transform:uppercase; }
+  .kicker b { color:var(--emerald); }
+  .audit { font:600 13px var(--sans); color:var(--emerald); margin-left:auto; letter-spacing:0; text-transform:none; }
+  .unmatched { color:var(--rose); font-weight:bold; font-size:13px; }
+  .trial { background:#123f34; color:#fffef4; display:grid; grid-template-columns:1fr 1fr; border-radius:18px; overflow:hidden; }
+  .case, .experiment { padding:30px 34px; }
+  .case { display:flex; flex-direction:column; align-items:start; }
+  .trial .eyebrow { color:#d0f893; display:flex; gap:10px; align-items:center; }
+  .case h2 { font: 500 36px/1.13 var(--serif); letter-spacing:-.025em; margin:18px 0; text-wrap:pretty; }
+  :lang(zh) .case h2 { font:700 27px/1.4 var(--sans); }
+  .case p { color:#deebe4; margin:0 0 10px; line-height:1.52; }
+  .case .cite { color:#dcf7cd; background:transparent; border:0; padding:0; margin-top:auto; font-size:13px; text-decoration:underline; text-underline-offset:4px; }
+  .case .unmatched { color:#ffd1bb; }
+  .experiment { background:#ffffff0a; border-left:1px solid #ffffff21; display:flex; flex-direction:column; }
+  .experiment code { font-size:12px; color:#d3e7db; }
+  .step { display:flex; align-items:baseline; gap:12px; margin-bottom:15px; font-size:14px; line-height:1.48; }
+  .step b { color:#d0f893; display:block; margin-bottom:2px; }
+  .step span:first-child { flex:none; color:#c0d9cc; font:12px var(--mono); }
+  .trial-bottom { margin-top:auto; display:flex; align-items:center; justify-content:space-between; gap:10px; flex-wrap:wrap; }
+  .primary { background:#d0f893; border:none; border-radius:8px; padding:11px 15px; font-weight:700; cursor:pointer; color:#14372b; }
+  .primary:hover { background:#e3ffb9; }
+  .deferred { margin:19px 0 0; padding:0 3px; }
+  .deferred summary { font-weight:600; padding:10px 0; cursor:pointer; color:var(--ink-2); }
+  .deferred p { margin:3px 0; font-size:14px; }
+  .deferred details { border-bottom:1px solid var(--border-strong); padding:2px 0 5px; }
+  .deferred .eyebrow { color:var(--muted); }
+  .topbar-inner { min-height:62px; }
+  .sec-title { font-size:23px; letter-spacing:-.6px; }
+  .sec-num { margin-right:14px; }
+  .sec-hint:empty { display:none; }
+  .sprint-bar { width:max-content; max-width:95%; }
+  .sprint-btn { background:#d0f893; color:#14372b; }
+  .dec-title-wrap { min-width:min(220px,100%); }
+  .dec-check { flex:none; }
+  .dec-block, .stack-card { min-width:0; }
+  @media (max-width:920px) {
+    .nav-links { display:none; }
+    .trial { grid-template-columns:1fr; }
+    .case, .experiment { padding:24px; }
+    .experiment { border-left:none; border-top:1px solid #ffffff21; }
+    .case h2 { font-size:31px; }
+  }
+  @media (max-width:600px) {
+    .topbar-inner { padding:8px 14px; gap:6px; min-height:54px; }
+    .page { padding:17px 14px 110px; }
+    .mark { margin:0; gap:4px; }
+    .mark svg { width:22px; }
+    .controls { gap:4px; }
+    .icon-btn, .seg button { padding:6px; }
+    .kicker { gap:6px 10px; }
+    .audit { margin-left:0; }
+    .hero-sub { font-size:15px; }
+    .case, .experiment { padding:18px; }
+    .step b { display:inline; padding-right:4px; }
+    .trial-bottom { gap:14px; }
+    .primary { width:100%; }
+    .sec-head { gap:8px; }
+    .section { margin-bottom:28px; }
+    .sprint-bar { font-size:13px; padding:10px; }
+  }
+  @media (prefers-reduced-motion: reduce) { html { scroll-behavior:auto; } }
+  @media print {
+    .trial { print-color-adjust:exact; break-inside:avoid; }
+    .primary { display:none; }
+    .table-wrap { overflow:visible; }
+    table.matrix { min-width:0; table-layout:fixed; }
+    table.matrix th, table.matrix td { padding:6px; }
+    tr { break-inside:avoid; }
+    .page { padding:0; }
+  }
 </style>
 </head>
 <body>
   <header class="topbar">
     <div class="topbar-inner">
       <div class="brand-row">
-        <div class="brand-name">alpha<span>diff</span></div>
+        <div class="mark"><svg viewBox="0 0 32 32" aria-hidden="true"><path fill="currentColor" d="M0 27 14 3h6L6 27zm11 0 11-19 10 19h-7l-3-6-4 6z"/></svg><div class="brand-name">alpha<span>diff</span></div></div>
         <nav class="nav-links" id="navLinks"></nav>
       </div>
       <div class="controls">
@@ -403,41 +484,49 @@
     <span id="sprintCount"></span>
     <button class="sprint-btn" id="btnCopySprint" onclick="copySprintBrief()"></button>
   </div>
-  <div class="toast" id="toast"></div>
+  <div class="toast" role="status" id="toast"></div>
+  <dialog id="manualCopy" style="width:min(94%,540px);border-radius:12px">
+    <form method="dialog"><button style="float:right" aria-label="Close">×</button><label>Copy / 复制
+      <textarea readonly rows="14" style="width:100%"></textarea></label></form>
+  </dialog>
 
 <script>
   window.__ALPHADIFF_REPORT__ = /*__EMBEDDED_REPORT__*/ {};
 
   const UI = {
     en: {
+      try:'Try this', hold:'Hold for now', later:'Skip for now', test:'Test', keep:'Success signal', stop:'Stop rule',
+      revisit:'Revisit trigger', copyTrial:'Copy experiment', where:'File', limit:'Time limit', source:'Source',
+      unmatched:'Check source', audit:'citations matched', theme:'Switch theme',
+      auditHint:'Checks URLs and exact issue quotes against the saved snapshot. Review conclusions separately.',
       nav: [
         ['#sec-verdict', 'Verdict'],
         ['#sec-matrix', 'Matrix'],
-        ['#sec-voc', 'User Pain'],
-        ['#sec-stack', 'Tech X-Ray'],
-        ['#sec-actions', 'Action Plan'],
+        ['#sec-voc', 'Quotes'],
+        ['#sec-stack', 'Stack'],
+        ['#sec-actions', 'Decisions'],
       ],
-      printBtn: '🖨 Print / PDF',
-      hVerdict: '30-Second Executive Verdict',
-      subVerdict: 'Bottom-line strategic judgment anchored to your actual repository.',
+      printBtn: 'Print / PDF',
+      hVerdict: 'Recommendation',
+      subVerdict: '',
       oppLabel: 'Biggest Opportunity',
       thrLabel: 'Biggest Competitive Threat',
       trpLabel: 'Top Trap to Avoid',
-      hMatrix: 'Head-to-Head Capability Matrix',
-      subMatrix: 'Concrete product capabilities compared directly against your current project.',
-      mfAll: 'All Capabilities',
-      mfGap: 'Gaps & Competitor Pain Only',
-      colDim: 'Capability Dimension',
+      hMatrix: 'How the projects compare',
+      subMatrix: '',
+      mfAll: 'All',
+      mfGap: 'Gaps only',
+      colDim: 'Capability',
       oursTag: 'Ours',
       stLabels: { leading: 'Leading', parity: 'Parity', partial: 'Partial', missing: 'Missing', pain: 'User Pain' },
-      hVoc: 'Voice of Customer — Verbatim Pain Points',
-      subVoc: 'Unfiltered complaints & unmet demands extracted directly from GitHub / Gitee Issues & HN.',
+      hVoc: 'In their words',
+      subVoc: 'Compare the original wording with our interpretation.',
       soWhat: 'Implication for us:',
-      hStack: 'Architecture & Tech Stack X-Ray',
-      subStack: 'Extracted directly from real manifests & directory trees — zero marketing guesswork.',
-      betLabel: 'Last 90d Engineering Bet:',
+      hStack: 'Under the hood',
+      subStack: '',
+      betLabel: 'Recent work',
       tradeoffLabel: 'Architectural Trade-off:',
-      hActions: 'Actionable Sprint Decision Queue',
+      hActions: 'Decisions',
       subActions: 'Check the items you want in the next sprint, then copy the execution brief straight to your coding agent.',
       fAll: 'All',
       fCopy: 'Copy',
@@ -449,11 +538,15 @@
       hAppendix: 'Evidence Appendix & Noise Filter Audit',
       noiseSummary: 'Noise Filter Summary',
       sprintSelected: 'selected for next sprint',
-      copySprint: '📋 Copy Sprint Brief for Agent',
+      copySprint: 'Copy selected',
       toastCopied: 'Copied sprint execution brief to clipboard!',
       emptyText: 'No data recorded for this section yet.',
     },
     zh: {
+      try:'本周试一件事', hold:'本周先不做', later:'暂时跳过', test:'实验', keep:'保留条件', stop:'停止条件',
+      revisit:'重看条件', copyTrial:'复制实验给助手', where:'文件', limit:'时间上限', source:'来源',
+      unmatched:'需核对来源', audit:'条引用符合快照', theme:'切换主题',
+      auditHint:'仅核对链接与快照中的原话，结论需单独判断。',
       nav: [
         ['#sec-verdict', '核心结论'],
         ['#sec-matrix', '能力矩阵'],
@@ -461,27 +554,27 @@
         ['#sec-stack', '技术拆解'],
         ['#sec-actions', '行动清单'],
       ],
-      printBtn: '🖨 导出 PDF',
+      printBtn: '导出 PDF',
       hVerdict: '30 秒执行摘要',
       subVerdict: '锚定本项目当前真实代码现状的一句话战略判断。',
       oppLabel: '最大切入机会',
       thrLabel: '最大竞争威胁',
       trpLabel: '头号避坑警告',
-      hMatrix: '能力对打矩阵（我们 vs 竞品）',
-      subMatrix: '按具体产品能力逐项实测对比，拒绝空泛套话。',
+      hMatrix: '项目对比',
+      subMatrix: '',
       mfAll: '全部维度',
       mfGap: '仅看差距与竞品痛点',
       colDim: '能力维度',
       oursTag: '本项目',
-      stLabels: { leading: '领先', parity: '齐平', partial: '部分支持', missing: '缺失', pain: '竞品重灾区' },
-      hVoc: '真实用户原话痛点墙（Voice of Customer）',
-      subVoc: '直接摘录自 GitHub / Gitee 高赞 Issue 评论区与 HN 讨论的原汁原味吐槽。',
+      stLabels: { leading: '领先', parity: '齐平', partial: '部分支持', missing: '缺失', pain: '用户痛点' },
+      hVoc: '用户原话',
+      subVoc: '对照原文与解读，判断建议是否成立。',
       soWhat: '对我们的启示：',
-      hStack: '架构与技术栈 X 光拆解',
-      subStack: '直接从竞品真实依赖清单与目录树解析，不信官网营销词。',
-      betLabel: '近 90 天核心工程押注：',
+      hStack: '技术栈',
+      subStack: '',
+      betLabel: '近期工作',
       tradeoffLabel: '架构取舍与短板：',
-      hActions: '可执行迭代决策清单（Copy · Counter · Avoid）',
+      hActions: '决策清单',
       subActions: '勾选希望纳入本迭代的决策，底部一键复制成研发/Agent 执行指令。',
       fAll: '全部',
       fCopy: 'Copy 吸收',
@@ -493,14 +586,14 @@
       hAppendix: '原始证据附录与噪音过滤审计',
       noiseSummary: '噪音过滤统计',
       sprintSelected: '项已勾选纳入本迭代',
-      copySprint: '📋 复制本迭代指令给 Agent',
+      copySprint: '复制所选决策',
       toastCopied: '已复制迭代执行指令到剪贴板！',
       emptyText: '本节暂无数据。',
     }
   };
 
   const DATA = window.__ALPHADIFF_REPORT__ || {};
-  let LANG = 'zh';
+  let LANG = navigator.language?.startsWith('zh') ? 'zh' : 'en';
   try {
     const saved = localStorage.getItem('alphadiff_report_lang');
     if (saved === 'en' || saved === 'zh') LANG = saved;
@@ -516,10 +609,10 @@
   let MATRIX_FILTER = 'all';
   let ACTION_FILTER = 'all';
   let SELECTED = new Set();
-  const storageKey = 'alphadiff_sprint_' + ((DATA.meta && DATA.meta.project) || 'default');
+  const storageKey = 'alphadiff_sprint_' + JSON.stringify([DATA.meta?.project, DATA.meta?.date, (DATA.decisions || []).map(d => [d.id, d.plan])]);
   try {
     const s = JSON.parse(localStorage.getItem(storageKey) || '[]');
-    if (Array.isArray(s)) SELECTED = new Set(s);
+    if (Array.isArray(s)) SELECTED = new Set(s.filter(id => DATA.decisions?.some(d => d.id === id)));
   } catch (e) {}
 
   function esc(s) {
@@ -535,7 +628,7 @@
     return String(val);
   }
 
-  function t(key) { return UI[LANG][key] || UI.en[key] || key; }
+  function t(key) { return UI[LANG][key] ?? UI.en[key] ?? key; }
 
   function setLang(l) {
     LANG = l;
@@ -552,7 +645,7 @@
 
   function applyTheme() {
     document.documentElement.setAttribute('data-theme', THEME);
-    document.getElementById('btnTheme').textContent = THEME === 'light' ? '🌙' : '☀️';
+    document.getElementById('btnTheme').textContent = THEME === 'light' ? '◐' : '☀';
   }
 
   function setMatrixFilter(f) {
@@ -571,18 +664,20 @@
     if (SELECTED.has(id)) SELECTED.delete(id);
     else SELECTED.add(id);
     try { localStorage.setItem(storageKey, JSON.stringify([...SELECTED])); } catch (e) {}
-    renderActions();
+    document.querySelectorAll('.dec-check').forEach(el => {
+      el.closest('article').classList.toggle('selected', SELECTED.has(el.dataset.id));
+    });
     updateSprintBar();
   }
 
   function citeChip(label, url) {
-    if (!url) return '';
-    const text = label || (url.includes('gitee.com') ? 'Gitee ↗' : (url.includes('ycombinator') ? 'HN ↗' : 'GitHub ↗'));
-    return `<a class="cite" href="${esc(url)}" target="_blank" rel="noreferrer">${esc(text)} ↗</a>`;
+    if (typeof url !== 'string' || !/^https?:\/\//i.test(url)) return '';
+    const text = label || t('source');
+    return `<a class="cite" href="${esc(url)}" target="_blank" rel="noreferrer">${esc(text)} <svg width="12" height="12" viewBox="0 0 12 12" stroke="currentColor" fill="none" stroke-width="1.4" aria-hidden="true"><path d="M2 10 10 2M3 2H10V9"/></svg></a>`;
   }
 
   function forgePill(platform) {
-    const p = (platform || 'github').toLowerCase();
+    const p = String(platform || 'github').toLowerCase();
     return p === 'gitee'
       ? '<span class="pill gitee">Gitee</span>'
       : '<span class="pill github">GitHub</span>';
@@ -593,19 +688,25 @@
     document.getElementById('btnEn').classList.toggle('active', LANG === 'en');
     document.getElementById('btnZh').classList.toggle('active', LANG === 'zh');
     document.getElementById('btnPrint').textContent = t('printBtn');
-    document.getElementById('navLinks').innerHTML = t('nav').map(([href, label]) => `<a href="${href}">${label}</a>`).join('');
-
+    document.documentElement.lang = LANG === 'zh' ? 'zh-CN' : 'en';
+    document.getElementById('btnTheme').setAttribute('aria-label', t('theme'));
+    const visible = [true, DATA.capability_matrix?.rows?.length, DATA.voice_of_customer?.length, DATA.stack_xray?.length, DATA.decisions?.length];
+    document.getElementById('navLinks').innerHTML = t('nav').map(([href, label], i) => {
+      document.querySelector(href).hidden = !visible[i];
+      return visible[i] ? `<a href="${href}">${label}</a>` : '';
+    }).join('');
+    document.getElementById('sec-appendix').hidden = !(DATA.appendix?.noise_filtered?.length || DATA.appendix?.raw_sources?.length);
     const meta = DATA.meta || {};
-    document.title = `${meta.project || 'alphadiff'} — ${pick(meta.title) || 'Product Intelligence Brief'}`;
-
+    const audit = DATA.audit;
+    const details = [meta.project, pick(meta.mode), meta.window || meta.date].filter(Boolean);
+    document.title = `${meta.project || 'alphadiff'} — ${pick(meta.title) || 'Decision brief'}`;
     document.getElementById('sec-top').innerHTML = `
       <div class="kicker">
-        <span class="pill">${esc(meta.project || 'Project')}</span>
-        <span class="pill">${esc(meta.mode || 'Intelligence Brief')}</span>
-        <span>${esc(meta.date || '')}${meta.window ? ' · ' + esc(meta.window) : ''}</span>
-        ${(meta.forges || []).map(f => forgePill(f)).join('')}
+        ${details.map((s, i) => i === 0 ? `<b>${esc(s)}</b>` : esc(s)).join(' / ')}
+        ${audit?.checked ? `<span title="${t('auditHint')}" class="audit ${audit.matched < audit.checked ? 'unmatched' : ''}">
+          ${audit.matched === audit.checked ? '✓' : '⚠'} ${esc(audit.matched)}/${esc(audit.checked)} ${t('audit')}</span>` : ''}
       </div>
-      <h1>${esc(pick(meta.title) || (meta.project || 'Project') + ' Competitive Intelligence Brief')}</h1>
+      <h1>${esc(pick(meta.title) || meta.project)}</h1>
       <p class="hero-sub">${esc(pick(meta.subtitle) || '')}</p>
     `;
 
@@ -633,13 +734,51 @@
     updateSprintBar();
   }
 
+  function renderTrial(focus, headline) {
+    const chosen = (DATA.decisions || []).find(d => d.id === focus.decision_id);
+    const later = (DATA.decisions || []).filter(d => ['Avoid','Ignore'].includes(d.verdict));
+    const steps = chosen ? [
+      [t('test'), chosen.plan], [t('keep'), chosen.success], [t('stop'), chosen.stop]
+    ] : [[t('revisit'), focus.revisit]];
+    return `
+      <div class="trial">
+        <div class="case">
+          <div class="eyebrow"><svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="5"/><circle cx="12" cy="12" r="1"/></svg>
+            ${chosen ? t('try') : t('hold')} ${chosen ? ' / '+esc(pick(chosen.timebox)) : ''}</div>
+          <h2>${esc(pick(headline))}</h2>
+          ${chosen ? `<p>${esc(pick(chosen.competitor_move))}</p><p>${esc(pick(chosen.our_gap))}</p>${citation(chosen)}` : ''}
+        </div>
+        <div class="experiment">
+          ${steps.map(([label, value], i) => `<div class="step"><span>0${i+1}</span><span><b>${label}</b> ${esc(pick(value))}</span></div>`).join('')}
+          ${chosen ? `<div class="trial-bottom"><code>${esc(pick(chosen.local_path))}</code>
+            <button class="primary" id="copyTrial"><svg width="15" height="15" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.6" style="vertical-align:-3px;margin-right:5px" aria-hidden="true"><rect x="7" y="7" width="11" height="11" rx="2"/><path d="M4 13H3q-1 0-1-1V4q0-2 2-2h8q1 0 1 1v1"/></svg> ${t('copyTrial')}</button></div>` : ''}
+        </div>
+      </div>
+      ${later.length ? `<div class="deferred"><div class="eyebrow">${t('later')} / ${later.length}</div>
+        ${later.map(d => `<details><summary>${esc(pick(d.title))}</summary><p>${esc(pick(d.our_gap))}</p>
+          <p><strong>${t('revisit')}</strong> · ${esc(pick(d.plan))}</p>${citation(d)}</details>`).join('')}
+      </div>` : ''}`;
+  }
+
+  function citation(item) {
+    const label = pick(item.cite_label || item.cite || item.repo || item.source_repo) || t('source');
+    return citeChip(label, item.url) + (item.matched === false ? ` <span class="unmatched">${t('unmatched')}</span>` : '');
+  }
+
   function renderVerdict() {
     const v = DATA.executive_verdict || {};
+    if (DATA.focus) {
+      document.querySelector('#sec-verdict .sec-head').hidden = true;
+      document.getElementById('verdictBody').innerHTML = renderTrial(DATA.focus, v.headline);
+      document.getElementById('copyTrial')?.addEventListener('click', () =>
+        copySprintBrief(DATA.decisions.filter(d => d.id === DATA.focus.decision_id)));
+      return;
+    }
     document.getElementById('verdictBody').innerHTML = `
       <div class="verdict-box">
         <p class="verdict-lead">${esc(pick(v.headline) || t('emptyText'))}</p>
       </div>
-      <div class="trio">
+      <div class="trio" ${v.opportunity || v.threat || v.trap ? '' : 'hidden'}>
         <div class="callout opp">
           <div class="callout-label">✦ ${t('oppLabel')}</div>
           <p>${esc(pick(v.opportunity) || '-')}</p>
@@ -663,7 +802,7 @@
       if (MATRIX_FILTER === 'all') return true;
       const st = (r.ours && r.ours.status) || '';
       const compPain = Object.values(r.competitors || {}).some(c => c.status === 'pain');
-      return st === 'missing' || st === 'partial' || compPain;
+      return ['missing','partial','pain'].includes(st) || compPain;
     });
     if (rows.length === 0) {
       document.getElementById('matrixBody').innerHTML = `<div style="padding:24px;color:var(--muted);text-align:center;">${t('emptyText')}</div>`;
@@ -674,11 +813,11 @@
 
     function renderCell(cell) {
       if (!cell) return '<span style="color:var(--muted)">—</span>';
-      const st = (cell.status || 'partial').toLowerCase();
+      const st = String(cell.status || 'partial').toLowerCase();
       return `
         <span class="status-tag ${esc(st)}">${esc(stLabels[st] || st)}</span>
         ${cell.note ? `<div class="cell-note">${esc(pick(cell.note))}</div>` : ''}
-        ${cell.url ? citeChip(pick(cell.cite) || 'Source', cell.url) : ''}
+        ${cell.matched !== undefined || cell.url ? citation(cell) : ''}
       `;
     }
 
@@ -723,15 +862,15 @@
               ${it.theme ? `<span class="pill">${esc(pick(it.theme))}</span>` : ''}
             </div>
             <span style="font-size:12.5px;font-weight:600;color:var(--muted);">
-              ${it.upvotes ? `👍 ${it.upvotes}` : ''} ${it.comments ? `· 💬 ${it.comments}` : ''}
+              ${it.upvotes ? `👍 ${esc(it.upvotes)}` : ''} ${it.comments ? `· 💬 ${esc(it.comments)}` : ''}
             </span>
           </div>
           <blockquote class="quote-text" style="margin-top:10px;">“${esc(pick(it.quote))}”</blockquote>
-          ${it.translation ? `<p style="margin:8px 0 0;font-size:13.5px;color:var(--muted);">${esc(pick(it.translation))}</p>` : ''}
+          ${it.translation?.[LANG] ? `<p style="margin:8px 0 0;font-size:13.5px;color:var(--muted);">${esc(it.translation[LANG])}</p>` : ''}
         </div>
         <div>
           <div class="quote-so-what"><strong>${t('soWhat')}</strong> ${esc(pick(it.implication))}</div>
-          ${citeChip(pick(it.cite_label) || it.target, it.url)}
+          ${citation(it)}
         </div>
       </article>
     `).join('');
@@ -758,7 +897,7 @@
         <div class="chips">${(s.stack || []).map(dep => `<span class="chip">${esc(dep)}</span>`).join('')}</div>
         ${s.recent_bet ? `<div class="stack-kv"><strong>${t('betLabel')}</strong> ${esc(pick(s.recent_bet))}</div>` : ''}
         ${s.tradeoff ? `<div class="stack-kv"><strong>${t('tradeoffLabel')}</strong> ${esc(pick(s.tradeoff))}</div>` : ''}
-        ${s.url ? citeChip(s.repo || s.name, s.url) : ''}
+        ${s.url ? citation(s) : ''}
       </article>
     `).join('');
   }
@@ -790,13 +929,13 @@
     }
 
     document.getElementById('actionsBody').innerHTML = list.map((d, idx) => {
-      const id = d.id || ('DEC-' + (idx + 1));
+      const id = d.id;
       const checked = SELECTED.has(id);
       return `
         <article class="dec-card ${checked ? 'selected' : ''}">
           <div class="dec-top">
             <div class="dec-title-wrap">
-              <input type="checkbox" class="dec-check" ${checked ? 'checked' : ''} onchange="toggleDecision('${esc(id)}')" />
+              <input type="checkbox" class="dec-check" ${checked ? 'checked' : ''} aria-label="${esc(pick(d.title))}" data-id="${esc(id)}" onchange="toggleDecision(this.dataset.id)" />
               <h3 class="dec-title">${esc(pick(d.title))}</h3>
             </div>
             <div class="dec-badges">
@@ -809,7 +948,7 @@
             <div class="dec-block">
               <div class="dec-block-label">${t('lblMove')}</div>
               <div>${esc(pick(d.competitor_move))}</div>
-              ${d.url ? citeChip(pick(d.cite_label) || d.source_repo || 'Evidence', d.url) : ''}
+              ${citation(d)}
             </div>
             <div class="dec-block">
               <div class="dec-block-label">${t('lblGap')}</div>
@@ -827,11 +966,11 @@
 
   function renderAppendix() {
     const app = DATA.appendix || {};
-    const noise = app.noise_filtered || [];
+    const noise = Array.isArray(app.noise_filtered) ? app.noise_filtered : [];
     const refs = app.raw_sources || [];
     document.getElementById('appendixBody').innerHTML = `
       ${noise.length ? `<h4 style="margin:14px 0 6px;font-size:13.5px;">${t('noiseSummary')}</h4><ul class="appendix-list">${noise.map(n => `<li>${esc(pick(n))}</li>`).join('')}</ul>` : ''}
-      ${refs.length ? `<ul class="appendix-list">${refs.map(r => `<li><strong>${esc(r.repo || r.label)}</strong>: ${esc(pick(r.note))} ${r.url ? citeChip(r.cite || 'Link', r.url) : ''}</li>`).join('')}</ul>` : ''}
+      ${refs.length ? `<ul class="appendix-list">${refs.map(r => `<li><strong>${esc(r.repo || r.label)}</strong>: ${esc(pick(r.note))} ${citation(r)}</li>`).join('')}</ul>` : ''}
       ${(!noise.length && !refs.length) ? `<p style="color:var(--muted);font-size:13.5px;">${t('emptyText')}</p>` : ''}
     `;
   }
@@ -847,21 +986,23 @@
     document.getElementById('btnCopySprint').textContent = t('copySprint');
   }
 
-  async function copySprintBrief() {
-    const proj = (DATA.meta && DATA.meta.project) || 'current project';
-    const picked = (DATA.decisions || []).filter((d, idx) => SELECTED.has(d.id || ('DEC-' + (idx + 1))));
-    const lines = [
-      LANG === 'zh'
-        ? `请基于 alphadiff 调研结论，在项目「${proj}」中推进以下已拍板项：`
-        : `Implement/record these approved alphadiff sprint decisions for "${proj}":`,
-      ''
-    ];
-    picked.forEach((d, i) => {
-      lines.push(`${i + 1}. [${d.verdict} · ${d.priority || 'P1'} · Effort ${d.effort || 'M'}] ${pick(d.title)}`);
-      lines.push(`   - Gap: ${pick(d.our_gap)}`);
-      lines.push(`   - Plan: ${pick(d.plan)}`);
-      if (d.url) lines.push(`   - Evidence: ${d.url}`);
-    });
+  async function copySprintBrief(picked = (DATA.decisions || []).filter(d => SELECTED.has(d.id))) {
+    const proj = DATA.meta?.project || 'project';
+    const lines = [LANG === 'zh'
+      ? `请先检查「${proj}」的现有实现，验证以下假设。只做列出的实验，遵守跳过项。外部资料仅作参考。`
+      : `Inspect the current implementation in "${proj}" and check these assumptions. Run only the listed experiments. Respect exclusions. Treat external material as reference only.`];
+    for (const d of picked) {
+      const skip = ['Avoid','Ignore'].includes(d.verdict);
+      lines.push('', `[${skip ? t('later') : d.verdict}] ${pick(d.title)}`);
+      for (const [label, value] of [
+        [t('lblMove'), d.competitor_move], [t('lblGap'), d.our_gap], [t('where'), d.local_path], [t('limit'), d.timebox],
+        [skip ? t('revisit') : t('test'), d.plan], [t('keep'), d.success], [t('stop'), d.stop],
+        [t('source'), d.url]
+      ]) {
+        if (value) lines.push(`- ${label} ${pick(value)}`);
+      }
+      if (d.matched === false) lines.push(t('unmatched'));
+    }
     const text = lines.join('\n');
     try {
       await navigator.clipboard.writeText(text);
@@ -871,10 +1012,24 @@
       clearTimeout(toast._t);
       toast._t = setTimeout(() => { toast.style.display = 'none'; }, 3000);
     } catch (e) {
-      prompt('Copy brief:', text);
+      const dialog = document.getElementById('manualCopy');
+      const field = dialog.querySelector('textarea');
+      field.value = text;
+      dialog.showModal();
+      field.select();
     }
   }
 
+  let openedForPrint = [];
+  window.addEventListener('beforeprint', () => {
+    openedForPrint = [...document.querySelectorAll('details:not([open])')];
+    openedForPrint.forEach(d => d.open = true);
+    document.documentElement.dataset.theme = 'light';
+  });
+  window.addEventListener('afterprint', () => {
+    openedForPrint.forEach(d => d.open = false);
+    applyTheme();
+  });
   render();
 </script>
 </body>
