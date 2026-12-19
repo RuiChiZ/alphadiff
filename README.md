@@ -1,71 +1,45 @@
-# alphadiff v0.4
+# AlphaDiff v0.5
 
 English · [简体中文](README.zh-CN.md)
 
-**What should we build next? Which assumption has stopped holding up?** This coding-agent skill compares changes in related open-source projects with the code you maintain. A review can keep, revise, drop or investigate a decision. Unchanged evidence produces no repeat recommendations.
+**Find a product idea you would never have looked for.** AlphaDiff is a product research skill for coding agents. It studies your users' next decision, scouts alternatives and borrows interactions from other industries. Each issue lets you try a proposed experience, inspect the source material and choose a small experiment.
 
-[First run](examples/sample-report.html) · [Repeat run](examples/repeat-report.html) · [Agent review input](examples/review.zh.json)
+[Open the sample issue in Chinese](examples/product-inspiration.html) · [Product brief](examples/product.json) · [Ideas and citations](examples/ideas.zh.json)
 
-Download the standalone HTML to read or print it. In this Chinese-language example, alphadiff reviewed its own product against Spec Kit and repo-intel. Two GitHub sources provided 44 baseline observations. The agent dropped one assumption and revised another. The second run saw the same 44 observations and issued no recommendations.
+Download the HTML and open it in a modern browser. In this issue, AlphaDiff studies itself. A reader has rejected the same daily reminder three times. Borrowing from music discovery and RSS readers, the demo explores how “I dislike reminders”, “already built” and “too busy” could steer the next search. This proposed interaction only changes the current page.
 
-## Verify the report theme
+## In your workspace
 
-Download [the first report](examples/sample-report.html) and open it in a modern browser. The default is Optiver-inspired blue and white. Toggle **Match project** (跟随仓库) in the header for the dark version. The alphadiff banner supplies mint green `#34d399`. Print stays light.
+Place this checkout in your agent's skills directory, for example `~/.agents/skills/alphadiff`. From the project you're building, ask the agent to run the skill.
 
-After a fetch, render both versions offline:
+> Use AlphaDiff to find a reason for someone to return after their first successful session. Pick the competitors yourself, then look at unrelated industries. Show me your strongest bet, an interactive example and the cheapest way to test it.
 
-```sh
-python3 scripts/build_report.py --project . --out alphadiff-report.blue.html
-python3 scripts/build_report.py --project . --theme auto --out alphadiff-report.auto.html
-```
+The [skill](SKILL.md) guides the agent through understanding the product, choosing public search terms, reading sources and writing an issue. No watchlist is required. Each issue opens with one priority. Up to four concepts include a cross-industry reference, why the idea fits here, a working illustration, a test and a limit to the analogy.
 
-Auto checks common paths inside `--project` for web manifest `theme_color`, HTML `theme-color`, CSS brand variables, then SVG logos and banners. It recognizes hex colors and comma-separated integer RGB values and ignores near-neutrals. Dark accents are lightened for text contrast. If no accent is found, the CLI prints `fallback to optiver` and the report omits the switch. Bitmap-only branding, dynamic styles and unusual paths may trigger fallback. Run `python3 -m unittest tests.test_theme -v` for offline verification.
+For a fresh issue, ask the agent to explore different industries and skip old suggestions. Keep `.alphadiff/discovery/` across runs for continuity. Discovery runs on invocation, with no background service.
 
-## With a coding agent
+## Run and verify
 
-Place the checkout in your agent's skills directory, for example `~/.agents/skills/alphadiff`. From your project, ask:
-
-> Use alphadiff to check whether we should build offline mode. We thought every alternative required a network connection. Look for evidence against that belief, inspect our startup code, and give me one small experiment with acceptance checks.
-
-Ask for **alphadiff update** next time. [SKILL.md](SKILL.md) describes the workflow. An existing project can start with a single question.
-
-## On the command line
-
-Python 3.10+ with the standard library. No server or separate LLM key required. Run from this checkout for a demo. To analyze a different project, point `--project` at its root and place a `watchlist.yaml` there.
-
-```yaml
-project:
-  name: "my-tool"
-targets:
-  - name: "Spec Kit"
-    platform: "github"
-    repo: "github/spec-kit"
-    issues: "3478,4156"
-```
+Use Python 3.10+ and its standard library. Run these commands from this checkout. For another product, change `--project` and use its own `.alphadiff/product.json`. The script tries known categories from the README when the brief is absent. For unfamiliar products, the agent can supply 1–3 generic search terms in the [brief](examples/product.json).
 
 ```sh
-python3 scripts/fetch_signals.py --project . --scan-local-only
-python3 scripts/fetch_signals.py --project . --no-hn
-python3 scripts/build_report.py --project . --lang en
+python3 scripts/discover.py --project . --brief examples/product.json --breadth 2 --per-search 3
+python3 scripts/build_report.py --project . --mode discover --lang en --out alphadiff-report.leads.html
 ```
 
-The first observation establishes a baseline. The CLI alone generates an evidence log. **A human or agent supplies the judgment.** Before the next fetch, write a review following [the example](examples/review.zh.json) and [validation rules](SKILL.md). Use your current run ID, exact quotations and local source anchors.
+The result so far is a set of research leads. **Your agent or a human researcher writes the concepts.** Read the snapshot path printed by discovery and draft `.alphadiff/ideas.json` for this project. Use the current `run_id` and passages from this run. The [sample draft](examples/ideas.zh.json) is tied to its original search.
 
 ```sh
-python3 scripts/build_report.py --project . --review .alphadiff/draft.json
-# On the next run, advance dates for successful sources
-python3 scripts/fetch_signals.py --project . --no-hn --update-cursor
-python3 scripts/build_report.py --project .
+python3 scripts/build_report.py --project . --lang en --ideas .alphadiff/ideas.json
+python3 scripts/build_report.py --project . --mode discover --lang en --theme auto --out alphadiff-report.auto.html
 python3 -m unittest discover -s tests -v
 ```
 
-## How to read a result
-
-- Open `alphadiff-report.html`. The local `.alphadiff/runs/` directory stores snapshots and `reviews/` stores checked decisions. Use `--run <run_id>` to rebuild a past report against current code anchors. Keep this state across machines if you need continuity. Review artifacts for private information before sharing.
-- Every decision must cite a baseline, new or changed observation. The validator checks exact passages in successful sources, distinct counterevidence, confidence, unique lines in local files and nonempty acceptance checks. Only a low-confidence investigation may substitute a documented search gap for counterevidence. The script cannot establish causality or demand. A change to a previously cited item triggers a `recheck` entry.
-- Exit 1 indicates failed sources. Inspect `status` and `last_success`. Failure retains the last successful index and cursor. HN skipped and zero matches are distinct. Upgrading from v0.3 starts a new baseline. Use `build_report.py --legacy` for old report data.
-- `--since YYYY-MM-DD` selects a start for commits and HN, defaulting to 90 days ago. A normal scan samples 25 commits. With `--update-cursor`, the collector pages commits and stops with a source failure at the ten-page limit. The flag rewrites the supported watchlist schema. Dates overlap at UTC midnight and stable IDs remove repeats.
-- Coverage includes README, root manifests, the latest 12 release entries, eight popular or recently updated open issues, up to 24 tracked issue numbers and explicit pins. Discussion samples include up to five comments from the final page. Gitee also samples open PRs. First seen does not imply newly shipped. Leaving the ranking does not imply closure. HN returns metadata for up to four stories above 15 points, with no comment text.
-- Public APIs can work anonymously. GitHub uses `GITHUB_TOKEN`, `GH_TOKEN` or gh login. Gitee uses `GITEE_TOKEN`. Allow the relevant hosts `api.github.com`, `gitee.com` and optionally `hn.algolia.com`. Check which names may be sent to public services before querying private projects.
+- Open `alphadiff-report.html` in the project directory. Try each option and expand the excerpts. Printing shows all outcomes. The default palette uses Optiver-inspired blue and white. `--theme auto` detects an accent from a manifest, HTML, CSS or SVG, falling back to blue and white.
+- `--breadth` selects 2–6 other fields, default 4. Set some or all with `analogies`. The job guides the remaining choices. `--per-search` selects 1–3 documents per query, default 2. Each search rechecks the leading available match and prefers unread products for the remaining slots. `--expand` rotates automatic fields and prefers unread products for every slot.
+- Automatic discovery searches public GitHub repositories, sampling up to 12 results by stars per query. It filters archived projects, forks and common list repositories, then reads up to 60,000 characters per selected README. This favors popular open-source products. Access can be anonymous or use `GITHUB_TOKEN`, `GH_TOKEN` or gh login. An agent can add excerpts from product websites and help pages it has actually read via `--pages`. These are labeled separately.
+- The local brief guides the search. Built-in searches, `public_queries`, `analogies[].query` and selected public repository names go to GitHub. Inspect query fields for sensitive terms. Ignore `.alphadiff/` in your target project's version control. Review the report for sensitive information before sharing it.
+- Snapshots and checked stories live in `.alphadiff/discovery/runs/` and `stories/`. Use `--run RUN_ID` to rebuild offline. The validator checks quotations, source roles, distinct choices and stable idea IDs. Reusing an ID requires a new passage. Meaning, demand and novelty require judgment. Discovery exits 1 for warnings or no usable material. Inspect coverage before drawing conclusions.
+- The [v0.4 workflow](docs/decision-review.md) still handles engineering decisions and observations from GitHub, Gitee and Hacker News. Use `--mode review` to select it. Without a mode or draft, the builder selects the newest collection. Use `--legacy` for v0.3 data.
 
 [Apache License 2.0](LICENSE)

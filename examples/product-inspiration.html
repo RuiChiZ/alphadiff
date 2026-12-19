@@ -1,0 +1,135 @@
+<!doctype html>
+<html lang="zh">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>AlphaDiff · 下期 AlphaDiff，换个角度找</title>
+<style>
+*{box-sizing:border-box}
+body{--accent:#0055ff;--link:#004edb;--ink:#081f49;--mute:#49617f;--paper:#fff;--line:#ccdaee;--tint:#eff5ff;margin:0;background:var(--paper);color:var(--ink);font:16px/1.72 system-ui,-apple-system,"PingFang SC","Microsoft YaHei",sans-serif;overflow-wrap:anywhere}
+main{width:min(1080px,90%);margin:auto}
+a,summary{color:var(--link);text-decoration:none;cursor:pointer}a:hover,summary:hover{text-decoration:underline;text-underline-offset:4px}
+header,.row,footer,.demo-top{display:flex;align-items:center;justify-content:space-between;gap:16px;flex-wrap:wrap}
+header{border-bottom:2px solid var(--ink);padding:22px 0 16px}
+.logo{font-size:24px;letter-spacing:-1px;font-weight:750}
+.logo i{font-style:normal;color:var(--link)}
+small,.eyebrow,footer,.row{font:600 13px/1.5 ui-monospace,monospace;letter-spacing:.015em}
+small,.row,footer{color:var(--mute)}
+header label{cursor:pointer}input{accent-color:var(--accent)}
+.hero{padding:50px 0 32px}
+.eyebrow,h3{color:var(--link);margin:0 0 10px}
+h1,h2{margin:0;line-height:1.26;letter-spacing:-.035em;text-wrap:balance}
+h1,.scene{white-space:pre-line}
+h1{font-size:clamp(34px,4.6vw,56px)}
+h2{font-size:clamp(28px,3.6vw,40px)}
+h3{font-size:16px;letter-spacing:.01em}
+p{margin:4px 0 8px}
+.lead{font-size:clamp(17px,2vw,20px);max-width:46em;margin:16px 0;color:var(--mute)}
+nav{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(250px,100%),1fr));gap:1px;background:#507bde}
+nav a{display:flex;gap:14px;align-items:baseline;background:#0645d6;padding:22px;color:white;font-size:17px}
+nav b{flex:1;text-wrap:balance}nav span{font:14px ui-monospace,monospace;color:#c7dbff}
+nav a:hover{background:#002f9d;text-decoration:none}
+.peers{margin:36px 0 22px}
+.alternatives{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(235px,100%),1fr));column-gap:28px}
+.peers h3{margin-bottom:16px}
+.source{border-top:1px solid var(--line);padding:13px 0;margin-bottom:8px}
+.source a{font-weight:700}.source p{font-size:15px}
+summary{font-size:13px;color:var(--mute)}
+blockquote{font-size:14px;color:var(--mute);padding-left:12px;margin:10px 0;border-left:2px solid var(--line)}
+aside{border-left:3px solid var(--accent);background:var(--tint);padding:19px 24px;margin:22px 0}
+aside p{margin:3px 0}.method{color:var(--mute);font-size:13px;padding-bottom:20px}
+.warning summary{color:#b45309}article{padding:46px 0;border-top:2px solid var(--ink);margin-top:24px}
+.duo{display:grid;grid-template-columns:1fr 1.25fr;gap:40px;margin:30px 0;align-items:start}
+.demo{background:#071e47;color:white;border-radius:12px;padding:clamp(20px,3vw,32px)}
+.demo-top{border-bottom:1px solid #47638b;padding-bottom:14px}
+.demo small{color:#b3c8ed}
+.scene{font-size:21px;font-weight:600;line-height:1.55;margin:20px 0}
+fieldset{margin:0;padding:0;border:0;min-width:0}legend{padding:0;color:#c9dbfb;font-size:14px}
+.choices{display:flex;flex-wrap:wrap;gap:8px;margin:12px 0 20px}
+.choices input{position:absolute;opacity:0}
+.choices span{display:block;border-radius:6px;padding:7px 12px;border:1px solid #8ca7d5;cursor:pointer;font-size:14px}
+.choices input:checked+span{background:white;color:#0c3eb0;border-color:white;font-weight:bold}
+.choices input:focus-visible+span{outline:3px solid #79dafa;outline-offset:3px}
+.answer{padding:15px 18px;border-radius:6px;background:#14386e;display:none}
+.answer p{margin:0}
+.answer b{color:#a9e4ff}
+.a0{display:block}
+.demo:has(input[id$="-1"]:checked) .a0,.demo:has(input[id$="-2"]:checked) .a0{display:none}
+.demo:has(input[id$="-1"]:checked) .a1,.demo:has(input[id$="-2"]:checked) .a2{display:block}
+.lesson{padding:14px 0;display:grid;grid-template-columns:145px 1fr;border-top:1px solid var(--line)}
+.lesson p{margin:0}.lesson strong{color:var(--link)}
+footer{border-top:1px solid var(--line);padding:18px 0 32px;font-size:12px}
+.field{margin:26px 0}
+@media screen{
+body:has(#repo-theme:checked){ --paper:#0b0f17;--ink:#f8fafc;--mute:#bfcbde;--line:#334155;--tint:#18263c;color-scheme:dark}
+body:has(#repo-theme:checked) nav a{background:#18263c;color:var(--link)}
+body:has(#repo-theme:checked) .demo{border-top:3px solid var(--accent)}
+}
+@media(max-width:760px){
+.duo,.lesson,.alternatives,nav{grid-template-columns:1fr}
+.duo{gap:18px}.demo{grid-row:1}.hero{padding:28px 0 6px}nav a{padding:14px}
+article{padding:26px 0}.row{gap:8px}.lesson{gap:6px}
+}
+@media print{
+@page{size:A4;margin:16mm}
+*{print-color-adjust:exact;-webkit-print-color-adjust:exact}
+main{width:100%}body{font-size:10.5pt;line-height:1.54}header{padding:0 0 10px}
+h1{font-size:29pt}h2{font-size:23pt}.lead{font-size:12pt}.hero{padding:26px 0 14px}
+header label,.choices{display:none}article{break-before:page;margin:0;padding:22px 0 0}
+nav{grid-template-columns:repeat(auto-fit,minmax(130px,1fr))}nav a{padding:12px;font-size:10pt}
+.duo{grid-template-columns:1fr 1.22fr;gap:20px;margin:16px 0 22px}
+.peers{margin:23px 0}.alternatives{grid-template-columns:repeat(auto-fit,minmax(148px,1fr));gap:12px}
+.peers h3{margin:0}h3{font-size:11.5pt}.source{padding:9px 0}.source p{font-size:10pt}
+.demo{grid-row:auto;padding:16px}.scene{font-size:12pt;margin:12px 0}
+.demo .outputs .answer{display:block!important;margin:8px 0 0;padding:8px 12px;font-size:9.5pt}
+.lesson{grid-template-columns:106px 1fr;padding:10px 0}
+.method,summary,small,footer{font-size:9pt}.method{padding:0}
+details{display:none}footer{padding:10px 0}
+}
+</style>
+<main>
+<section class="cover">
+<header><div class="logo"><i>∆</i> alphadiff <small>v0.5</small></div><div class="row">2026-12-19 </div></header>
+<div class="hero"><div class="eyebrow">AlphaDiff &nbsp; / &nbsp; 产品灵感</div>
+<h1>下期 AlphaDiff，换个角度找</h1><p class="lead">你对一个点子说“没用”，可能是已经做过，也可能是喜欢这个问题，却不喜欢给出的解法。下次找灵感时，这两个回答应该把我们带去不同的地方。</p></div>
+<nav><a href="#idea-1"><span>01</span><b>这个问题值得追，换个行业再找</b> ↘</a></nav>
+<section class="peers"><h3>同行已经在做什么</h3><div class="alternatives"><div class="source">
+          <a href="https://github.com/zhyyhz7785/software-product-discovery#readme" target="_blank" rel="noreferrer">Software Product Discovery ↗</a>
+          <p>在动手开发之前搜索竞品、评分并决定做什么。AlphaDiff 可以探索另一段体验，读者否决这一次推荐之后会发生什么？</p>
+          <details><summary>核对原文 · README</summary>
+          <blockquote>web-search competitors, score them, and decide what to build</blockquote></details></div></div></section>
+<aside><strong>这次的取舍</strong><p>先给每期的首选方案一次换题机会。把下一轮会怎么搜写给读者看，确认之后才记住偏好。暂缓给所有想法做精细评分。</p></aside>
+<div class="method"><p>依据 AlphaDiff 的检索流程和公开产品说明。读者拒绝推荐的原因仍是假设，下面演示的是下一步构想。</p><p>检索到 48 个不同的公开仓库，读取 12 份项目说明 · 外部做法来自产品自述，未实测。下文构想与试验均为建议，示意数据为虚构。</p></div>
+</section>
+<article id="idea-1">
+          <div class="eyebrow">01 / 先试这一项</div>
+          <h2>这个问题值得追，换个行业再找</h2><p class="lead">做阅读应用的你，连续第三次收到了“给收藏夹加每日提醒”的建议。你想让读者重新用上收藏，却不想再多发一条通知。</p>
+          <div class="duo">
+            <section><h3>从哪里借来的</h3>
+            <div class="source">
+          <a href="https://github.com/iuliandita/digarr#readme" target="_blank" rel="noreferrer">Digarr · 音乐发现 ↗</a>
+          <p>拒绝一次和永久屏蔽是两个不同的选择。</p>
+          <details><summary>核对原文 · README</summary>
+          <blockquote>Preview, approve, reject, or permanently block suggestions.</blockquote></details></div><div class="source">
+          <a href="https://github.com/rrss-app/rrss#readme" target="_blank" rel="noreferrer">RRSS · 资讯阅读 ↗</a>
+          <p>读者明示的规则才有权让一篇文章消失。</p>
+          <details><summary>核对原文 · README</summary>
+          <blockquote>一篇文章会不会被隐藏完全由你的规则决定</blockquote></details></div>
+            <h3>换到这里</h3>
+            <p>让用户保留想解决的问题，点掉不想要的解法。把下轮搜索的方向写成一句话，读者可以改、可以撤回。</p></section>
+            <div class="demo">
+          <div class="demo-top"><strong>AlphaDiff</strong>
+          <small>交互示意 · 虚构案例</small></div>
+          <p class="scene">本期提议
+每天 8 点，用通知提醒读者打开一篇旧收藏。</p>
+          <fieldset><legend>为什么这条没打动你？</legend>
+          <div class="choices"><label><input id="choice-1-0" name="demo-1" type="radio" checked><span>不喜欢提醒</span></label><label><input id="choice-1-1" name="demo-1" type="radio" ><span>已经做过了</span></label><label><input id="choice-1-2" name="demo-1" type="radio" ><span>现在没空</span></label></div></fieldset>
+          <div class="outputs" aria-live="polite"><div class="answer a0"><b>不喜欢提醒</b><p>保留“让旧收藏重新有用”。下一轮去看写作工具如何在你起草段落时，找回刚好用得上的引文。</p></div><div class="answer a1"><b>已经做过了</b><p>把每日提醒记为已具备。下一轮去看音乐电台如何处理听众连续跳过三首歌的情况。</p></div><div class="answer a2"><b>现在没空</b><p>这次先跳过。下期照常探索，不改变偏好。</p></div></div>
+        </div>
+          </div>
+          <div class="lesson"><strong>为什么适合</strong><p>AlphaDiff 已经保存了跨行业的问题和往期构想。可以重用用户认同的那个瞬间，换一组产品寻找答案。</p></div>
+          <div class="lesson"><strong>先怎么试</strong><p>给 5 位刚跳过一条推荐的开发者看三种理由。人工为每个人重写一条。若不到 2 人愿意把新方案拿给用户试，就先访谈他们为什么跳过。</p></div>
+          <div class="lesson"><strong>别照搬什么</strong><p>拒绝一次提醒不代表永远排斥所有提醒。只有用户确认的范围才跨期保留。</p></div>
+        </article>
+<footer><span>∆ alphadiff / AlphaDiff</span><span>20261219T125435049723Z</span></footer>
+</main>
+</html>

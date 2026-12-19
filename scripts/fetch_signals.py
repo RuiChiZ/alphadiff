@@ -29,7 +29,7 @@ from state_parser import (  # noqa: E402
 from review import affected_decisions
 from history import atomic_write, compare, digest, persist, read_latest
 
-USER_AGENT = "alphadiff/0.4 (+https://github.com/RuiChiZ/alphadiff)"
+USER_AGENT = "alphadiff/0.5 (+https://github.com/RuiChiZ/alphadiff)"
 
 DEPENDENCY_MANIFESTS = [
     "package.json",

@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Build a verified v0.4 decision brief or explicitly render a legacy v0.3 report."""
+"""Build product discovery reports, prior decision reviews or legacy reports."""
 from __future__ import annotations
 
 import argparse
@@ -14,6 +14,9 @@ SKILL_ROOT = SCRIPT_DIR.parent
 if str(SCRIPT_DIR) not in sys.path:
     sys.path.insert(0, str(SCRIPT_DIR))
 
+import discover
+from inspiration import compile_story
+from render_inspiration import render as render_inspiration
 from history import atomic_write, read_latest, valid_run_id
 from render_review import render
 from report_theme import detect_brand
@@ -164,32 +167,53 @@ def load_report_payload(project_root: Path) -> dict[str, Any]:
 
 
 def build_report_html(project_root: Path, output_name: str = "alphadiff-report.html",
-                      review_path=None, lang="en", legacy=False, run_id=None, theme="optiver") -> Path:
+                      review_path=None, lang="en", legacy=False, run_id=None, theme="optiver",
+                      ideas_path=None, mode="auto") -> Path:
     if theme not in ("optiver", "auto") or (legacy and theme == "auto"):
-        raise ValueError("Use optiver or auto with the v0.4 report. Legacy has its own theme.")
+        raise ValueError("Use optiver or auto. Legacy has its own theme.")
+    if mode not in ("auto", "discover", "review"):
+        raise ValueError("Unknown report mode")
+    if (ideas_path and (review_path or mode == "review")) or (review_path and mode == "discover"):
+        raise ValueError("Choose one of --ideas or --review and a compatible mode")
+    if run_id and (review_path or ideas_path or not valid_run_id(run_id)):
+        raise ValueError("--run is for replaying an archived run without a new draft")
     if not legacy:
-        if run_id:
-            if review_path or not valid_run_id(run_id):
-                raise ValueError("Use --run with an archived run id and without --review")
-            path = project_root / ".alphadiff/runs" / (run_id + ".json")
-            snapshot = json.loads(path.read_text(encoding="utf-8"))
-            if snapshot["run_id"] != run_id:
-                raise ValueError("Mismatched run id in archive")
+        use_discovery = bool(ideas_path or mode == "discover")
+        if not ideas_path and not review_path and mode == "auto":
+            if run_id:
+                use_discovery = (discover.folder(project_root) / "runs" / (run_id + ".json")).exists()
+            else:
+                latest = discover.folder(project_root) / "latest"
+                if latest.exists():
+                    use_discovery = latest.read_text(encoding="utf-8").strip() > read_latest(project_root).get("run_id", "")
+        if use_discovery:
+            snapshot = discover.load(project_root, run_id)
+            if not snapshot:
+                raise ValueError("Run discover.py before submitting ideas")
+            report = compile_story(project_root, snapshot, ideas_path)
+            renderer = render_inspiration
         else:
-            snapshot = read_latest(project_root)
-        if not snapshot:
-            raise ValueError("Run fetch_signals.py first or use --legacy for v0.3")
-        report = compile_review(project_root, snapshot, review_path)
+            if run_id:
+                path = project_root / ".alphadiff/runs" / (run_id + ".json")
+                snapshot = json.loads(path.read_text(encoding="utf-8"))
+                if snapshot["run_id"] != run_id:
+                    raise ValueError("Mismatched run id in archive")
+            else:
+                snapshot = read_latest(project_root)
+            if not snapshot:
+                raise ValueError("Run discover.py for product discovery or fetch_signals.py for a review")
+            report = compile_review(project_root, snapshot, review_path)
+            renderer = render
         brand = detect_brand(project_root)
         if theme == "auto":
             message = f"repo {brand.color} ({brand.source})" if brand else "fallback to optiver"
             print(f"[alphadiff] Theme: {message}", file=sys.stderr)
-        html = render(snapshot, report, lang, brand, theme)
+        html = renderer(snapshot, report, lang, brand, theme)
         out_path = project_root / output_name
         atomic_write(out_path, html)
         return out_path
-    if review_path or run_id:
-        raise ValueError("--review and --run cannot be combined with --legacy")
+    if review_path or ideas_path or run_id or mode != "auto":
+        raise ValueError("Do not combine --legacy with v0.4/v0.5 drafts or modes")
     payload = load_report_payload(project_root)
     template = TEMPLATE_PATH.read_text(encoding="utf-8")
     safe_json = json.dumps(payload, ensure_ascii=False).replace("</", "<\\/")
@@ -202,10 +226,13 @@ def build_report_html(project_root: Path, output_name: str = "alphadiff-report.h
 
 
 def main() -> int:
-    parser = argparse.ArgumentParser(description="Build a verified alphadiff decision brief.")
+    parser = argparse.ArgumentParser(description="Build a product discovery issue or decision review.")
     parser.add_argument("--project", default=".", help="Target project directory (e.g., flagship/)")
     parser.add_argument("--out", default="alphadiff-report.html", help="Output HTML filename")
     parser.add_argument("--open", action="store_true", help="Automatically open the generated report in default browser")
+    parser.add_argument("--mode", choices=["auto", "discover", "review"], default="auto",
+                        help="Default to the latest run across both workflows")
+    parser.add_argument("--ideas", type=Path, help="Product ideas for the current discovery run")
     parser.add_argument("--review", type=Path, help="Agent or human review JSON for this run")
     parser.add_argument("--lang", choices=("en", "zh"), default="en")
     parser.add_argument("--theme", choices=("optiver", "auto"), default="optiver",
@@ -216,7 +243,8 @@ def main() -> int:
 
     project_root = Path(args.project).resolve()
     try:
-        out_path = build_report_html(project_root, args.out, args.review, args.lang, args.legacy, args.run, args.theme)
+        out_path = build_report_html(project_root, args.out, args.review, args.lang, args.legacy, args.run, args.theme,
+                                     ideas_path=args.ideas, mode=args.mode)
     except (OSError, ValueError) as exc:
         parser.error(str(exc))
     print(f"[alphadiff] Built report: {out_path}")

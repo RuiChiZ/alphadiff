@@ -1,0 +1,11 @@
+{
+  "name": "AlphaDiff",
+  "audience": "想持续发现产品灵感的独立开发者",
+  "job": "帮助开发者发现值得借鉴的做法，筛选出一个愿意拿给用户试的点子。",
+  "strength": "每期可以回看原文和过去的构想，读者能在报告里试几种操作。",
+  "public_queries": ["\"product discovery\" \"competitor\"", "\"competitive intelligence\""],
+  "analogies": [
+    {"area":"music", "query":"\"music discovery\" playlist", "question":"用户喜欢一个点子之后，如何让他听到意想不到的下一首？"},
+    {"area":"publishing", "query":"\"rss reader\" filters", "question":"读者怎样教编辑少推一点重复的内容？"}
+  ]
+}

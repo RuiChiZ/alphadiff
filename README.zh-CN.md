@@ -1,67 +1,45 @@
-# alphadiff v0.4
+# AlphaDiff v0.5
 
 [English](README.md) · 简体中文
 
-**下一版该做什么？上次的判断还成立吗？** alphadiff 是给开源维护者和小团队用的编程 Agent 技能。它把同类项目的变化与本地实现放在一起，最多交付三项有证据、反证和验收条件的判断。没有新证据就不重复推荐。
+**给自己的产品找一个没想到、又值得试的点子。** AlphaDiff 是给编程 Agent 用的产品研究技能。它从用户正在做的事出发，主动找同类产品，再去其他行业找解决相似问题的做法。你可以在一份 HTML 里试几种操作、核对出处，最后选一个小实验。
 
-[首轮真实报告](examples/sample-report.html) · [同窗口复跑](examples/repeat-report.html) · [Agent 提交的判断](examples/review.zh.json)
+[体验 AlphaDiff 给自己做的报告](examples/product-inspiration.html) · [产品背景](examples/product.json) · [构想与引文](examples/ideas.zh.json)
 
-下载 HTML 后可离线阅读或打印。示例用 alphadiff 自己的代码对照 Spec Kit 和 repo-intel。首轮观察 44 条记录，撤回 1 项判断、修订 1 项。复跑 44 条全部相同。两轮只使用 GitHub。
+下载 HTML 后用现代浏览器打开。示例里，读者第三次拒绝给阅读应用加每日提醒。借鉴音乐推荐和 RSS 阅读器，你可以试着点“不喜欢提醒”“已经做过了”或“现在没空”，看看下一次研究会走向哪里。这是提议的交互原型，选择只在本页生效。
 
-## 验证报告配色
+## 在现有项目里用
 
-下载并打开[首轮 HTML](examples/sample-report.html)，默认使用 Optiver 风格的蓝白配色。勾选页头的“跟随仓库”可切换到深色版，alphadiff 的横幅会提供薄荷绿 `#34d399`。取消勾选即可切回。打印保留浅色。
+把这个仓库放进 Agent 的技能目录，例如 `~/.agents/skills/alphadiff`。在目标项目的工作区说一句就能开始。
 
-完成一次采集后，用下面两条命令分别生成默认版和自动版，无需再次联网。
+> 用 AlphaDiff 帮我想想，用户做完第一次操作之后，下一次为什么还会回来？自己找同类产品，也去别的行业看看。选一个你最看好的方向，给我能点的例子和最低成本的验证办法。
 
-```sh
-python3 scripts/build_report.py --project . --lang zh --out alphadiff-report.blue.html
-python3 scripts/build_report.py --project . --lang zh --theme auto --out alphadiff-report.auto.html
-```
+无需先准备竞品名单。按 [SKILL.md](SKILL.md)，Agent 会读项目、选择可公开的通用搜索词、研究产品和撰写构想。每次最多四个构想，首屏先讲最值得试的一个。每个构想都要有跨行业出处、迁移理由、交互示例、验证方法和可能失效的条件。
 
-自动模式仅检查 `--project` 目录内的常用路径，依次尝试 Web 应用清单的 `theme_color`、HTML 的 `theme-color`、CSS 品牌变量和 SVG 标志或横幅。识别十六进制颜色及逗号分隔的整数 RGB 值，忽略接近灰色的颜色。深色主色会在链接和标题上提亮。未识别时输出 `fallback to optiver` 并隐藏开关。只有位图、动态样式或非标准路径时可能回退。离线验证可运行 `python3 -m unittest tests.test_theme -v`。
+下次说“用 AlphaDiff 换几个行业继续找，跳过上期讲过的做法”。保留本地 `.alphadiff/discovery/`，方便它记住读过的产品和往期构想。每次运行时主动检索，无常驻任务。
 
-## 用编程 Agent 运行
+## 命令行验证
 
-将仓库放到支持 Agent Skills 的目录，例如 `~/.agents/skills/alphadiff`。在自己的项目里说：
-
-> 使用 alphadiff 复核我们下一版是否值得做离线模式。我们之前认为同类工具都要联网。先找能推翻它的证据，核对我们的启动代码，给出最小验证动作和验收条件。
-
-以后运行“alphadiff update”，让 Agent 对照前次记录。已有项目无需先填立项问卷。具体流程见 [SKILL.md](SKILL.md)。
-
-## 用命令行运行
-
-Python 3.10+，只用标准库。无需服务或单独的模型密钥。在目标项目根目录放 `watchlist.yaml`，也可以先在此仓库试跑。
-
-```yaml
-project:
-  name: "my-tool"
-targets:
-  - name: "Spec Kit"
-    platform: "github"
-    repo: "github/spec-kit"
-    issues: "3478,4156"
-```
+Python 3.10+，仅依赖标准库。从本仓库试跑下面的命令。默认读取目标项目的 `.alphadiff/product.json`。若没有，工具会尝试从 README 匹配已知产品类别。未匹配时，Agent 可按[示例](examples/product.json)提供 1–3 个通用搜索词。
 
 ```sh
-python3 scripts/fetch_signals.py --project . --scan-local-only
-python3 scripts/fetch_signals.py --project . --no-hn
-python3 scripts/build_report.py --project . --lang zh
+python3 scripts/discover.py --project . --brief examples/product.json --breadth 2 --per-search 3
+python3 scripts/build_report.py --project . --mode discover --lang zh --out alphadiff-report.leads.html
 ```
 
-首次建立基线。命令行直接生成的是证据和变化清单。**产品判断由 Agent 或人撰写**，脚本只验证可核对的字段。请在下一次采集之前，按[示例 JSON](examples/review.zh.json)和 [SKILL.md](SKILL.md) 编写本轮判断，使用本次的 `run_id`、真实引文与代码锚点。
+这两步生成研究线索。**构想由 Agent 或研究者撰写**。阅读上一步打印的快照，把草稿写到目标项目的 `.alphadiff/ideas.json`。新草稿使用当前 `run_id` 和本次实际读到的引文。[示例草稿](examples/ideas.zh.json)只对应当时的搜索。
 
 ```sh
-python3 scripts/build_report.py --project . --lang zh --review .alphadiff/draft.json
-# 下一轮，按成功来源更新 watchlist.yaml 的日期
-python3 scripts/fetch_signals.py --project . --no-hn --update-cursor
-python3 scripts/build_report.py --project . --lang zh
+python3 scripts/build_report.py --project . --lang zh --ideas .alphadiff/ideas.json
+python3 scripts/build_report.py --project . --mode discover --lang zh --theme auto --out alphadiff-report.auto.html
 python3 -m unittest discover -s tests -v
 ```
 
-- 输出为 `alphadiff-report.html`。本地 `.alphadiff/runs/` 保存快照，`reviews/` 保存经过检查的判断。使用 `--run <run_id>` 重建历史报告时会重新核验当前代码锚点。保留这些文件才能跨机器复用历史。分享前检查是否包含私有项目内容。
-- 每条判断至少引用一条基线、首次观察或变化的记录。脚本检查来源可用、引文原文、证据两面、置信度、仓库内唯一定位和验收项，无法验证因果关系或市场需求。反证缺失只能标为低置信度待核实，并记录检索范围。原引文所在记录变化时，`recheck` 会提示复核。
-- 退出码 1 表示部分或全部来源失败，查看各来源的 `status` 和 `last_success`。失败不会推进该来源的日期。跳过 HN 和查无结果分别显示为 skipped 和 ok。首次升级从新基线开始，旧版报告可用 `--legacy` 渲染。
-- `--since YYYY-MM-DD` 控制提交和 HN 的起点，默认回看 90 天。默认采样最近 25 条提交。指定 `--update-cursor` 后按页拉取，达到 10 页上限时报错并保留该来源游标。该选项按支持的格式重写 watchlist 文件。日期从 UTC 当天零点起重叠采集，由稳定 ID 去重。
-- 同时检查 README、根目录依赖清单、近 12 个发布、8 条热门或近期开放 Issue、跟踪过的最多 24 个编号和手动指定的编号。讨论采样最后一页末尾最多 5 条。Gitee 另采样开放 PR。排名下降不等于关闭，首次看到不等于刚刚发布。HN 仅查最多 4 条超过 15 分的故事元数据，不能据此引用评论。
-- GitHub 使用 `GITHUB_TOKEN`、`GH_TOKEN` 或本机 gh 登录，Gitee 使用 `GITEE_TOKEN`。公开接口可匿名尝试。网络需允许 `api.github.com`、`gitee.com` 和按需使用的 `hn.algolia.com`。使用私有项目时先确认允许对外查询哪些名称。
+- 报告默认输出到目标项目的 `alphadiff-report.html`，可离线阅读。打开“核对原文”，点击每个示例的选项，打印时会展开所有结果。默认 Optiver 风格蓝白配色。`--theme auto` 从网站清单、HTML、CSS 或 SVG 识别项目主色，失败时回退到蓝白。
+- `--breadth 2–6` 指定跨行业数量，默认 4。可用 `analogies` 指定部分或全部行业，其余按用户任务匹配。`--per-search 1–3` 指定每组最多读几份说明，默认 2。每组会复查排名最靠前的可用项目，并优先补充没读过的产品。`--expand` 会轮换自动匹配的行业，所有名额都优先给新项目。
+- 自动检索 GitHub 公开仓库，每组按星数最多取 12 项，再过滤已归档、派生和部分资源列表，读取入选 README 的前 60,000 个字符。支持匿名访问、`GITHUB_TOKEN`、`GH_TOKEN` 或 gh 登录。检索会偏向热门开源项目。Agent 可通过 `--pages` 补充实际读过的商业产品官网或帮助页摘录，报告单独标明来源。
+- 仅读取本地背景来选词。会发往 GitHub 的内容包括内置搜索词、`public_queries`、`analogies[].query` 和所选公开仓库的标识。运行前检查这些字段，避免包含内部信息。将目标项目的 `.alphadiff/` 加入忽略列表，分享报告前检查内容。
+- 快照和构想分别存在 `.alphadiff/discovery/runs/` 与 `stories/`。用 `--run 运行编号` 离线重建。校验器核对引文、来源角色、选项差异和稳定编号。同一构想再次发布需提供新的引文。含义、需求和新颖性由研究者判断。采集退出码 1 表示有警告或没有可用材料，须核对覆盖范围。
+- v0.4 的 GitHub、Gitee、Hacker News 观察与工程决策复核保留在[单独流程](docs/decision-review.md)，可显式使用 `--mode review`。未指定流程或草稿时，构建器选择最近一次采集。v0.3 数据使用 `--legacy`。
+
+[Apache License 2.0](LICENSE)
