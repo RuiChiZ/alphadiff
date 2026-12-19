@@ -1,45 +1,47 @@
-# AlphaDiff v0.5
+# AlphaDiff v0.6
 
 [English](README.md) · 简体中文
 
-**给自己的产品找一个没想到、又值得试的点子。** AlphaDiff 是给编程 Agent 用的产品研究技能。它从用户正在做的事出发，主动找同类产品，再去其他行业找解决相似问题的做法。你可以在一份 HTML 里试几种操作、核对出处，最后选一个小实验。
+**用一句话，给正在做的产品找一个新视角。** AlphaDiff 是给编程 Agent 用的产品研究技能。它会在你的工作区理解用户正在做的事，研究商业产品的具体操作，去别的行业寻找类似问题，最后交付一份可以离线阅读的产品观察。
 
-[体验 AlphaDiff 给自己做的报告](examples/product-inspiration.html) · [产品背景](examples/product.json) · [构想与引文](examples/ideas.zh.json)
+[下载示例 HTML](examples/field-notes.html) · [研究计划](examples/research-plan.json) · [完整稿件](examples/issue.json)
 
-下载 HTML 后用现代浏览器打开。示例里，读者第三次拒绝给阅读应用加每日提醒。借鉴音乐推荐和 RSS 阅读器，你可以试着点“不喜欢提醒”“已经做过了”或“现在没空”，看看下一次研究会走向哪里。这是提议的交互原型，选择只在本页生效。
+示例用一个虚构的日记应用演示阅读方式。翻开首页，试着在“刻意做过的链接”和“偶然提到的词”之间切换。同一个项目的开始日期，可能因此提前两个月。
 
-## 在现有项目里用
+## 在自己的项目里运行
 
-把这个仓库放进 Agent 的技能目录，例如 `~/.agents/skills/alphadiff`。在目标项目的工作区说一句就能开始。
+将本仓库放进 Agent 的技能目录，例如 `~/.agents/skills/alphadiff`。确认 Agent 能读取 [SKILL.md](SKILL.md)，在目标项目里说一句话就够了。
 
-> 用 AlphaDiff 帮我想想，用户做完第一次操作之后，下一次为什么还会回来？自己找同类产品，也去别的行业看看。选一个你最看好的方向，给我能点的例子和最低成本的验证办法。
+> 用 AlphaDiff 跑一下这个项目。
 
-无需先准备竞品名单。按 [SKILL.md](SKILL.md)，Agent 会读项目、选择可公开的通用搜索词、研究产品和撰写构想。每次最多四个构想，首屏先讲最值得试的一个。每个构想都要有跨行业出处、迁移理由、交互示例、验证方法和可能失效的条件。
+默认工作流由 Agent 选择问题、搜索公开产品、核实资料和撰写报告。无需预填竞品名单。Agent 应有联网搜索和本地读写权限。脚本使用 Python 3.10+ 标准库，不需要另配模型密钥。
 
-下次说“用 AlphaDiff 换几个行业继续找，跳过上期讲过的做法”。保留本地 `.alphadiff/discovery/`，方便它记住读过的产品和往期构想。每次运行时主动检索，无常驻任务。
+## 打开报告怎么读
 
-## 命令行验证
+1. **本期发现**。首屏直接回答一个问题。点另一种情境，看同一个选择为何会得到不同的结果。
+2. **产品目录**。按自己关心的问题跳读。看界面原图或具体案例，点“核对原文”查证。厂商入口供继续探索。
+3. **放在一起看**。看不同产品如何处理同一个难题。这里只归纳已读样本。
+4. **项目启发**。用最后一个例子判断这对自己的用户有没有价值。全篇只提一个小实验。
 
-Python 3.10+，仅依赖标准库。从本仓库试跑下面的命令。默认读取目标项目的 `.alphadiff/product.json`。若没有，工具会尝试从 README 匹配已知产品类别。未匹配时，Agent 可按[示例](examples/product.json)提供 1–3 个通用搜索词。
+交互示例使用虚构数据。界面图、公开样例和编辑推断分别标注。本地 HTML 无需加载第三方资源。打印时会并列显示各选项。默认蓝白配色，`--theme auto` 识别项目主色，失败时回退到蓝白。
+
+## 工具如何协作
+
+Agent 通过可用的网页搜索工具寻找厂商帮助中心、产品官网、发布说明和实例。脚本匿名读取选中的 HTTPS 链接，按本地关键词推荐同站延伸阅读，允许保存厂商 PNG 原图。支持 HTML、Markdown、JSON、PyPI 发布者说明。需登录或依赖网页脚本时，可以附上亲自核实的短摘录，报告会标明摘录来源。研究没有固定行业列表。商业同行需要产品方资料，跨行业样本也必须有可核对的内容。
+
+从此仓库运行下列命令，`PROJECT` 指向目标项目。正常使用时由 Agent 完成这些步骤。
 
 ```sh
-python3 scripts/discover.py --project . --brief examples/product.json --breadth 2 --per-search 3
-python3 scripts/build_report.py --project . --mode discover --lang zh --out alphadiff-report.leads.html
+python3 scripts/research.py --project "$PROJECT"
+python3 scripts/research.py --project "$PROJECT" --read product-id/source-id
+python3 scripts/build_report.py --project "$PROJECT" --lang zh --issue "$PROJECT/.alphadiff/issue.json"
+python3 scripts/build_report.py --project "$PROJECT" --mode research --lang zh --run RUN_ID
+python3 -m unittest discover -s tests
 ```
 
-这两步生成研究线索。**构想由 Agent 或研究者撰写**。阅读上一步打印的快照，把草稿写到目标项目的 `.alphadiff/ideas.json`。新草稿使用当前 `run_id` 和本次实际读到的引文。[示例草稿](examples/ideas.zh.json)只对应当时的搜索。
-
-```sh
-python3 scripts/build_report.py --project . --lang zh --ideas .alphadiff/ideas.json
-python3 scripts/build_report.py --project . --mode discover --lang zh --theme auto --out alphadiff-report.auto.html
-python3 -m unittest discover -s tests -v
-```
-
-- 报告默认输出到目标项目的 `alphadiff-report.html`，可离线阅读。打开“核对原文”，点击每个示例的选项，打印时会展开所有结果。默认 Optiver 风格蓝白配色。`--theme auto` 从网站清单、HTML、CSS 或 SVG 识别项目主色，失败时回退到蓝白。
-- `--breadth 2–6` 指定跨行业数量，默认 4。可用 `analogies` 指定部分或全部行业，其余按用户任务匹配。`--per-search 1–3` 指定每组最多读几份说明，默认 2。每组会复查排名最靠前的可用项目，并优先补充没读过的产品。`--expand` 会轮换自动匹配的行业，所有名额都优先给新项目。
-- 自动检索 GitHub 公开仓库，每组按星数最多取 12 项，再过滤已归档、派生和部分资源列表，读取入选 README 的前 60,000 个字符。支持匿名访问、`GITHUB_TOKEN`、`GH_TOKEN` 或 gh 登录。检索会偏向热门开源项目。Agent 可通过 `--pages` 补充实际读过的商业产品官网或帮助页摘录，报告单独标明来源。
-- 仅读取本地背景来选词。会发往 GitHub 的内容包括内置搜索词、`public_queries`、`analogies[].query` 和所选公开仓库的标识。运行前检查这些字段，避免包含内部信息。将目标项目的 `.alphadiff/` 加入忽略列表，分享报告前检查内容。
-- 快照和构想分别存在 `.alphadiff/discovery/runs/` 与 `stories/`。用 `--run 运行编号` 离线重建。校验器核对引文、来源角色、选项差异和稳定编号。同一构想再次发布需提供新的引文。含义、需求和新颖性由研究者判断。采集退出码 1 表示有警告或没有可用材料，须核对覆盖范围。
-- v0.4 的 GitHub、Gitee、Hacker News 观察与工程决策复核保留在[单独流程](docs/decision-review.md)，可显式使用 `--mode review`。未指定流程或草稿时，构建器选择最近一次采集。v0.3 数据使用 `--legacy`。
+- 采集使用目标项目下的 `.alphadiff/research-plan.json`。样例含手工摘录，方便离线验证。真实检索通常省略 `excerpt`，脚本才会访问该 URL。返回码 1 表示来源有缺口，检查快照后再判断。
+- 研究者依据本次快照写出 `.alphadiff/issue.json`。构建器核对本轮编号、引文所属产品、原文匹配、跨产品对照和历史重复。它无法自动判断一段话是否足以证明结论，也无法确认厂商的宣传效果。
+- 报告默认在目标项目的 `alphadiff-report.html`。快照与已校验稿件分别存放在 `.alphadiff/research/runs/` 和 `issues/`。下次调用时会参考历史，无后台定时任务。只发送经审阅的公开 URL 和通用搜索词，确保目标项目忽略本地研究数据，分享前检查敏感信息。
+- 旧版仍支持 [v0.5 构想报告](docs/inspiration.md)、[v0.4 工程复核](docs/decision-review.md) 和 `--legacy`。省略模式与草稿时按最新一次采集选择，不会把旧结论套在新材料上。
 
 [Apache License 2.0](LICENSE)

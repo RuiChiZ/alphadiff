@@ -1,45 +1,47 @@
-# AlphaDiff v0.5
+# AlphaDiff v0.6
 
 English · [简体中文](README.zh-CN.md)
 
-**Find a product idea you would never have looked for.** AlphaDiff is a product research skill for coding agents. It studies your users' next decision, scouts alternatives and borrows interactions from other industries. Each issue lets you try a proposed experience, inspect the source material and choose a small experiment.
+**Discover a product choice you might have missed.** This skill for coding agents studies a user moment in your project, researches commercial products, looks for a similar problem in another industry and delivers an illustrated issue you can read offline.
 
-[Open the sample issue in Chinese](examples/product-inspiration.html) · [Product brief](examples/product.json) · [Ideas and citations](examples/ideas.zh.json)
+[Download the sample issue](examples/field-notes.html) · [Source plan](examples/research-plan.json) · [Editorial draft](examples/issue.json)
 
-Download the HTML and open it in a modern browser. In this issue, AlphaDiff studies itself. A reader has rejected the same daily reminder three times. Borrowing from music discovery and RSS readers, the demo explores how “I dislike reminders”, “already built” and “too busy” could steer the next search. This proposed interaction only changes the current page.
+Open the sample HTML in a modern browser. The fictional diary app shows two possible starting dates for a garden project. A forgotten mention in an old entry moves the beginning back two months.
 
-## In your workspace
+## Run it in your project
 
-Place this checkout in your agent's skills directory, for example `~/.agents/skills/alphadiff`. From the project you're building, ask the agent to run the skill.
+Place the checkout in your agent's skills directory, for example `~/.agents/skills/alphadiff`. Once the agent can read [SKILL.md](SKILL.md), just ask from the workspace.
 
-> Use AlphaDiff to find a reason for someone to return after their first successful session. Pick the competitors yourself, then look at unrelated industries. Show me your strongest bet, an interactive example and the cheapest way to test it.
+> Run AlphaDiff on this project.
 
-The [skill](SKILL.md) guides the agent through understanding the product, choosing public search terms, reading sources and writing an issue. No watchlist is required. Each issue opens with one priority. Up to four concepts include a cross-industry reference, why the idea fits here, a working illustration, a test and a limit to the analogy.
+Your agent chooses a question, searches public materials, checks the references and writes the issue. No watchlist required. Give the agent web search and local workspace access for the full workflow. The Python 3.10+ helpers use the standard library and need no additional model key.
 
-For a fresh issue, ask the agent to explore different industries and skip old suggestions. Keep `.alphadiff/discovery/` across runs for continuity. Discovery runs on invocation, with no background service.
+## Where to start
 
-## Run and verify
+- **Lead** answers one question immediately. Switch perspectives in the illustration to see the difference.
+- **Products** lets you pick a question, inspect a screenshot or worked example, verify individual claims and visit the publisher.
+- **Compare** connects the examples and shows how far the comparison holds.
+- **Takeaway** offers one idea for your product, with a small test.
 
-Use Python 3.10+ and its standard library. Run these commands from this checkout. For another product, change `--project` and use its own `.alphadiff/product.json`. The script tries known categories from the README when the brief is absent. For unfamiliar products, the agent can supply 1–3 generic search terms in the [brief](examples/product.json).
+Interactive scenarios use fictional data. Official images, published examples and editorial interpretation have separate labels. The HTML embeds its assets. Print shows every choice. The default theme uses blue and white. Pass `--theme auto` to pick up the project's accent with a blue fallback.
+
+## How it works
+
+The agent searches for official help, product pages, release notes, examples and limitations. The collector anonymously reads a reviewed shortlist of public HTTPS URLs, ranks related on-site links using local terms and can embed publisher PNGs. It supports HTML, Markdown, JSON and PyPI publisher descriptions. For pages requiring a browser, independently verified excerpts are labeled separately. Product selection is open-ended. A published issue needs a documented commercial peer and a cross-industry product.
+
+Run these commands from the skill directory with `PROJECT` set to the target workspace. The agent handles these steps in normal use.
 
 ```sh
-python3 scripts/discover.py --project . --brief examples/product.json --breadth 2 --per-search 3
-python3 scripts/build_report.py --project . --mode discover --lang en --out alphadiff-report.leads.html
+python3 scripts/research.py --project "$PROJECT"
+python3 scripts/research.py --project "$PROJECT" --read product-id/source-id
+python3 scripts/build_report.py --project "$PROJECT" --lang en --issue "$PROJECT/.alphadiff/issue.json"
+python3 scripts/build_report.py --project "$PROJECT" --mode research --lang en --run RUN_ID
+python3 -m unittest discover -s tests
 ```
 
-The result so far is a set of research leads. **Your agent or a human researcher writes the concepts.** Read the snapshot path printed by discovery and draft `.alphadiff/ideas.json` for this project. Use the current `run_id` and passages from this run. The [sample draft](examples/ideas.zh.json) is tied to its original search.
-
-```sh
-python3 scripts/build_report.py --project . --lang en --ideas .alphadiff/ideas.json
-python3 scripts/build_report.py --project . --mode discover --lang en --theme auto --out alphadiff-report.auto.html
-python3 -m unittest discover -s tests -v
-```
-
-- Open `alphadiff-report.html` in the project directory. Try each option and expand the excerpts. Printing shows all outcomes. The default palette uses Optiver-inspired blue and white. `--theme auto` detects an accent from a manifest, HTML, CSS or SVG, falling back to blue and white.
-- `--breadth` selects 2–6 other fields, default 4. Set some or all with `analogies`. The job guides the remaining choices. `--per-search` selects 1–3 documents per query, default 2. Each search rechecks the leading available match and prefers unread products for the remaining slots. `--expand` rotates automatic fields and prefers unread products for every slot.
-- Automatic discovery searches public GitHub repositories, sampling up to 12 results by stars per query. It filters archived projects, forks and common list repositories, then reads up to 60,000 characters per selected README. This favors popular open-source products. Access can be anonymous or use `GITHUB_TOKEN`, `GH_TOKEN` or gh login. An agent can add excerpts from product websites and help pages it has actually read via `--pages`. These are labeled separately.
-- The local brief guides the search. Built-in searches, `public_queries`, `analogies[].query` and selected public repository names go to GitHub. Inspect query fields for sensitive terms. Ignore `.alphadiff/` in your target project's version control. Review the report for sensitive information before sharing it.
-- Snapshots and checked stories live in `.alphadiff/discovery/runs/` and `stories/`. Use `--run RUN_ID` to rebuild offline. The validator checks quotations, source roles, distinct choices and stable idea IDs. Reusing an ID requires a new passage. Meaning, demand and novelty require judgment. Discovery exits 1 for warnings or no usable material. Inspect coverage before drawing conclusions.
-- The [v0.4 workflow](docs/decision-review.md) still handles engineering decisions and observations from GitHub, Gitee and Hacker News. Use `--mode review` to select it. Without a mode or draft, the builder selects the newest collection. Use `--legacy` for v0.3 data.
+- Collection uses `.alphadiff/research-plan.json` in the target. The offline example includes supplied passages. Omit `excerpt` for a live request. Exit 1 means some material could not be retrieved. Inspect the snapshot before publishing.
+- A researcher writes `.alphadiff/issue.json` against the current run. Validation checks product attribution, quotation matches, cross-product comparisons and repeats. Assessing the meaning and reliability of the claims remains the researcher's job.
+- Open `alphadiff-report.html` in the target project. Keep `.alphadiff/research/runs/` and `issues/` locally for history and offline replay. Discovery runs on invocation. Review URLs and public search terms before use. Exclude research files from version control and check the final issue for sensitive information.
+- Existing [v0.5 ideas](docs/inspiration.md), [v0.4 reviews](docs/decision-review.md) and `--legacy` reports remain available. Without a mode or draft the builder selects the latest collection and never silently reuses a previous issue.
 
 [Apache License 2.0](LICENSE)

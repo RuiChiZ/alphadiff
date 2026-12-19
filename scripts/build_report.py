@@ -15,6 +15,9 @@ if str(SCRIPT_DIR) not in sys.path:
     sys.path.insert(0, str(SCRIPT_DIR))
 
 import discover
+import research
+from issue import compile_issue
+from render_issue import render as render_issue
 from inspiration import compile_story
 from render_inspiration import render as render_inspiration
 from history import atomic_write, read_latest, valid_run_id
@@ -168,25 +171,36 @@ def load_report_payload(project_root: Path) -> dict[str, Any]:
 
 def build_report_html(project_root: Path, output_name: str = "alphadiff-report.html",
                       review_path=None, lang="en", legacy=False, run_id=None, theme="optiver",
-                      ideas_path=None, mode="auto") -> Path:
+                      ideas_path=None, mode="auto", issue_path=None) -> Path:
     if theme not in ("optiver", "auto") or (legacy and theme == "auto"):
         raise ValueError("Use optiver or auto. Legacy has its own theme.")
-    if mode not in ("auto", "discover", "review"):
+    if mode not in ("auto", "research", "discover", "review"):
         raise ValueError("Unknown report mode")
-    if (ideas_path and (review_path or mode == "review")) or (review_path and mode == "discover"):
-        raise ValueError("Choose one of --ideas or --review and a compatible mode")
-    if run_id and (review_path or ideas_path or not valid_run_id(run_id)):
+    drafts = [key for key, file in (("review", review_path), ("discover", ideas_path),
+                                   ("research", issue_path)) if file]
+    if len(drafts) > 1 or (drafts and mode not in ("auto", drafts[0])):
+        raise ValueError("Use one draft with a compatible report mode")
+    if run_id and (drafts or not valid_run_id(run_id)):
         raise ValueError("--run is for replaying an archived run without a new draft")
     if not legacy:
-        use_discovery = bool(ideas_path or mode == "discover")
-        if not ideas_path and not review_path and mode == "auto":
+        if drafts:
+            mode = drafts[0]
+        elif mode == "auto":
             if run_id:
-                use_discovery = (discover.folder(project_root) / "runs" / (run_id + ".json")).exists()
+                mode = next((name for name, base in (("research", research.folder(project_root)),
+                                                      ("discover", discover.folder(project_root)))
+                             if (base / "runs" / (run_id + ".json")).exists()), "review")
             else:
-                latest = discover.folder(project_root) / "latest"
-                if latest.exists():
-                    use_discovery = latest.read_text(encoding="utf-8").strip() > read_latest(project_root).get("run_id", "")
-        if use_discovery:
+                pointer = discover.folder(project_root) / "latest"
+                stamps = {"review": read_latest(project_root).get("run_id", ""),
+                          "discover": pointer.read_text(encoding="utf-8").strip() if pointer.exists() else "",
+                          "research": research.latest_id(project_root) or ""}
+                mode = max(stamps, key=stamps.get)
+        if mode == "research":
+            snapshot = research.load(project_root, run_id)
+            report = compile_issue(project_root, snapshot, issue_path)
+            renderer = render_issue
+        elif mode == "discover":
             snapshot = discover.load(project_root, run_id)
             if not snapshot:
                 raise ValueError("Run discover.py before submitting ideas")
@@ -201,7 +215,7 @@ def build_report_html(project_root: Path, output_name: str = "alphadiff-report.h
             else:
                 snapshot = read_latest(project_root)
             if not snapshot:
-                raise ValueError("Run discover.py for product discovery or fetch_signals.py for a review")
+                raise ValueError("Run research.py first, or select an existing archived run")
             report = compile_review(project_root, snapshot, review_path)
             renderer = render
         brand = detect_brand(project_root)
@@ -212,8 +226,8 @@ def build_report_html(project_root: Path, output_name: str = "alphadiff-report.h
         out_path = project_root / output_name
         atomic_write(out_path, html)
         return out_path
-    if review_path or ideas_path or run_id or mode != "auto":
-        raise ValueError("Do not combine --legacy with v0.4/v0.5 drafts or modes")
+    if drafts or run_id or mode != "auto":
+        raise ValueError("Do not combine --legacy with other drafts or modes")
     payload = load_report_payload(project_root)
     template = TEMPLATE_PATH.read_text(encoding="utf-8")
     safe_json = json.dumps(payload, ensure_ascii=False).replace("</", "<\\/")
@@ -230,8 +244,9 @@ def main() -> int:
     parser.add_argument("--project", default=".", help="Target project directory (e.g., flagship/)")
     parser.add_argument("--out", default="alphadiff-report.html", help="Output HTML filename")
     parser.add_argument("--open", action="store_true", help="Automatically open the generated report in default browser")
-    parser.add_argument("--mode", choices=["auto", "discover", "review"], default="auto",
-                        help="Default to the latest run across both workflows")
+    parser.add_argument("--mode", choices=["auto", "research", "discover", "review"], default="auto",
+                        help="Default to the latest run across workflows")
+    parser.add_argument("--issue", type=Path, help="v0.6 editorial draft for the current research run")
     parser.add_argument("--ideas", type=Path, help="Product ideas for the current discovery run")
     parser.add_argument("--review", type=Path, help="Agent or human review JSON for this run")
     parser.add_argument("--lang", choices=("en", "zh"), default="en")
@@ -244,7 +259,7 @@ def main() -> int:
     project_root = Path(args.project).resolve()
     try:
         out_path = build_report_html(project_root, args.out, args.review, args.lang, args.legacy, args.run, args.theme,
-                                     ideas_path=args.ideas, mode=args.mode)
+                                     ideas_path=args.ideas, mode=args.mode, issue_path=args.issue)
     except (OSError, ValueError) as exc:
         parser.error(str(exc))
     print(f"[alphadiff] Built report: {out_path}")

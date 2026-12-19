@@ -1,0 +1,26 @@
+{
+  "name": "Daybook",
+  "terms": ["mentions", "context", "clustering"],
+  "products": [
+    {
+      "id": "obsidian", "name": "Obsidian", "role": "peer", "commercial": true,
+      "sources": [
+        {
+          "id": "links", "kind": "help", "title": "Backlinks",
+          "url": "https://help.obsidian.md/plugins/backlinks",
+          "excerpt": "The Backlinks plugin displays the backlinks for the active tabs. There are two collapsible sections: **Linked mentions** and **Unlinked mentions**.\n**Unlinked mentions** are backlinks to any unlinked occurrence of the name of the active note.\n**Show more context** toggles whether to truncate or display the full paragraph that contains the mention."
+        }
+      ]
+    },
+    {
+      "id": "datadog", "name": "Datadog", "role": "cross", "commercial": true,
+      "sources": [
+        {
+          "id": "network", "kind": "help", "title": "Network Map",
+          "url": "https://docs.datadoghq.com/network_monitoring/cloud_network_monitoring/network_map/",
+          "excerpt": "If there are too many nodes, a second tag is automatically added to the grouping.\nHovering over a node highlights it and animates the directionality of the network traffic it sends and receives:"
+        }
+      ]
+    }
+  ]
+}

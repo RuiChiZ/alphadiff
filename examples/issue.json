@@ -1,0 +1,67 @@
+{
+  "run_id": "20261219T154552595985Z",
+  "headline": "Where did that idea first come up?",
+  "lead": "A search for a project name fills the screen with notes. Obsidian keeps casual mentions separate from deliberate links. That distinction could help a diary reader rediscover the moment a project began.",
+  "scope": "Daybook is a fictional notebook with full-text search. The two public help excerpts come from the publishers' documentation repositories. This is a small example of the format.",
+  "cover": {
+    "prompt": "Which record would you open for the origin of the garden project?",
+    "options": [
+      {"label": "Project links", "title": "May 8 · Approved", "body": "The neighborhood garden is funded.", "outcome": "A clean starting date for the project plan."},
+      {"label": "Earlier mentions", "title": "March 2 · A walk home", "body": "That empty plot could be a garden.", "outcome": "A possible origin, two months before the plan existed."}
+    ]
+  },
+  "cases": [
+    {
+      "product": "obsidian",
+      "title": "What did you write before the first link?",
+      "intro": "Obsidian is a note-taking app. Its backlinks panel surfaces references from other notes, including mentions that nobody linked.",
+      "facts": [
+        {"text": "The panel separates intentional links from plain text matches to the current note's name.", "evidence": [
+          {"source":"obsidian/links", "quote":"There are two collapsible sections: **Linked mentions** and **Unlinked mentions**."},
+          {"source":"obsidian/links", "quote":"any unlinked occurrence of the name of the active note"}
+        ]},
+        {"text": "A reader can recover the surrounding paragraph without losing the list of mentions.", "evidence": [
+          {"source":"obsidian/links", "quote":"**Show more context** toggles whether to truncate or display the full paragraph that contains the mention."}
+        ]}
+      ],
+      "exhibit": {"title": "Two possible readings of a match", "rows": [
+        {"label": "Keyword", "value": "Garden"},
+        {"label": "Context", "value": "Our train left from Garden City."}
+      ], "caption": "Illustration. The surrounding sentence can rule out a plausible match."},
+      "insight": "Keep uncertain matches in a separate place so readers can dismiss them without disturbing the links they made themselves."
+    },
+    {
+      "product": "datadog",
+      "title": "How does a network map stay readable?",
+      "intro": "Datadog helps operators inspect traffic between services. Seeing everything at once can make individual connections hard to trace.",
+      "facts": [
+        {"text":"When the map grows crowded the product groups nodes using an extra tag.", "evidence":[
+          {"source":"datadog/network", "quote":"If there are too many nodes, a second tag is automatically added to the grouping."}
+        ]},
+        {"text":"Pointing at a node reveals direction through animation.", "evidence":[
+          {"source":"datadog/network", "quote":"Hovering over a node highlights it and animates the directionality of the network traffic it sends and receives"}
+        ]}
+      ],
+      "exhibit": {"title": "Two levels of detail", "rows": [
+        {"label": "Overview", "value": "Group nodes to make room."},
+        {"label": "Focus", "value": "Follow traffic into and out of one node."}
+      ], "caption":"Reading of the documented workflow. A paper diary may have no useful equivalent to traffic volume."},
+      "insight": "A large collection can keep its shape while one relationship becomes visible. Try grouping diary entries by month and surfacing a single sentence from each."
+    }
+  ],
+  "patterns": [
+    {"title":"Give the reader control over context", "text":"Obsidian expands a sentence to a paragraph. Datadog highlights traffic connected to one node. Both show a small part of a larger collection in place.", "products":["obsidian","datadog"]}
+  ],
+  "application": {
+    "title":"Find the first hint of a project",
+    "fit":"Use the existing diary search to find dates before the first intentional link. Show the first mention per month and let the reader keep one.",
+    "trial":"Hand readers their own dated excerpts. Watch whether they save a forgotten entry or immediately return to search.",
+    "demo":{
+      "prompt":"Which March mention belongs to the project?",
+      "options":[
+        {"label":"March 2", "title":"A walk home", "body":"That empty plot could be a garden.", "outcome":"Save the line with its date beside the May plan."},
+        {"label":"March 9", "title":"The train", "body":"We left Garden City at noon.", "outcome":"Dismiss this match without hiding other mentions."}
+      ]
+    }
+  }
+}
