@@ -1,16 +1,5 @@
 #!/usr/bin/env python3
-"""Compile PM-grade, editorial-style single-file HTML intelligence report (`alphadiff-report.html`).
-
-Zero third-party dependencies (Python 3 stdlib only).
-Reads `.alphadiff/report_data.json` (synthesized by the AI agent under the Anti-Fluff Contract),
-or automatically synthesizes a clean baseline report from `.alphadiff/latest_signals.json` +
-Markdown files if `report_data.json` has not been authored yet.
-
-Usage:
-  python scripts/build_report.py --project /path/to/flagship
-  python scripts/build_report.py --project . --out alphadiff-report.html --open
-"""
-
+"""Build a verified v0.4 decision brief or explicitly render a legacy v0.3 report."""
 from __future__ import annotations
 
 import argparse
@@ -25,6 +14,10 @@ SKILL_ROOT = SCRIPT_DIR.parent
 if str(SCRIPT_DIR) not in sys.path:
     sys.path.insert(0, str(SCRIPT_DIR))
 
+from history import atomic_write, read_latest, valid_run_id
+from render_review import render
+from report_theme import detect_brand
+from review import compile_review
 from state_parser import load_project_state, today_iso  # noqa: E402
 
 TEMPLATE_PATH = SKILL_ROOT / "templates" / "report_app.html"
@@ -170,7 +163,33 @@ def load_report_payload(project_root: Path) -> dict[str, Any]:
     return _fallback_report_from_state(state)
 
 
-def build_report_html(project_root: Path, output_name: str = "alphadiff-report.html") -> Path:
+def build_report_html(project_root: Path, output_name: str = "alphadiff-report.html",
+                      review_path=None, lang="en", legacy=False, run_id=None, theme="optiver") -> Path:
+    if theme not in ("optiver", "auto") or (legacy and theme == "auto"):
+        raise ValueError("Use optiver or auto with the v0.4 report. Legacy has its own theme.")
+    if not legacy:
+        if run_id:
+            if review_path or not valid_run_id(run_id):
+                raise ValueError("Use --run with an archived run id and without --review")
+            path = project_root / ".alphadiff/runs" / (run_id + ".json")
+            snapshot = json.loads(path.read_text(encoding="utf-8"))
+            if snapshot["run_id"] != run_id:
+                raise ValueError("Mismatched run id in archive")
+        else:
+            snapshot = read_latest(project_root)
+        if not snapshot:
+            raise ValueError("Run fetch_signals.py first or use --legacy for v0.3")
+        report = compile_review(project_root, snapshot, review_path)
+        brand = detect_brand(project_root)
+        if theme == "auto":
+            message = f"repo {brand.color} ({brand.source})" if brand else "fallback to optiver"
+            print(f"[alphadiff] Theme: {message}", file=sys.stderr)
+        html = render(snapshot, report, lang, brand, theme)
+        out_path = project_root / output_name
+        atomic_write(out_path, html)
+        return out_path
+    if review_path or run_id:
+        raise ValueError("--review and --run cannot be combined with --legacy")
     payload = load_report_payload(project_root)
     template = TEMPLATE_PATH.read_text(encoding="utf-8")
     safe_json = json.dumps(payload, ensure_ascii=False).replace("</", "<\\/")
@@ -183,15 +202,24 @@ def build_report_html(project_root: Path, output_name: str = "alphadiff-report.h
 
 
 def main() -> int:
-    parser = argparse.ArgumentParser(description="Build editorial-grade single-file alphadiff HTML report.")
+    parser = argparse.ArgumentParser(description="Build a verified alphadiff decision brief.")
     parser.add_argument("--project", default=".", help="Target project directory (e.g., flagship/)")
     parser.add_argument("--out", default="alphadiff-report.html", help="Output HTML filename")
     parser.add_argument("--open", action="store_true", help="Automatically open the generated report in default browser")
+    parser.add_argument("--review", type=Path, help="Agent or human review JSON for this run")
+    parser.add_argument("--lang", choices=("en", "zh"), default="en")
+    parser.add_argument("--theme", choices=("optiver", "auto"), default="optiver",
+                        help="Start in blue/white (default) or follow the project accent with blue fallback")
+    parser.add_argument("--run", help="Render an archived run and its saved decisions")
+    parser.add_argument("--legacy", action="store_true", help="Render v0.3 report_data.json")
     args = parser.parse_args()
 
     project_root = Path(args.project).resolve()
-    out_path = build_report_html(project_root, args.out)
-    print(f"[alphadiff] Built editorial report: {out_path}")
+    try:
+        out_path = build_report_html(project_root, args.out, args.review, args.lang, args.legacy, args.run, args.theme)
+    except (OSError, ValueError) as exc:
+        parser.error(str(exc))
+    print(f"[alphadiff] Built report: {out_path}")
     if args.open:
         try:
             webbrowser.open(out_path.as_uri())

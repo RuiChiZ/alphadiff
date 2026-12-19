@@ -1,0 +1,85 @@
+{
+  "run_id": "20261219T113550105768Z",
+  "decisions": [
+    {
+      "id": "DEC-01",
+      "title": "撤回“Spec Kit 不做立项评估”这个卖点",
+      "prior": "v0.3 示例把承接 Spec Kit 拒做的立项探索列为 P0。",
+      "verdict": "drop",
+      "confidence": "high",
+      "rationale": "Spec Kit 已提供可安装的 assess 扩展。有人希望增加更轻量的探索命令，不能据此推断整个立项阶段无人覆盖。建议停止扩建立项向导，把已有项目的复核结果放在工作台首页。",
+      "support": [
+        {
+          "id": "github:github/spec-kit/readme",
+          "quote": "An evidence-backed go, clarify, or stop decision",
+          "reason": "当前文档明确列出了决定一个点子是否值得投入的流程。"
+        }
+      ],
+      "counter": [
+        {
+          "id": "github:github/spec-kit/issue/3478",
+          "quote": "This forces premature structuring: vague ideas get squeezed into spec templates",
+          "reason": "提问者确实遇到过早写规格的问题。一次自由探索和完整评估流程仍有体验差异。"
+        }
+      ],
+      "local": [
+        {
+          "path": "templates/ui_app.html",
+          "anchor": "class=\"tab active\" data-tab=\"gate\"",
+          "finding": "可选工作台仍默认打开立项问卷，已有快照的用户也要先切换页面。"
+        }
+      ],
+      "action": "只调整工作台的默认入口。已有快照时先展示本轮变化和待复核判断，保留手动打开立项问卷的入口。",
+      "acceptance": [
+        "打开已有快照的项目，无需填写问卷即可看到变化，复跑零变化时明确显示结果。",
+        "新项目仍可从问卷开始，切换页面不改写已有的 01_brief.md。"
+      ],
+      "unknown": "用户是否更愿意在工作台复核，还是只看 Agent 的三行回复？先观察实际使用，再决定是否继续投入界面。"
+    },
+    {
+      "id": "DEC-02",
+      "title": "保留机器人评论，但降低自动催办的优先级",
+      "prior": "只要被引用的 Issue 增加评论，就值得重新审视原判断。",
+      "verdict": "revise",
+      "confidence": "medium",
+      "rationale": "Spec Kit #3478 的 3 条评论都来自机器人，其中 2 条只是提醒长期无活动。按评论数触发复核会打扰维护者。按作者一刀切又会漏掉评估结果。应按消息内容区分。",
+      "support": [
+        {
+          "id": "github:github/spec-kit/issue/3478",
+          "quote": "This issue has been automatically marked as stale because it has had no activity for 30 days.",
+          "reason": "这条提醒只能证明讨论停滞，无法证明有人提出了新需求。"
+        }
+      ],
+      "counter": [
+        {
+          "id": "github:github/spec-kit/issue/4156",
+          "quote": "Stage 5/5: Decision — verdict needs-clarification",
+          "reason": "同一机器人也会记录评估结论。它可以作为流程状态的线索，仍需核实维护者是否采纳。"
+        },
+        {
+          "id": "github:oxnr/repo-intel/issue/2",
+          "quote": "Submitted a PR adding Python dependency tracking",
+          "reason": "另一种值得跟进的消息是贡献者报告已提 PR。应继续查合并状态，不能直接把它算作发布。"
+        }
+      ],
+      "local": [
+        {
+          "path": "scripts/history.py",
+          "anchor": "\"comments\": item[\"comments\"]",
+          "finding": "当前对比包含评论计数和讨论摘要，任何新增评论都会产生变化。"
+        },
+        {
+          "path": "scripts/review.py",
+          "anchor": "if ref[\"id\"] in changed:",
+          "finding": "已引用的 Issue 只要变化就进入复核列表，尚未区分提醒和实质回复。"
+        }
+      ],
+      "action": "先在复核提示层识别已知的过期提醒。保留原始快照和变化记录，只有能确认本轮仅新增自动提醒时才静默。",
+      "acceptance": [
+        "回放 #3478 的过期提醒，原始事件增加 1 条，待复核判断增加 0 条。",
+        "回放 #4156 的评估结果，或 repo-intel #2 的人工 PR 回复，均保留复核提示。若同时关闭 Issue，也必须提示。"
+      ],
+      "unknown": "只抽查了两个 Spec Kit 讨论。其他仓库的自动化格式不同，未识别的消息应保留。"
+    }
+  ]
+}

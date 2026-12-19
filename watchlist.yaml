@@ -1,45 +1,18 @@
-# alphadiff Watchlist Configuration
-# Supports both GitHub (platform: github) and Gitee (platform: gitee) targets.
-# Used by `alphadiff update` (Mode B) and `scripts/fetch_signals.py`.
-
+# alphadiff tracks alternative ways to evaluate an idea and to monitor a repo.
 project:
-  name: "flagship"
-  brief: "./01_brief.md"
-  references: "./02_references.md"
-  spec: "./03_product_spec.md"
-
-cadence: "weekly" # daily | weekly | biweekly | monthly
-last_checked: "2026-11-15" # Global cursor (YYYY-MM-DD); updated after each `alphadiff update`
-
+  name: "alphadiff"
+cadence: "weekly"
 watch_focus:
-  - "architecture-and-runtime"
-  - "dependency-shifts"
-  - "top-upvoted-open-issues"
-  - "pricing-and-packaging"
-  - "hn-developer-sentiment"
-
+  - "Which product assumptions need another look?"
 targets:
-  - name: "example-github-competitor"
+  - name: "Spec Kit"
     platform: "github"
-    repo: "org-a/competitor-a"
-    url: "https://github.com/org-a/competitor-a"
-    category: "direct-competitor" # direct-competitor | adjacent | OSS-building-block
-    last_checked: "2026-11-15"
-    watch_focus:
-      - "commits-and-releases"
-      - "package-dependencies"
-      - "upvoted-issues"
-      - "hn-discussions"
-    notes: "Primary GitHub OSS benchmark for workflow UX and plugin ecosystem."
-
-  - name: "example-gitee-competitor"
-    platform: "gitee"
-    repo: "org-b/competitor-b"
-    url: "https://gitee.com/org-b/competitor-b"
-    category: "direct-competitor"
-    last_checked: "2026-11-15"
-    watch_focus:
-      - "commits-and-releases"
-      - "package-dependencies"
-      - "upvoted-issues"
-    notes: "Primary Gitee ecosystem reference; set GITEE_TOKEN env var for private repos or higher rate limits."
+    repo: "github/spec-kit"
+    category: "idea-assessment"
+    issues: "3478,4156"
+    notes: "Check the current assessment workflow against the original requests."
+  - name: "repo-intel"
+    platform: "github"
+    repo: "oxnr/repo-intel"
+    category: "release-monitoring"
+    notes: "Compare automatic activity digests with decision reviews."

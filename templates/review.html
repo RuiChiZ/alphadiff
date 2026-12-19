@@ -1,0 +1,77 @@
+<!doctype html>
+<html lang="$lang" data-initial-theme="$initial">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light">
+<title>$project · $headline</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:#f4f7fc;color:#091c40;font:16px/1.65 system-ui,-apple-system,"PingFang SC","Microsoft YaHei",sans-serif;overflow-wrap:anywhere}
+main{width:min(960px,92%);margin:0 auto;padding:32px 0 52px}
+header,footer,.row{display:flex;justify-content:space-between;gap:12px;align-items:center;flex-wrap:wrap}
+header{border-bottom:2px solid #075bff;padding-bottom:16px}
+header strong{font-size:23px;letter-spacing:-1px}header strong::before{content:"∆ ";color:#005bff}
+header span:before{content:"";display:inline-block;width:8px;height:8px;margin-right:8px;background:#005bff}
+header span,footer,.meta,code,small{font:13px/1.65 ui-monospace,monospace}
+h1{color:#004ce6;font-size:clamp(26px,5vw,42px);line-height:1.28;margin:32px 0 12px;letter-spacing:-.025em}
+h2{font-size:clamp(21px,4vw,29px);line-height:1.4;margin:14px 0}
+h3{font-size:15px;margin:0 0 6px}
+p,ol{margin:6px 0 12px}ol{padding-left:24px}li{margin:5px 0}
+a{color:#004bd1;text-underline-offset:3px}
+.meta,small,footer,.muted{color:#4d607d}
+.stats{display:flex;gap:10px 26px;flex-wrap:wrap;margin:16px 0 24px;font-size:14px;color:#354969}
+.stats b{color:#071f49;font-size:20px;margin-right:6px;font-variant-numeric:tabular-nums}
+article,details.log{background:white;border:1px solid #d8e1f0;border-radius:6px;padding:clamp(16px,4vw,34px);margin:18px 0}
+.tag{font-size:14px;font-weight:650;background:#e4edff;color:#003cb5;padding:3px 10px;border-radius:6px}
+.keep{background:#def7ef;color:#005142}.investigate{background:#f3ecff;color:#623aaa}
+.drop,.warn{background:#ffecd9;color:#8b380e}
+.warn{padding:12px;border-radius:5px}
+.evidence{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin:22px 0}
+.evidence section{padding:16px;background:#edf5ff;border-radius:5px;min-width:0}
+.evidence section+section{background:#f5f5f9}
+q{display:block;font:15px/1.55 system-ui,sans-serif;margin:6px 0 8px}
+code{background:#f0f4fb;padding:3px 6px;border-radius:3px}
+.todo{padding:17px 20px;background:#071f49;color:white;border-radius:5px;margin:20px 0 12px}
+.todo h3{color:#80d5ff} .todo ol{font-size:15px;margin-bottom:0}
+summary{cursor:pointer;font-weight:650}details.log{padding:16px 22px}details.log li{font-size:14px}
+footer{border-top:1px solid #d2dced;padding-top:14px;margin-top:20px}
+.theme{display:flex;align-items:center;gap:8px;font-size:14px;cursor:pointer}
+.theme input{width:17px;height:17px;margin:0;accent-color:#005bff}
+header span{margin-left:auto}
+@media screen{
+  body:has(#repo-theme:checked){$palette background:#0b0f17;color:#f8fafc;color-scheme:dark}
+  body:has(#repo-theme:checked) header{border-color:var(--brand)}
+  body:has(#repo-theme:checked) header span:before{background:var(--brand)}
+  body:has(#repo-theme:checked) .theme input{accent-color:var(--bright)}
+  body:has(#repo-theme:checked) :is(h1,a,.todo h3),body:has(#repo-theme:checked) header strong::before{color:var(--bright)}
+  body:has(#repo-theme:checked) :is(.meta,small,footer,.muted,.stats){color:#bfcbde}
+  body:has(#repo-theme:checked) .stats b{color:#f1f5f9}
+  body:has(#repo-theme:checked) :is(article,details.log){background:#111b2e;border-color:#334155}
+  body:has(#repo-theme:checked) .evidence section{background:#182a3c;background:color-mix(in srgb,var(--brand) 10%,#111b2e)}
+  body:has(#repo-theme:checked) .evidence section+section{background:#23253d}
+  body:has(#repo-theme:checked) q{color:#cedbea}
+  body:has(#repo-theme:checked) .todo{background:#080e1b;border-left:3px solid var(--brand)}
+  body:has(#repo-theme:checked) code{background:#24334e;color:#d5e5ff}
+}
+@media(max-width:650px){header span{order:3;width:100%;margin:0}.evidence{grid-template-columns:1fr}body{font-size:15px}main{padding-top:18px}}
+@media print{
+  .theme{display:none}
+  main{padding:0;width:100%}body{background:white;font-size:10pt;line-height:1.45}header{padding-bottom:6px}
+  h1{font-size:21pt;margin:10px 0 4px}h2{font-size:16pt;margin:5px 0}h3{font-size:11pt}
+  p,ol,.stats{margin:4px 0 6px}article{padding:14px;margin:10px 0;break-inside:avoid}
+  .evidence{margin:10px 0}.evidence section,.todo{padding:10px}
+  .todo{color:inherit;background:white;border:1px solid;margin:10px 0}.todo h3{color:inherit}
+  .todo ol,q{font-size:10pt}small,code,.meta,footer{font-size:8pt}
+  details.log:not([open]){display:none}footer{margin-top:10px;padding-top:5px}
+}
+</style>
+<main>
+<header><strong>alphadiff <small>v0.4</small></strong><span>$project &nbsp; / &nbsp; $date UTC</span>$toggle</header>
+<h1>$headline</h1>
+<div class="stats">$stats</div>
+$notice
+$cards
+$logs
+<footer><span>$note</span><span>$run</span></footer>
+</main>
+</html>

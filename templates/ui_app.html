@@ -729,6 +729,8 @@
     const prevType = document.getElementById('sigTypeFilter').value || 'all';
     document.getElementById('sigTypeFilter').innerHTML = `
       <option value="all">${t('optAllTypes')}</option>
+      <option value="readme">README</option>
+      <option value="pull">PR</option>
       <option value="release">${t('optRelease')}</option>
       <option value="dep">${t('optDep')}</option>
       <option value="issue">${t('optIssue')}</option>
@@ -910,6 +912,20 @@
     const sigTargets = (STATE.signals && STATE.signals.targets) || [];
     const rows = [];
     for (const tg of sigTargets) {
+      if (STATE.signals?.schema_version === '0.4') {
+        for (const source of [tg.key, tg.hn_key]) {
+          for (const event of STATE.signals.sources[source].events) {
+            const kind = event.id.slice(source.length + 1).split('/')[0];
+            const type = ({manifest: 'dep', story: 'hn'})[kind] || kind;
+            rows.push({
+              id: event.id, target: tg.name, repo: tg.repo, platform: tg.platform, type,
+              title: event.title, url: event.url, label: type + ' · ' + event.type,
+              date: STATE.signals.date, detail: Object.keys(event.changes).join(', ') || event.id
+            });
+          }
+        }
+        continue;
+      }
       for (const r of (tg.releases || [])) {
         rows.push({
           id: `${tg.repo}:rel:${r.tag}`, target: tg.name, repo: tg.repo, platform: tg.platform,
@@ -954,7 +970,7 @@
     const wl = STATE.watchlist || { targets: [] };
     const targets = wl.targets || [];
     const sigTargets = (STATE.signals && STATE.signals.targets) || [];
-    const sigByRepo = Object.fromEntries(sigTargets.map(s => [s.repo, s]));
+    const sigByRepo = Object.fromEntries(sigTargets.map(s => [s.platform + ":" + s.repo, s]));
     const ghCount = targets.filter(x => x.platform !== 'gitee').length;
     const giteeCount = targets.filter(x => x.platform === 'gitee').length;
     const totalNoise = sigTargets.reduce((a, b) => a + (b.noise_commits_filtered || 0), 0);
@@ -975,7 +991,7 @@
       return;
     }
     el.innerHTML = targets.map((tg, idx) => {
-      const s = sigByRepo[tg.repo] || {};
+      const s = sigByRepo[tg.platform + ":" + tg.repo] || {};
       const m = s.meta || {};
       const pClass = tg.platform === 'gitee' ? 'gitee' : 'github';
       const pLabel = tg.platform === 'gitee' ? 'Gitee' : 'GitHub';
@@ -1012,7 +1028,10 @@
 
     const el = document.getElementById('signalList');
     if (rows.length === 0) {
-      el.innerHTML = `<div class="empty">${t('emptySignals')}</div>`;
+      const empty = STATE.signals?.schema_version === '0.4'
+        ? (LANG === 'zh' ? '本轮没有匹配的变化，请留意采集警告。' : 'No matching changes this run. Check source warnings.')
+        : t('emptySignals');
+      el.innerHTML = `<div class="empty">${empty}</div>`;
       return;
     }
 
@@ -1031,9 +1050,9 @@
           <div class="muted" style="font-size:12.5px;">${esc(r.detail)}</div>
         </div>
         <div class="signal-actions">
-          <button class="btn sm copy ${v==='Copy'?'active':''}" onclick='triageSignal(${JSON.stringify(r)}, "Copy")'>${t('btnCopy')}</button>
-          <button class="btn sm counter ${v==='Counter'?'active':''}" onclick='triageSignal(${JSON.stringify(r)}, "Counter")'>${t('btnCounter')}</button>
-          <button class="btn sm ignore ${v==='Ignore'?'active':''}" onclick='triageSignal(${JSON.stringify(r)}, "Ignore")'>${t('btnIgnore')}</button>
+          <button class="btn sm copy ${v==='Copy'?'active':''}" onclick='triageSignal(${esc(JSON.stringify(r))}, "Copy")'>${t('btnCopy')}</button>
+          <button class="btn sm counter ${v==='Counter'?'active':''}" onclick='triageSignal(${esc(JSON.stringify(r))}, "Counter")'>${t('btnCounter')}</button>
+          <button class="btn sm ignore ${v==='Ignore'?'active':''}" onclick='triageSignal(${esc(JSON.stringify(r))}, "Ignore")'>${t('btnIgnore')}</button>
         </div>
       </div>`;
     }).join('');
@@ -1127,7 +1146,7 @@
       if (res.ok) {
         STATE = await (await fetch('/api/state')).json();
         renderAll();
-        toast(t('toastSynced'));
+        toast(t(STATE.signals?.summary?.failed ? 'toastSyncFail' : 'toastSynced'));
       } else {
         toast(t('toastSyncFail'));
       }

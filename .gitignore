@@ -3,5 +3,6 @@ __pycache__/
 .alphadiff/
 alphadiff-ui.html
 alphadiff-report.html
+alphadiff-report.*.html
 .DS_Store
 Thumbs.db

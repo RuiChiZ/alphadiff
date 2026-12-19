@@ -1,25 +1,5 @@
 #!/usr/bin/env python3
-"""Deep Repo X-Ray & Local Context Collector for alphadiff v0.3.
-
-Zero third-party dependencies (Python 3 stdlib only).
-Supports BOTH GitHub REST API v3 and Gitee OpenAPI v5 + Hacker News Algolia API.
-
-Unlike shallow commit-title scrapers, v0.3 extracts deep product & engineering evidence:
-  1. Local project self-scan (README, top-level tree, dependency manifests) so every
-     comparison is anchored against YOUR actual codebase (e.g., flagship/).
-  2. Competitor README excerpt & top-level directory tree (real architecture & positioning).
-  3. Actual dependency manifest contents (package.json, pyproject.toml, Cargo.toml, go.mod,
-     requirements.txt, pom.xml) — real tech stack truth, not marketing claims.
-  4. Top Open Issues with FULL problem body excerpts + top community comments (Voice of Customer).
-  5. Recent Releases with rich changelog bodies + non-noise commits since cursor.
-  6. Hacker News discussions (Algolia API).
-
-Usage:
-  python scripts/fetch_signals.py --project /path/to/flagship
-  python scripts/fetch_signals.py --project . --since 2026-09-01 --update-cursor
-  python scripts/fetch_signals.py --project . --scan-local-only
-"""
-
+"""Collect comparable GitHub, Gitee and Hacker News observations for alphadiff."""
 from __future__ import annotations
 
 import argparse
@@ -41,15 +21,15 @@ if str(SCRIPT_DIR) not in sys.path:
     sys.path.insert(0, str(SCRIPT_DIR))
 
 from state_parser import (  # noqa: E402
-    detect_platform,
     infer_repo_from_url,
     load_watchlist,
     save_watchlist,
-    today_compact,
-    today_iso,
 )
 
-USER_AGENT = "alphadiff-xray/0.3 (+https://github.com/RuiChiZ/alphadiff)"
+from review import affected_decisions
+from history import atomic_write, compare, digest, persist, read_latest
+
+USER_AGENT = "alphadiff/0.4 (+https://github.com/RuiChiZ/alphadiff)"
 
 DEPENDENCY_MANIFESTS = [
     "package.json",
@@ -92,54 +72,17 @@ def _try_gh_cli_token() -> str:
     return ""
 
 
-_DIRECT_OPENER = urllib.request.build_opener(urllib.request.ProxyHandler({}))
-
-
-def _http_get_json(
-    url: str,
-    headers: dict[str, str] | None = None,
-    timeout: int = 10,
-    prefer_direct: bool = False,
-) -> tuple[Any, str | None]:
-    req_headers = {"User-Agent": USER_AGENT, "Accept": "application/json"}
-    if headers:
-        req_headers.update(headers)
-
-    def _attempt(use_direct: bool) -> tuple[Any, str | None]:
-        req = urllib.request.Request(url, headers=req_headers, method="GET")
-        try:
-            opener = _DIRECT_OPENER if use_direct else None
-            ctx = opener.open(req, timeout=timeout) if opener else urllib.request.urlopen(req, timeout=timeout)
-            with ctx as resp:
-                raw = resp.read().decode("utf-8", errors="replace")
-                return json.loads(raw), None
-        except urllib.error.HTTPError as e:
-            body = ""
-            try:
-                body = e.read().decode("utf-8", errors="replace")[:200]
-            except Exception:
-                pass
-            return None, f"HTTP {e.code}: {e.reason} ({body.strip()})"
-        except Exception as e:
-            return None, str(e)
-
-    data, err = _attempt(prefer_direct)
-    # Auto-fallback between direct and system proxy on network/SSL timeout (crucial for Gitee + VPN users)
-    if err and not err.startswith("HTTP "):
-        data2, err2 = _attempt(not prefer_direct)
-        if not err2:
-            return data2, None
-    return data, err
-
-
-def _decode_b64_content(content: str, max_chars: int = 4000) -> str:
-    if not content:
-        return ""
+def _http_get_json(url, headers=None, timeout=15):
+    req = urllib.request.Request(url, headers={"User-Agent": USER_AGENT, "Accept": "application/json",
+                                               **(headers or {})})
     try:
-        raw = base64.b64decode(content).decode("utf-8", errors="replace")
-        return raw[:max_chars]
-    except Exception:
-        return ""
+        with urllib.request.urlopen(req, timeout=timeout) as resp:
+            return json.load(resp), None
+    except urllib.error.HTTPError as exc:
+        return None, f"HTTP {exc.code}"
+    except (OSError, ValueError) as exc:
+        # Do not persist URLs, response bodies or credentials in error fields.
+        return None, type(exc).__name__
 
 
 def _clean_excerpt(text: str, max_chars: int = 900) -> str:
@@ -231,7 +174,7 @@ def scan_local_project(project_root: Path) -> dict[str, Any]:
     top_entries: list[dict[str, str]] = []
     if project_root.exists():
         for entry in sorted(project_root.iterdir(), key=lambda p: (not p.is_dir(), p.name.lower())):
-            if entry.name in ignore_dirs:
+            if entry.name in ignore_dirs or entry.name.startswith("alphadiff-report."):
                 continue
             top_entries.append({"name": entry.name, "type": "dir" if entry.is_dir() else "file"})
 
@@ -249,584 +192,330 @@ def scan_local_project(project_root: Path) -> dict[str, Any]:
             raw = p.read_text(encoding="utf-8", errors="replace")
             manifests[mf] = _extract_dependencies_from_manifest(mf, raw)
 
-    # Detect git remotes (GitHub / Gitee)
-    remotes: list[str] = []
-    try:
-        res = subprocess.run(
-            ["git", "-C", str(project_root), "remote", "-v"],
-            capture_output=True,
-            text=True,
-            timeout=3,
-            check=False,
-        )
-        if res.returncode == 0:
-            for ln in res.stdout.splitlines():
-                if "(push)" in ln:
-                    remotes.append(ln.strip())
-    except Exception:
-        pass
-
     return {
         "name": project_root.name,
         "path": str(project_root),
         "top_level_tree": top_entries[:40],
         "readme_excerpt": readme_excerpt,
         "manifests": manifests,
-        "remotes": remotes,
     }
 
 
 # ---------------------------------------------------------------------------
-# GitHub Deep X-Ray Collector
-# ---------------------------------------------------------------------------
+# Shared public-forge normalization. Only trusted forge hosts receive environment tokens.
 
-def fetch_github_target(
-    target: dict[str, Any],
-    since_date: str,
-    github_token: str = "",
-    max_commits: int = 25,
-    deep: bool = True,
-) -> dict[str, Any]:
+
+class CollectionError(Exception):
+    pass
+
+
+def _forge(target, since_date, platform, token, max_commits, deep, tracked, paginate):
     repo = target.get("repo") or infer_repo_from_url(target.get("url", ""))
-    api_base = (target.get("api_base") or "https://api.github.com").rstrip("/")
-    since_ts = _since_iso_timestamp(since_date)
-    headers = {"Accept": "application/vnd.github+json"}
-    if github_token:
-        headers["Authorization"] = f"Bearer {github_token}"
-
-    warnings: list[str] = []
-    result: dict[str, Any] = {
-        "name": target.get("name") or repo,
-        "platform": "github",
-        "repo": repo,
-        "url": target.get("url") or f"https://github.com/{repo}",
-        "category": target.get("category", "direct-competitor"),
-        "since": since_date,
-        "meta": {},
-        "readme_excerpt": "",
-        "top_level_tree": [],
-        "tech_stack": {},
-        "commits": [],
-        "noise_commits_filtered": 0,
-        "dependency_changes": [],
-        "issues": [],
-        "pulls": [],
-        "releases": [],
-        "hn_threads": [],
-        "warnings": warnings,
+    github = platform == "github"
+    origin = "https://github.com" if github else "https://gitee.com"
+    public = "https://api.github.com" if github else origin + "/api/v5"
+    api = (target.get("api_base") or public).rstrip("/")
+    url = f"{origin}/{repo}"
+    base = "/repos/" + repo
+    result = {
+        "name": target.get("name") or repo, "platform": platform, "repo": repo,
+        "url": url, "category": target.get("category", ""), "since": since_date,
+        "meta": {}, "readme_excerpt": "", "top_level_tree": [], "tech_stack": {},
+        "commits": [], "noise_commits_filtered": 0, "dependency_changes": [],
+        "issues": [], "pulls": [], "releases": [], "hn_threads": [],
+        "warnings": [], "manifests": {}, "limits": [],
     }
-    if not repo or "/" not in repo:
-        warnings.append("Invalid GitHub repo slug (expected owner/repo).")
-        return result
 
-    # 1. Repo metadata
-    meta_data, err = _http_get_json(f"{api_base}/repos/{repo}", headers)
-    if err:
-        warnings.append(f"repo meta: {err}")
-    elif isinstance(meta_data, dict):
-        result["meta"] = {
-            "description": meta_data.get("description") or "",
-            "homepage": meta_data.get("homepage") or "",
-            "stars": meta_data.get("stargazers_count", 0),
-            "forks": meta_data.get("forks_count", 0),
-            "open_issues": meta_data.get("open_issues_count", 0),
-            "default_branch": meta_data.get("default_branch", "main"),
-            "pushed_at": (meta_data.get("pushed_at") or "")[:10],
-            "language": meta_data.get("language") or "",
-            "topics": meta_data.get("topics") or [],
-            "license": (meta_data.get("license") or {}).get("spdx_id", ""),
+    def get(path, params=None, *, kind=dict, optional=False):
+        query = dict(params or {})
+        headers = {}
+        if token and api == public:
+            if github:
+                headers["Authorization"] = "Bearer " + token
+            else:
+                query["access_token"] = token
+        endpoint = api + path + ("?" + urllib.parse.urlencode(query) if query else "")
+        data, error = _http_get_json(endpoint, headers)
+        if optional and error == "HTTP 404":
+            return None
+        if error or not isinstance(data, kind):
+            raise CollectionError(f"{path}: {error or 'invalid response'}")
+        return data
+
+    def content(path):
+        file = get(base + path, optional=True)
+        if file is None:
+            return "", ""
+        raw = base64.b64decode(file["content"]).decode("utf-8", errors="replace")
+        return raw, file.get("html_url") or url
+
+    def issue(item, pull=False):
+        number = str(item["number"])
+        state = item["state"]
+        body = item.get("body") or ""
+        count = item.get("comments") or 0
+        info = {
+            "number": item["number"], "title": item["title"], "state": state,
+            "body_excerpt": _clean_excerpt(body, 4000), "body_hash": digest(body),
+            "comments": count, "upvotes": (item.get("reactions") or {}).get("+1", 0),
+            "labels": [x["name"] for x in item.get("labels") or []],
+            "created_at": item.get("created_at"), "updated_at": item.get("updated_at"),
+            "url": item.get("html_url") or f"{url}/issues/{number}", "top_comments": [],
         }
+        if deep and not pull:
+            comments = []
+            if count:
+                # Fetch the tail, not the first comments of a years-old discussion.
+                page = (count - 1) // 100 + 1
+                comments = get(base + f"/issues/{number}/comments",
+                               {"per_page": 100, "page": page}, kind=list)
+            info["top_comments"] = [
+                {"author": (c.get("user") or {}).get("login", ""),
+                 "upvotes": (c.get("reactions") or {}).get("+1", 0),
+                 "url": c.get("html_url"), "excerpt": _clean_excerpt(c.get("body") or "", 1200)}
+                for c in comments[-5:]]
+            info["comment_hash"] = digest([(c.get("id"), c.get("body")) for c in comments[-5:]])
+        return info
 
-    # 2. Deep X-Ray: README + top-level tree + actual dependency manifests
-    found_manifests: list[str] = []
-    if deep:
-        rd, r_err = _http_get_json(f"{api_base}/repos/{repo}/readme", headers)
-        if not r_err and isinstance(rd, dict) and rd.get("content"):
-            result["readme_excerpt"] = _clean_excerpt(_decode_b64_content(rd["content"], 6000), 3200)
-
-        tree_data, t_err = _http_get_json(f"{api_base}/repos/{repo}/contents", headers)
-        if not t_err and isinstance(tree_data, list):
-            for entry in tree_data[:45]:
-                ename = entry.get("name", "")
-                etype = entry.get("type", "file")
-                result["top_level_tree"].append({"name": ename, "type": etype})
-                if ename in DEPENDENCY_MANIFESTS:
-                    found_manifests.append(ename)
-
-        for mf in found_manifests[:4]:
-            mf_data, mf_err = _http_get_json(f"{api_base}/repos/{repo}/contents/{urllib.parse.quote(mf)}", headers)
-            if not mf_err and isinstance(mf_data, dict) and mf_data.get("content"):
-                raw_mf = _decode_b64_content(mf_data["content"], 16000)
-                deps = _extract_dependencies_from_manifest(mf, raw_mf)
-                if deps:
-                    result["tech_stack"][mf] = deps
-
-    # 3. Commits since cursor
-    q = urllib.parse.urlencode({"since": since_ts, "per_page": max_commits})
-    commits_data, err = _http_get_json(f"{api_base}/repos/{repo}/commits?{q}", headers)
-    if err:
-        warnings.append(f"commits: {err}")
-    elif isinstance(commits_data, list):
-        for c in commits_data:
-            commit_obj = c.get("commit") or {}
-            msg = (commit_obj.get("message") or "").splitlines()[0].strip()
-            sha = c.get("sha", "")
-            if is_noise_commit(msg):
-                result["noise_commits_filtered"] += 1
-                continue
-            result["commits"].append({
-                "sha": sha[:7],
-                "message": msg,
-                "author": (commit_obj.get("author") or {}).get("name", ""),
-                "date": ((commit_obj.get("author") or {}).get("date") or "")[:10],
-                "url": c.get("html_url") or f"https://github.com/{repo}/commit/{sha}",
-            })
-
-    # 4. Dependency manifest shift history (only for manifests that exist in the repo)
-    for manifest in (found_manifests or DEPENDENCY_MANIFESTS[:3]):
-        mq = urllib.parse.urlencode({"path": manifest, "since": since_ts, "per_page": 3})
-        m_data, m_err = _http_get_json(f"{api_base}/repos/{repo}/commits?{mq}", headers)
-        if m_err or not isinstance(m_data, list) or not m_data:
-            continue
-        for c in m_data:
-            commit_obj = c.get("commit") or {}
-            msg = (commit_obj.get("message") or "").splitlines()[0].strip()
-            sha = c.get("sha", "")
-            result["dependency_changes"].append({
-                "manifest": manifest,
-                "sha": sha[:7],
-                "message": msg,
-                "date": ((commit_obj.get("author") or {}).get("date") or "")[:10],
-                "url": c.get("html_url") or f"https://github.com/{repo}/commit/{sha}",
-            })
-
-    # 5. Top Upvoted Open Issues WITH body excerpts & top comments (Voice of Customer)
-    sq = urllib.parse.urlencode({
-        "q": f"repo:{repo} is:issue is:open",
-        "sort": "reactions-+1",
-        "order": "desc",
-        "per_page": 8,
-    })
-    search_data, s_err = _http_get_json(f"{api_base}/search/issues?{sq}", headers)
-    issues_list: list[dict[str, Any]] = []
-    if not s_err and isinstance(search_data, dict) and isinstance(search_data.get("items"), list):
-        issues_list = search_data["items"]
-    else:
-        # Fallback to repo issues endpoint
-        iq = urllib.parse.urlencode({"state": "open", "sort": "comments", "direction": "desc", "per_page": 12})
-        fallback_data, fb_err = _http_get_json(f"{api_base}/repos/{repo}/issues?{iq}", headers)
-        if fb_err:
-            warnings.append(f"issues: {fb_err}")
-        elif isinstance(fallback_data, list):
-            issues_list = [x for x in fallback_data if "pull_request" not in x]
-
-    for it in issues_list[:8]:
-        reactions = it.get("reactions") or {}
-        result["issues"].append({
-            "number": it.get("number"),
-            "title": it.get("title", ""),
-            "body_excerpt": _clean_excerpt(it.get("body") or "", 700),
-            "top_comments": [],
-            "comments": it.get("comments", 0),
-            "upvotes": reactions.get("+1", 0),
-            "labels": [lb.get("name", "") for lb in (it.get("labels") or []) if isinstance(lb, dict)],
-            "created_at": (it.get("created_at") or "")[:10],
-            "updated_at": (it.get("updated_at") or "")[:10],
-            "url": it.get("html_url", ""),
-        })
-    result["issues"].sort(key=lambda x: (x["upvotes"], x["comments"]), reverse=True)
-
-    # Fetch top 2 comments for the top 4 pain-point issues
-    if deep:
-        for top_issue in result["issues"][:4]:
-            if top_issue["comments"] <= 0:
-                continue
-            c_data, c_err = _http_get_json(
-                f"{api_base}/repos/{repo}/issues/{top_issue['number']}/comments?per_page=4",
-                headers,
-            )
-            if not c_err and isinstance(c_data, list):
-                for cm in c_data[:3]:
-                    user = (cm.get("user") or {}).get("login", "")
-                    if user.endswith("[bot]"):
-                        continue
-                    top_issue["top_comments"].append({
-                        "author": user,
-                        "upvotes": (cm.get("reactions") or {}).get("+1", 0),
-                        "excerpt": _clean_excerpt(cm.get("body") or "", 420),
-                    })
-
-    # 6. Releases with rich changelog notes
-    rel_data, err = _http_get_json(f"{api_base}/repos/{repo}/releases?per_page=6", headers)
-    if err:
-        warnings.append(f"releases: {err}")
-    elif isinstance(rel_data, list):
-        for r in rel_data:
-            pub = (r.get("published_at") or r.get("created_at") or "")[:10]
-            if since_date and pub and pub < since_date[:10]:
-                continue
-            result["releases"].append({
-                "tag": r.get("tag_name", ""),
-                "name": r.get("name") or r.get("tag_name", ""),
-                "published_at": pub,
-                "url": r.get("html_url", ""),
-                "excerpt": _clean_excerpt(r.get("body") or "", 1200),
-            })
-
-    return result
-
-
-# ---------------------------------------------------------------------------
-# Gitee Deep X-Ray Collector (OpenAPI v5)
-# ---------------------------------------------------------------------------
-
-def fetch_gitee_target(
-    target: dict[str, Any],
-    since_date: str,
-    gitee_token: str = "",
-    max_commits: int = 25,
-    deep: bool = True,
-) -> dict[str, Any]:
-    repo = target.get("repo") or infer_repo_from_url(target.get("url", ""))
-    api_base = (target.get("api_base") or "https://gitee.com/api/v5").rstrip("/")
-    since_ts = _since_iso_timestamp(since_date)
-
-    def gitee_url(path: str, params: dict[str, Any] | None = None) -> str:
-        p = dict(params or {})
-        if gitee_token:
-            p["access_token"] = gitee_token
-        qs = urllib.parse.urlencode(p)
-        return f"{api_base}{path}?{qs}" if qs else f"{api_base}{path}"
-
-    warnings: list[str] = []
-    result: dict[str, Any] = {
-        "name": target.get("name") or repo,
-        "platform": "gitee",
-        "repo": repo,
-        "url": target.get("url") or f"https://gitee.com/{repo}",
-        "category": target.get("category", "direct-competitor"),
-        "since": since_date,
-        "meta": {},
-        "readme_excerpt": "",
-        "top_level_tree": [],
-        "tech_stack": {},
-        "commits": [],
-        "noise_commits_filtered": 0,
-        "dependency_changes": [],
-        "issues": [],
-        "pulls": [],
-        "releases": [],
-        "hn_threads": [],
-        "warnings": warnings,
-    }
-    if not repo or "/" not in repo:
-        warnings.append("Invalid Gitee repo slug (expected owner/repo).")
-        return result
-
-    def gitee_get(path: str, params: dict[str, Any] | None = None) -> tuple[Any, str | None]:
-        return _http_get_json(gitee_url(path, params), prefer_direct=True)
-
-    # 1. Repo metadata
-    meta_data, err = gitee_get(f"/repos/{repo}")
-    if err:
-        warnings.append(f"gitee repo meta: {err}")
-    elif isinstance(meta_data, dict):
+    try:
+        if not re.fullmatch(r"[\w.-]+/[\w.-]+", repo):
+            raise CollectionError("Expected owner/repository")
+        meta = get(base)
+        license_info = meta.get("license") or ""
         result["meta"] = {
-            "description": meta_data.get("description") or "",
-            "homepage": meta_data.get("homepage") or "",
-            "stars": meta_data.get("stargazers_count", 0),
-            "forks": meta_data.get("forks_count", 0),
-            "open_issues": meta_data.get("open_issues_count", 0),
-            "default_branch": meta_data.get("default_branch", "master"),
-            "pushed_at": (meta_data.get("pushed_at") or "")[:10],
-            "language": meta_data.get("language") or "",
-            "topics": [],
-            "license": meta_data.get("license") or "",
+            "description": meta.get("description") or "", "stars": meta["stargazers_count"],
+            "forks": meta.get("forks_count", 0), "open_issues": meta.get("open_issues_count"),
+            "homepage": meta.get("homepage"), "language": meta.get("language"),
+            "topics": meta.get("topics") or [], "default_branch": meta.get("default_branch"),
+            "license": license_info.get("spdx_id") if isinstance(license_info, dict) else license_info,
+            "pushed_at": meta.get("pushed_at"),
         }
-
-    # 2. Deep X-Ray on Gitee: README + root directory + real dependency manifests
-    found_manifests: list[str] = []
-    if deep:
-        rd, r_err = gitee_get(f"/repos/{repo}/readme")
-        if not r_err and isinstance(rd, dict) and rd.get("content"):
-            result["readme_excerpt"] = _clean_excerpt(_decode_b64_content(rd["content"], 6000), 3200)
-
-        tree_data, t_err = gitee_get(f"/repos/{repo}/contents/")
-        if not t_err and isinstance(tree_data, list):
-            for entry in tree_data[:45]:
-                ename = entry.get("name", "")
-                etype = entry.get("type", "file")
-                result["top_level_tree"].append({"name": ename, "type": etype})
-                if ename in DEPENDENCY_MANIFESTS:
-                    found_manifests.append(ename)
-
-        for mf in found_manifests[:4]:
-            mf_data, mf_err = gitee_get(f"/repos/{repo}/contents/{urllib.parse.quote(mf)}")
-            if not mf_err and isinstance(mf_data, dict) and mf_data.get("content"):
-                raw_mf = _decode_b64_content(mf_data["content"], 16000)
-                deps = _extract_dependencies_from_manifest(mf, raw_mf)
-                if deps:
-                    result["tech_stack"][mf] = deps
-
-    # 3. Commits since cursor
-    commits_data, err = gitee_get(f"/repos/{repo}/commits", {"since": since_ts, "per_page": max_commits})
-    if err:
-        warnings.append(f"gitee commits: {err}")
-    elif isinstance(commits_data, list):
-        for c in commits_data:
-            commit_obj = c.get("commit") or {}
-            msg = (commit_obj.get("message") or "").splitlines()[0].strip()
-            sha = c.get("sha", "")
-            if is_noise_commit(msg):
-                result["noise_commits_filtered"] += 1
-                continue
-            result["commits"].append({
-                "sha": sha[:7],
-                "message": msg,
-                "author": (commit_obj.get("author") or {}).get("name", ""),
-                "date": ((commit_obj.get("author") or {}).get("date") or "")[:10],
-                "url": c.get("html_url") or f"https://gitee.com/{repo}/commit/{sha}",
-            })
-
-    # 4. Dependency manifest shifts on Gitee
-    for manifest in (found_manifests or DEPENDENCY_MANIFESTS[:3]):
-        m_data, m_err = gitee_get(f"/repos/{repo}/commits", {"path": manifest, "since": since_ts, "per_page": 3})
-        if m_err or not isinstance(m_data, list) or not m_data:
-            continue
-        for c in m_data:
-            commit_obj = c.get("commit") or {}
-            msg = (commit_obj.get("message") or "").splitlines()[0].strip()
-            sha = c.get("sha", "")
-            result["dependency_changes"].append({
-                "manifest": manifest,
-                "sha": sha[:7],
-                "message": msg,
-                "date": ((commit_obj.get("author") or {}).get("date") or "")[:10],
-                "url": c.get("html_url") or f"https://gitee.com/{repo}/commit/{sha}",
-            })
-
-    # 5. Open Issues WITH body excerpts + top comments on Gitee
-    issues_data, err = gitee_get(
-        f"/repos/{repo}/issues",
-        {"state": "open", "sort": "updated", "direction": "desc", "per_page": 10},
-    )
-    if err:
-        warnings.append(f"gitee issues: {err}")
-    elif isinstance(issues_data, list):
-        for it in issues_data:
-            result["issues"].append({
-                "number": it.get("number"),
-                "title": it.get("title", ""),
-                "body_excerpt": _clean_excerpt(it.get("body") or "", 700),
-                "top_comments": [],
-                "comments": it.get("comments", 0),
-                "upvotes": 0,
-                "labels": [lb.get("name", "") for lb in (it.get("labels") or []) if isinstance(lb, dict)],
-                "created_at": (it.get("created_at") or "")[:10],
-                "updated_at": (it.get("updated_at") or "")[:10],
-                "url": it.get("html_url", ""),
-            })
-        result["issues"].sort(key=lambda x: x["comments"], reverse=True)
-
         if deep:
-            for top_issue in result["issues"][:4]:
-                if top_issue["comments"] <= 0:
+            readme, link = content("/readme")
+            result.update(readme_excerpt=_clean_excerpt(readme, 32000),
+                          readme_url=link, readme_hash=digest(readme))
+            tree = get(base + ("/contents" if github else "/contents/"), kind=list)
+            result["top_level_tree"] = [{"name": x["name"], "type": x.get("type")} for x in tree[:60]]
+            for name in DEPENDENCY_MANIFESTS:
+                if not any(x["name"] == name for x in tree):
                     continue
-                c_data, c_err = gitee_get(f"/repos/{repo}/issues/{top_issue['number']}/comments", {"per_page": 4})
-                if not c_err and isinstance(c_data, list):
-                    for cm in c_data[:3]:
-                        top_issue["top_comments"].append({
-                            "author": (cm.get("user") or {}).get("login", ""),
-                            "upvotes": 0,
-                            "excerpt": _clean_excerpt(cm.get("body") or "", 420),
-                        })
+                raw, link = content("/contents/" + name)
+                if not link:
+                    raise CollectionError(f"Missing listed manifest {name}")
+                result["manifests"][name] = {"hash": digest(raw), "excerpt": raw[:8000], "url": link}
+                result["tech_stack"][name] = _extract_dependencies_from_manifest(name, raw)
 
-    # 6. Open Pull Requests on Gitee
-    pulls_data, err = gitee_get(
-        f"/repos/{repo}/pulls",
-        {"state": "open", "sort": "updated", "direction": "desc", "per_page": 8},
-    )
-    if err:
-        warnings.append(f"gitee pulls: {err}")
-    elif isinstance(pulls_data, list):
-        for pr in pulls_data:
-            result["pulls"].append({
-                "number": pr.get("number"),
-                "title": pr.get("title", ""),
-                "body_excerpt": _clean_excerpt(pr.get("body") or "", 500),
-                "comments": pr.get("comments", 0),
-                "upvotes": 0,
-                "labels": [lb.get("name", "") for lb in (pr.get("labels") or []) if isinstance(lb, dict)],
-                "created_at": (pr.get("created_at") or "")[:10],
-                "updated_at": (pr.get("updated_at") or "")[:10],
-                "url": pr.get("html_url", ""),
-            })
+        since = _since_iso_timestamp(since_date)
+        page_size = 100 if paginate else max_commits
+        for page in range(1, 11):
+            commits = get(base + "/commits", {"since": since, "per_page": page_size,
+                                              "page": page}, kind=list)
+            for c in commits:
+                message = c["commit"].get("message") or ""
+                if is_noise_commit(message):
+                    result["noise_commits_filtered"] += 1
+                    continue
+                author = c["commit"].get("author") or {}
+                result["commits"].append({
+                    "sha": c["sha"], "message": message.splitlines()[0].strip(),
+                    "author": author.get("name"), "date": author.get("date"),
+                    "url": c.get("html_url") or f"{url}/commit/{c['sha']}"})
+            if len(commits) < page_size:
+                break
+            if not paginate:
+                result["limits"].append(f"commit sample capped at {page_size}")
+                break
+        else:
+            raise CollectionError("commit pagination limit reached")
 
-    # 7. Releases on Gitee with full body excerpts
-    rel_data, err = gitee_get(f"/repos/{repo}/releases", {"per_page": 6, "direction": "desc"})
-    if err:
-        warnings.append(f"gitee releases: {err}")
-    elif isinstance(rel_data, list):
-        for r in rel_data:
-            pub = (r.get("created_at") or "")[:10]
-            if since_date and pub and pub < since_date[:10]:
+        if github:
+            hits = get("/search/issues", {"q": f"repo:{repo} is:issue is:open",
+                                          "sort": "reactions-+1", "order": "desc", "per_page": 8})
+            if hits.get("incomplete_results"):
+                raise CollectionError("incomplete issue search")
+            issues = hits["items"]
+            if not isinstance(issues, list):
+                raise CollectionError("Invalid issue search results")
+        else:
+            params = {"state": "open", "sort": "updated", "direction": "desc", "per_page": 8}
+            issues = get(base + "/issues", params, kind=list)
+            result["pulls"] = [issue(x, True) for x in get(base + "/pulls", params, kind=list)]
+        by_number = {str(x["number"]): x for x in issues}
+        pinned = [n.strip() for n in target.get("issues", "").split(",") if n.strip()]
+        # A thread leaving the open-issue ranking may have closed, or just lost rank.
+        for number in dict.fromkeys([*pinned, *tracked]):
+            if not re.fullmatch(r"[A-Za-z0-9]+", number):
+                raise CollectionError("Invalid issue number")
+            if number not in by_number:
+                detail = get(base + "/issues/" + number)
+                if str(detail["number"]) != number:
+                    raise CollectionError("Issue number mismatch")
+                by_number[number] = detail
+        result["issues"] = [issue(x) for x in by_number.values()]
+
+        for r in get(base + "/releases", {"per_page": 12}, kind=list):
+            if r.get("draft"):
                 continue
-            tag = r.get("tag_name", "")
+            published = r.get("published_at") or r.get("created_at") or ""
+            tag = r["tag_name"]
+            body = r.get("body") or ""
             result["releases"].append({
-                "tag": tag,
-                "name": r.get("name") or tag,
-                "published_at": pub,
-                "url": f"https://gitee.com/{repo}/releases/tag/{tag}" if tag else result["url"],
-                "excerpt": _clean_excerpt(r.get("body") or "", 1200),
-            })
-
+                "tag": tag, "name": r.get("name") or tag, "published_at": published,
+                "url": r.get("html_url") or f"{url}/releases/tag/{tag}",
+                "excerpt": _clean_excerpt(body, 6000), "body_hash": digest(body)})
+    except (CollectionError, KeyError, ValueError, TypeError, AttributeError) as exc:
+        result["warnings"].append(str(exc) if isinstance(exc, CollectionError)
+                                  else f"invalid {platform} response ({type(exc).__name__})")
     return result
 
 
-# ---------------------------------------------------------------------------
-# Hacker News (Algolia) Collector
-# ---------------------------------------------------------------------------
+def fetch_github_target(target, since_date, github_token="", max_commits=25, deep=True,
+                        tracked=(), paginate=False):
+    return _forge(target, since_date, "github", github_token, max_commits, deep, tracked, paginate)
 
-def fetch_hn_threads(query_term: str, since_date: str, limit: int = 4) -> list[dict[str, Any]]:
-    if not query_term:
-        return []
-    unix_since = _since_unix(since_date)
-    q = urllib.parse.urlencode({
-        "query": query_term,
-        "tags": "story",
-        "numericFilters": f"created_at_i>{unix_since},points>15",
-        "hitsPerPage": limit,
+
+def fetch_gitee_target(target, since_date, gitee_token="", max_commits=25, deep=True,
+                       tracked=(), paginate=False):
+    return _forge(target, since_date, "gitee", gitee_token, max_commits, deep, tracked, paginate)
+
+
+def fetch_hn_threads(query_term: str, since_date: str, limit: int = 4) -> list[dict]:
+    """Story metadata only. A transport failure must never mean zero matches."""
+    query = urllib.parse.urlencode({
+        "query": query_term, "tags": "story", "hitsPerPage": limit,
+        "numericFilters": f"created_at_i>{_since_unix(since_date)},points>15",
     })
-    data, err = _http_get_json(f"https://hn.algolia.com/api/v1/search?{q}", timeout=10)
-    if err or not isinstance(data, dict):
-        return []
-    out: list[dict[str, Any]] = []
-    for h in data.get("hits") or []:
-        oid = h.get("objectID", "")
-        out.append({
-            "title": h.get("title", ""),
-            "points": h.get("points", 0),
-            "comments": h.get("num_comments", 0),
-            "date": (h.get("created_at") or "")[:10],
-            "url": f"https://news.ycombinator.com/item?id={oid}" if oid else (h.get("url") or ""),
-        })
-    return out
+    data, err = _http_get_json(f"https://hn.algolia.com/api/v1/search?{query}", timeout=10)
+    if err or not isinstance(data, dict) or not isinstance(data.get("hits"), list):
+        raise CollectionError(err or "Invalid HN response")
+    if not all(isinstance(h, dict) and isinstance(h.get("title"), str)
+               and str(h.get("objectID", "")).isdigit() for h in data["hits"]):
+        raise CollectionError("Invalid HN story")
+    return [{"title": h["title"], "points": h.get("points", 0),
+             "comments": h.get("num_comments", 0), "date": h.get("created_at"),
+             "url": f"https://news.ycombinator.com/item?id={h['objectID']}"}
+            for h in data["hits"]]
 
 
-# ---------------------------------------------------------------------------
-# Orchestrator
-# ---------------------------------------------------------------------------
-
-def collect_project_signals(
-    project_root: Path,
-    since_override: str = "",
-    include_hn: bool = True,
-    update_cursor: bool = False,
-    deep: bool = True,
-    scan_local_only: bool = False,
-) -> dict[str, Any]:
-    local_profile = scan_local_project(project_root)
+def collect_project_signals(project_root: Path, since_override="", include_hn=True,
+                            update_cursor=False, deep=True, scan_local_only=False) -> dict:
+    local = scan_local_project(project_root)
     if scan_local_only:
-        state_dir = project_root / ".alphadiff"
-        state_dir.mkdir(parents=True, exist_ok=True)
-        (state_dir / "local_profile.json").write_text(
-            json.dumps(local_profile, indent=2, ensure_ascii=False), encoding="utf-8"
-        )
-        return {"local_project": local_profile, "targets": []}
+        atomic_write(project_root / ".alphadiff/local_profile.json",
+                     json.dumps(local, ensure_ascii=False, indent=2))
+        return {"local_project": local, "targets": []}
 
     wl = load_watchlist(project_root)
-    github_token = os.environ.get("GITHUB_TOKEN") or os.environ.get("GH_TOKEN") or _try_gh_cli_token()
-    gitee_token = os.environ.get("GITEE_TOKEN") or ""
-    default_since = since_override or wl.get("last_checked") or (dt.date.today() - dt.timedelta(days=90)).isoformat()
-
-    target_results: list[dict[str, Any]] = []
-    for target in wl.get("targets") or []:
-        platform = detect_platform(target.get("url", ""), target.get("platform", ""))
-        since_date = since_override or target.get("last_checked") or default_since
-        if platform == "gitee":
-            res = fetch_gitee_target(target, since_date=since_date, gitee_token=gitee_token, deep=deep)
-        else:
-            res = fetch_github_target(target, since_date=since_date, github_token=github_token, deep=deep)
-
-        if include_hn:
-            res["hn_threads"] = fetch_hn_threads(res["name"], since_date=since_date)
-        target_results.append(res)
-
+    if not wl["targets"]:
+        raise ValueError("Add at least one repository to watchlist.yaml")
+    previous = read_latest(project_root)
+    prior = previous.get("sources", {})
+    now = dt.datetime.now(dt.timezone.utc)
+    run_id = now.strftime("%Y%m%dT%H%M%S%fZ")
+    today = now.date().isoformat()
+    default = wl.get("last_checked") or (now.date() - dt.timedelta(days=90)).isoformat()
+    github_token = os.getenv("GITHUB_TOKEN") or os.getenv("GH_TOKEN") or _try_gh_cli_token()
+    gitee_token = os.getenv("GITEE_TOKEN", "")
     payload = {
-        "schema_version": "0.3",
-        "project": (wl.get("project") or {}).get("name") or project_root.name,
-        "fetched_at": dt.datetime.now().strftime("%Y-%m-%d %H:%M:%S"),
-        "date": today_iso(),
-        "default_since": default_since,
-        "auth_status": {
-            "github_authenticated": bool(github_token),
-            "gitee_authenticated": bool(gitee_token),
-        },
-        "local_project": local_profile,
-        "targets": target_results,
+        "schema_version": "0.4", "run_id": run_id, "previous_run": previous.get("run_id"),
+        "project": wl["project"].get("name") or project_root.name, "fetched_at": now.isoformat(),
+        "date": today, "default_since": since_override or default, "local_project": local,
+        "targets": [], "sources": {}, "summary": dict(baseline=0, new=0, changed=0,
+                                                        unchanged=0, failed=0, skipped=0),
     }
+    sources = payload["sources"]
+    for target in wl["targets"]:
+        platform = target["platform"]
+        repo = target["repo"]
+        key = f"{platform}:{repo.lower()}"
+        if not re.fullmatch(r"[\w.-]+/[\w.-]+", repo):
+            raise ValueError(f"Invalid repository name: {repo}")
+        if key in sources:
+            raise ValueError(f"Duplicate target: {key}")
+        hn_key = "hn:" + key
+        old = prior.get(key, {})
+        since = since_override or target.get("last_checked") or default
+        dt.date.fromisoformat(since)
+        # Follow recently ranked issues after they drop out. Explicit pins always win.
+        tracked = old.get("tracked", [])
+        fetch, token = ((fetch_github_target, github_token) if platform == "github"
+                        else (fetch_gitee_target, gitee_token))
+        row = fetch(target, since, token, deep=deep, tracked=tracked, paginate=update_cursor)
+        row.update(key=key, hn_key=hn_key)
+        error = "; ".join(row["warnings"])
+        sources[key] = compare(key, old, row, run_id, error=error)
+        if not error:
+            current = [str(i["number"]) for i in row["issues"]]
+            sources[key]["tracked"] = list(dict.fromkeys(current + tracked))[:24]
+        hn_old = prior.get(hn_key, {})
+        hn_start = target.get("hn_checked") or target.get("last_checked") or default
+        hn_since = since_override or hn_start
+        hn_error = ""
+        if include_hn:
+            try:
+                row["hn_threads"] = fetch_hn_threads(row["name"], hn_since)
+            except CollectionError as exc:
+                hn_error = str(exc)
+                row["warnings"].append("HN: " + hn_error)
+        row["hn_since"] = hn_since
+        sources[hn_key] = compare(hn_key, hn_old, row, run_id, hn=True, error=hn_error,
+                                  skipped=not include_hn)
+        payload["targets"].append(row)
+        if update_cursor:
+            # Pin independent dates before changing the shared default. Use the
+            # start day (inclusive) so a write during collection isn't skipped.
+            if not error:
+                target["last_checked"] = today
+            if not target.get("hn_checked") and not error:
+                target["hn_checked"] = hn_start
+            if include_hn and not hn_error:
+                target["hn_checked"] = today
 
-    state_dir = project_root / ".alphadiff"
-    state_dir.mkdir(parents=True, exist_ok=True)
-    (state_dir / f"signals_{today_compact()}.json").write_text(
-        json.dumps(payload, indent=2, ensure_ascii=False), encoding="utf-8"
-    )
-    (state_dir / "latest_signals.json").write_text(
-        json.dumps(payload, indent=2, ensure_ascii=False), encoding="utf-8"
-    )
+    summary = payload["summary"]
+    for source in sources.values():
+        if source["status"] != "ok":
+            summary[source["status"]] += 1
+        summary["unchanged"] += source["unchanged"]
+        for event in source["events"]:
+            summary[event["type"]] += 1
 
-    if update_cursor and wl.get("exists"):
-        wl["last_checked"] = today_iso()
-        for t in wl.get("targets") or []:
-            t["last_checked"] = today_iso()
+    payload["recheck"] = affected_decisions(project_root, payload)
+    persist(project_root, payload)
+    if update_cursor and any(s["status"] == "ok" for s in sources.values()):
+        if all(s["status"] == "ok" for k, s in sources.items() if not k.startswith("hn:")):
+            wl["last_checked"] = today
         save_watchlist(project_root, wl)
-
     return payload
 
 
 def main() -> int:
-    parser = argparse.ArgumentParser(description="Deep X-Ray signal collector for alphadiff (GitHub + Gitee + Local).")
-    parser.add_argument("--project", default=".", help="Path to target project directory (e.g., flagship/)")
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--project", type=Path, default=Path.cwd())
     parser.add_argument("--since", default="", help="Override start date (YYYY-MM-DD)")
-    parser.add_argument("--no-hn", action="store_true", help="Skip Hacker News Algolia lookup")
-    parser.add_argument("--shallow", action="store_true", help="Skip deep README/tree/manifest/comment extraction")
-    parser.add_argument("--scan-local-only", action="store_true", help="Only scan local project context (Phase 1 safe)")
-    parser.add_argument("--update-cursor", action="store_true", help="Advance last_checked in watchlist.yaml to today")
-    parser.add_argument("--json", action="store_true", help="Print full JSON result to stdout")
+    parser.add_argument("--no-hn", action="store_true", help="Skip Hacker News")
+    parser.add_argument("--shallow", action="store_true", help="Skip README, tree, manifests and comments")
+    parser.add_argument("--scan-local-only", action="store_true", help="Offline, no history changes")
+    parser.add_argument("--update-cursor", action="store_true", help="Advance successful sources only")
+    parser.add_argument("--json", action="store_true")
     args = parser.parse_args()
-
-    project_root = Path(args.project).resolve()
-    payload = collect_project_signals(
-        project_root=project_root,
-        since_override=args.since,
-        include_hn=not args.no_hn,
-        update_cursor=args.update_cursor,
-        deep=not args.shallow,
-        scan_local_only=args.scan_local_only,
-    )
-
+    try:
+        payload = collect_project_signals(args.project.resolve(), args.since, not args.no_hn,
+                                          args.update_cursor, not args.shallow, args.scan_local_only)
+    except (OSError, ValueError, RuntimeError) as exc:
+        parser.error(str(exc))
     if args.json:
-        print(json.dumps(payload, indent=2, ensure_ascii=False))
-        return 0
-
-    if args.scan_local_only:
-        lp = payload["local_project"]
-        print(f"[alphadiff] Local scan of {lp['name']}: {len(lp['top_level_tree'])} entries, manifests={list(lp['manifests'].keys())}")
-        return 0
-
-    print(f"[alphadiff] Deep X-Ray complete for {payload['project']} ({len(payload['targets'])} targets)")
-    for t in payload["targets"]:
-        badge = "Gitee" if t["platform"] == "gitee" else "GitHub"
-        print(
-            f"  - [{badge}] {t['repo']} (★{t['meta'].get('stars', '-')}, since {t['since']}): "
-            f"README={len(t['readme_excerpt'])}ch, stack={list(t['tech_stack'].keys())}, "
-            f"{len(t['commits'])} signal commits ({t['noise_commits_filtered']} filtered), "
-            f"{len(t['issues'])} issues (with bodies/comments), {len(t['releases'])} releases"
-        )
-        for w in t.get("warnings") or []:
-            print(f"      ! warning: {w}")
-    print(f"[alphadiff] Saved deep evidence to {project_root / '.alphadiff' / 'latest_signals.json'}")
-    return 0
+        print(json.dumps(payload, ensure_ascii=False, indent=2))
+    elif args.scan_local_only:
+        print("Scanned", payload["local_project"]["name"])
+    else:
+        print(payload["run_id"], payload["summary"])
+        for flag in payload["recheck"]:
+            print("Recheck", flag["decision"], flag["source"])
+        for key, source in payload["sources"].items():
+            print(key, source["status"], source["error"] or f"{source['observed']} observed")
+            for event in source["events"]:
+                print(f"  {event['type']:8} {event['id']}  {event['title'][:90]}")
+    return 1 if payload.get("summary", {}).get("failed") else 0
 
 
 if __name__ == "__main__":

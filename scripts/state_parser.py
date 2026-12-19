@@ -19,6 +19,11 @@ import re
 from pathlib import Path
 from typing import Any
 
+if __package__:
+    from .history import atomic_write
+else:
+    from history import atomic_write
+
 
 def today_iso() -> str:
     return dt.date.today().isoformat()
@@ -190,7 +195,7 @@ def dump_watchlist_yaml(data: dict[str, Any]) -> str:
         f"  spec: {_yaml_quote(proj.get('spec', './03_product_spec.md'))}",
         "",
         f"cadence: {_yaml_quote(data.get('cadence', 'weekly'))} # daily | weekly | biweekly | monthly",
-        f"last_checked: {_yaml_quote(data.get('last_checked', today_iso()))} # Global cursor (YYYY-MM-DD)",
+        f"last_checked: {_yaml_quote(data.get('last_checked', ''))} # Global cursor (YYYY-MM-DD)",
         "",
         "watch_focus:",
     ]
@@ -217,7 +222,10 @@ def dump_watchlist_yaml(data: dict[str, Any]) -> str:
         lines.append(f"    repo: {_yaml_quote(repo)}")
         lines.append(f"    url: {_yaml_quote(url)}")
         lines.append(f"    category: {_yaml_quote(t.get('category', 'direct-competitor'))}")
-        lines.append(f"    last_checked: {_yaml_quote(t.get('last_checked') or data.get('last_checked', today_iso()))}")
+        lines.append(f"    last_checked: {_yaml_quote(t.get('last_checked') or data.get('last_checked', ''))}")
+        for key in ("issues", "hn_checked"):
+            if t.get(key):
+                lines.append(f"    {key}: {_yaml_quote(t[key])}")
         if t.get("api_base"):
             lines.append(f"    api_base: {_yaml_quote(t['api_base'])}")
         t_focus = t.get("watch_focus") or ["commits-and-releases", "package-dependencies", "upvoted-issues"]
@@ -259,7 +267,7 @@ def load_watchlist(root: Path) -> dict[str, Any]:
 
 def save_watchlist(root: Path, data: dict[str, Any]) -> Path:
     path = root / "watchlist.yaml"
-    path.write_text(dump_watchlist_yaml(data), encoding="utf-8")
+    atomic_write(path, dump_watchlist_yaml(data))
     return path
 
 
@@ -647,8 +655,7 @@ def load_diffs(root: Path) -> list[dict[str, Any]]:
 
 def record_triage_decision(root: Path, payload: dict[str, Any]) -> dict[str, Any]:
     """Record a Copy / Counter / Ignore triage decision into .alphadiff/triage_state.json,
-    append to today's diffs/diff_YYYYMMDD.md, optionally promote into 03_product_spec.md,
-    and update watchlist.yaml last_checked if requested."""
+    append to today's diffs/diff_YYYYMMDD.md, optionally promote into 03_product_spec.md."""
     verdict = payload.get("verdict", "Ignore")
     if verdict not in ("Copy", "Counter", "Ignore"):
         raise ValueError("verdict must be Copy, Counter, or Ignore")
@@ -759,13 +766,7 @@ def record_triage_decision(root: Path, payload: dict[str, Any]) -> dict[str, Any
             meta=verdict,
         )
 
-    if payload.get("advance_cursor", False):
-        wl["last_checked"] = today_iso()
-        for t in wl.get("targets") or []:
-            if t.get("name") == target or target == "all":
-                t["last_checked"] = today_iso()
-        save_watchlist(root, wl)
-
+    # Only a successful collection may move a source cursor.
     return {
         "decision": decision,
         "diff_file": str(diff_path.relative_to(root)).replace("\\", "/"),

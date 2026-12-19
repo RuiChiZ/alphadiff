@@ -114,7 +114,8 @@ def make_handler(project_root: Path):
                         include_hn=bool(body.get("include_hn", True)),
                         update_cursor=bool(body.get("update_cursor", False)),
                     )
-                    self._send_json({"ok": True, "targets": len(signals.get("targets") or [])})
+                    self._send_json({"ok": not signals["summary"]["failed"],
+                                     "summary": signals["summary"], "targets": len(signals["targets"])})
                     return
                 if path == "/api/export-static":
                     out = build_static_ui(project_root)
