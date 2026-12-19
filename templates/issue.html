@@ -118,7 +118,7 @@ dialog button{background:#10377b;color:#fff;border:0;border-radius:5px;padding:1
  @page{size:A4;margin:16mm}
  *{print-color-adjust:exact;-webkit-print-color-adjust:exact}
  body{font-size:11pt;line-height:1.6}main,.bar,footer{width:100%}header{position:static}
- nav,.bar label,.actions,.turn,.choices,article details,dialog,.zoom span,footer a,.sources{display:none!important}
+ nav,.bar label,.actions,.turn,.choices,article details,.basis details,dialog,.zoom span,footer a,.sources{display:none!important}
  .bar{min-height:42px}.brand{font-size:18px}.hero,.application{display:block;padding:20px 0}
  h1{font-size:29pt;margin:10px 0;white-space:normal}h2{font-size:23pt}.intro,.application .intro{font-size:12pt;line-height:1.65}
  .directory{grid-template-columns:1fr;gap:4px;margin-top:10px;padding:12px 0}.directory p{display:none}
@@ -135,31 +135,40 @@ dialog button{background:#10377b;color:#fff;border:0;border-radius:5px;padding:1
  .pairs{display:block;margin-top:10px}.pairs section{padding:13px 0;margin:16px 0}.pairs p{margin:8px 0}
  footer{font-size:9pt;padding-top:10px;margin-top:15px}
 }
+.chart-row{display:grid;grid-template-columns:1fr auto;align-items:baseline;gap:5px;font-variant-numeric:tabular-nums}
+.chart-row+.chart-row{margin-top:13px}
+.chart-row strong{font-size:21px;color:#fff;line-height:1.35}
+.chart-row em{font-size:14px;font-style:normal;font-weight:450;color:#c4dcff;margin-right:10px}
+.track{grid-column:1/-1;height:11px;background:#ffffff20;border-radius:3px;overflow:hidden}
+.track i{display:block;height:100%;background:#80d6ff}.chart-row+.chart-row i{background:#70efd0}
+.proof{font-size:14px;line-height:1.65;margin-top:17px;color:var(--mute)}
+.proof a,.basis a{display:inline-block;margin-right:14px}
+.basis{grid-column:1/-1;border-top:1px solid var(--rule);font-size:14px;line-height:1.7;color:var(--mute);padding-top:14px}
+.application{row-gap:23px}
+.basis strong{color:var(--ink)}
+@media print{.chart-row strong{font-size:12pt}.basis{margin-top:14px}.proof{font-size:9pt}}
 </style>
 </head>
 <body>
 <header><div class="bar">
 <a class="brand" href="#start"><svg viewBox="0 0 36 34" fill="none" aria-hidden="true"><path d="M17 4L3 30H32L22 13" stroke="currentColor" stroke-width="4"/><path d="M18 17L12 28H24Z" fill="currentColor"/></svg>alphadiff <em>$project</em></a>
-<nav><a href="#start" aria-current="location">$top</a><a href="#stories">$directory</a><a href="#compare">$compare</a><a href="#apply">$action</a></nav>
+<nav><a href="#start" aria-current="location">$top</a><a href="#stories">$directory</a><a href="#compare">$compare</a>$app_nav</nav>
 $toggle</div></header>
 <main id="start">
 <section class="hero"><div>
 <div class="rubric">$issue <span> / &nbsp; $date</span></div>
 <h1>$headline</h1><p class="intro">$lead</p>
-<div class="actions"><a class="primary" href="#read-1">$start ↓</a><a href="#apply">$skip ↘</a></div>
+<div class="actions"><a class="primary" href="#read-1">$start ↓</a>$skip_link</div>
 </div>$cover</section>
 <section class="directory" id="stories"><div><h2>$directory · $count</h2><p>$path</p></div><div class="toc">$toc</div></section>
 $chapters
 <section id="compare" class="comparison"><div class="rubric">$interpretation</div>
 <h2>$compare</h2><div class="pairs">$comparisons</div>
-<div class="turn"><a href="#stories">↑ $directory</a><a href="#apply">$action ↓</a></div>
+<div class="turn"><a href="#stories">↑ $directory</a>$next_link</div>
 <div class="paper scope">$print_scope</div></section>
-<section class="application" id="apply"><div><div class="rubric">$action <span> / $proposal</span></div>
-<h2>$app_title</h2><p class="intro">$fit</p><h3 class="trial">$experiment</h3><p>$trial</p></div>
-$application</section>
-$method
+$last_section$method
 </main>
-<footer><span>∆ alphadiff v0.6 &nbsp; / &nbsp; $project &nbsp; / &nbsp; $date</span><a href="#start">$back ↑</a></footer>
+<footer><span>∆ alphadiff $version &nbsp; / &nbsp; $project &nbsp; / &nbsp; $date</span><a href="#start">$back ↑</a></footer>
 <dialog aria-label="$close"><form method="dialog"><button>$close ×</button></form><img alt=""></dialog>
 <script>
 const dialog = document.querySelector('dialog');
@@ -177,7 +186,7 @@ function progress() {
   const visible = anchors.filter(node => node.getBoundingClientRect().top < 140);
   const active = visible[visible.length - 1] || anchors[0];
   const last = window.scrollY + innerHeight >= document.documentElement.scrollHeight - 2;
-  const key = last ? 'apply' : active.dataset.group || active.id;
+  const key = last ? (document.getElementById('apply') ? 'apply' : 'compare') : active.dataset.group || active.id;
   for (const a of menu) {
     if (a.hash === '#' + key) a.setAttribute('aria-current','location');
     else a.removeAttribute('aria-current');

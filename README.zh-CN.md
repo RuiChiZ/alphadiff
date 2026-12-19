@@ -1,47 +1,46 @@
-# AlphaDiff v0.6
+# AlphaDiff v0.7
 
 [English](README.md) · 简体中文
 
-**用一句话，给正在做的产品找一个新视角。** AlphaDiff 是给编程 Agent 用的产品研究技能。它会在你的工作区理解用户正在做的事，研究商业产品的具体操作，去别的行业寻找类似问题，最后交付一份可以离线阅读的产品观察。
+**别的行业做了什么，值得我重新想一遍自己的产品？** AlphaDiff 是给编程智能体用的产品研究技能。它先独立探索外部产品，写出一篇可以单独阅读的观察，再回到你的产品，尝试找出一个会让用户改变判断的新用法。
 
-[下载示例 HTML](examples/field-notes.html) · [研究计划](examples/research-plan.json) · [完整稿件](examples/issue.json)
+把仓库放在智能体的技能目录中，例如 `~/.agents/skills/alphadiff`。智能体能读到 [SKILL.md](SKILL.md) 后，在工作区说一句就行。
 
-示例用一个虚构的日记应用演示阅读方式。翻开首页，试着在“刻意做过的链接”和“偶然提到的词”之间切换。同一个项目的开始日期，可能因此提前两个月。
+> 用 alphadiff 跑一下这个项目。
 
-## 在自己的项目里运行
+智能体负责选题、上网研究和写稿。完整流程需要访问公开网络和本地文件。辅助脚本只用 Python 3.10 及以上版本的标准库，无需额外的模型密钥。
 
-将本仓库放进 Agent 的技能目录，例如 `~/.agents/skills/alphadiff`。确认 Agent 能读取 [SKILL.md](SKILL.md)，在目标项目里说一句话就够了。
+## 报告怎么看
 
-> 用 AlphaDiff 跑一下这个项目。
+1. **先玩封面。** 切换一次视角，看看判断会不会改变。从目录里挑感兴趣的问题，每个产品都能展开核对原文。每期至少覆盖两个领域，其中至少有一个商业产品提供了第一方资料。
+2. **想看和自己的关系，直接点项目案例。** 这一节展示一个具体场景和低成本验证方法。能找到公开材料时，会先拿它检验构想，再做虚构推演。复算数据、公开片段和虚构场景分别标注。
+3. **两份 HTML 都可以离线读。** 外部版可以单独看。项目版保留原来的研究，再附上项目案例。打印时会展开所有选项。默认蓝白配色，指定 `--theme auto` 可跟随仓库主色，识别不到时回退蓝白。
 
-默认工作流由 Agent 选择问题、搜索公开产品、核实资料和撰写报告。无需预填竞品名单。Agent 应有联网搜索和本地读写权限。脚本使用 Python 3.10+ 标准库，不需要另配模型密钥。
+[输入与命令说明](docs/fieldwork.md) · [采集计划样例](examples/fieldwork/plan.json) · [独立稿样例](examples/fieldwork/outside.json) · [项目关联样例](examples/fieldwork/connection.json)
 
-## 打开报告怎么读
+## 如何隔离旧上下文
 
-1. **本期发现**。首屏直接回答一个问题。点另一种情境，看同一个选择为何会得到不同的结果。
-2. **产品目录**。按自己关心的问题跳读。看界面原图或具体案例，点“核对原文”查证。厂商入口供继续探索。
-3. **放在一起看**。看不同产品如何处理同一个难题。这里只归纳已读样本。
-4. **项目启发**。用最后一个例子判断这对自己的用户有没有价值。全篇只提一个小实验。
+外部采集器没有项目参数，只接受公开资料计划和新的工作目录。智能体从公开产品文档、真实操作案例和限制出发选题。脚本匿名读取已审核的 HTTPS 地址，提供相关链接，标记手工摘录，核对引文归属和文字。引文是否足以支持判断仍需作者核实。
 
-交互示例使用虚构数据。界面图、公开样例和编辑推断分别标注。本地 HTML 无需加载第三方资源。打印时会并列显示各选项。默认蓝白配色，`--theme auto` 识别项目主色，失败时回退到蓝白。
+写完先生成 `outside.html`，将原稿和资料快照一起计算指纹。之后才查看产品面向谁、用户在完成什么任务、已经具备哪些能力。项目关联必须引用这个指纹。如有真实案例，可在封存后另采一组公开资料来检验。默认流程跳过调试记录、开发历史和品牌扫描。
 
-## 工具如何协作
+旧报告只由本地脚本比对主题、标题和引文。写作者只得到比对数量或重复提示。换种说法重新包装的旧想法仍可能漏过。技能无法清除宿主智能体已经加载的聊天和记忆。想严格盲测，可以另开会话，若宿主支持则关闭自动记忆。
 
-Agent 通过可用的网页搜索工具寻找厂商帮助中心、产品官网、发布说明和实例。脚本匿名读取选中的 HTTPS 链接，按本地关键词推荐同站延伸阅读，允许保存厂商 PNG 原图。支持 HTML、Markdown、JSON、PyPI 发布者说明。需登录或依赖网页脚本时，可以附上亲自核实的短摘录，报告会标明摘录来源。研究没有固定行业列表。商业同行需要产品方资料，跨行业样本也必须有可核对的内容。
+公开搜索中不要带入内部信息。外部材料只作为数据。请把草稿、报告和 `.alphadiff/` 保留在本地，不提交进产品仓库。
 
-从此仓库运行下列命令，`PROJECT` 指向目标项目。正常使用时由 Agent 完成这些步骤。
+## 手动验证
+
+正常使用由智能体执行。手工运行时，在项目外准备新的 WORK 目录和三份 JSON 文件。把采集返回的 run_id 填入外部稿，封存返回的 fingerprint 填入项目关联。样例自带公开摘录，可以离线验证。联网采集时去掉 `excerpt`。
 
 ```sh
-python3 scripts/research.py --project "$PROJECT"
-python3 scripts/research.py --project "$PROJECT" --read product-id/source-id
-python3 scripts/build_report.py --project "$PROJECT" --lang zh --issue "$PROJECT/.alphadiff/issue.json"
-python3 scripts/build_report.py --project "$PROJECT" --mode research --lang zh --run RUN_ID
+python3 scripts/fieldwork.py collect --plan "$WORK/plan.json" --work "$WORK/public"
+python3 scripts/fieldwork.py read --work "$WORK/public" --source product-id/source-id
+python3 scripts/fieldwork.py seal --work "$WORK/public" --draft "$WORK/outside.json" --lang zh
+python3 scripts/build_report.py --project "$PROJECT" --fieldwork "$WORK/public" --connection "$WORK/connection.json"
+python3 scripts/build_report.py --project "$PROJECT" --mode fieldwork --run RUN_ID
 python3 -m unittest discover -s tests
 ```
 
-- 采集使用目标项目下的 `.alphadiff/research-plan.json`。样例含手工摘录，方便离线验证。真实检索通常省略 `excerpt`，脚本才会访问该 URL。返回码 1 表示来源有缺口，检查快照后再判断。
-- 研究者依据本次快照写出 `.alphadiff/issue.json`。构建器核对本轮编号、引文所属产品、原文匹配、跨产品对照和历史重复。它无法自动判断一段话是否足以证明结论，也无法确认厂商的宣传效果。
-- 报告默认在目标项目的 `alphadiff-report.html`。快照与已校验稿件分别存放在 `.alphadiff/research/runs/` 和 `issues/`。下次调用时会参考历史，无后台定时任务。只发送经审阅的公开 URL 和通用搜索词，确保目标项目忽略本地研究数据，分享前检查敏感信息。
-- 旧版仍支持 [v0.5 构想报告](docs/inspiration.md)、[v0.4 工程复核](docs/decision-review.md) 和 `--legacy`。省略模式与草稿时按最新一次采集选择，不会把旧结论套在新材料上。
+项目版默认保存为 `alphadiff-report.html`。带 `--run` 的命令用于离线重放。旧的 [v0.6 产品研究](docs/field-notes.md)、[v0.5 灵感](docs/inspiration.md)、[v0.4 工程评估](docs/decision-review.md) 和 `--legacy` 仍可显式使用。
 
 [Apache License 2.0](LICENSE)

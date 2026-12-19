@@ -16,6 +16,7 @@ if str(SCRIPT_DIR) not in sys.path:
 
 import discover
 import research
+import link_issue
 from issue import compile_issue
 from render_issue import render as render_issue
 from inspiration import compile_story
@@ -171,18 +172,33 @@ def load_report_payload(project_root: Path) -> dict[str, Any]:
 
 def build_report_html(project_root: Path, output_name: str = "alphadiff-report.html",
                       review_path=None, lang="en", legacy=False, run_id=None, theme="optiver",
-                      ideas_path=None, mode="auto", issue_path=None) -> Path:
+                      ideas_path=None, mode="auto", issue_path=None, fieldwork_path=None,
+                      connection=None, priors=(), sample_sources=None) -> Path:
     if theme not in ("optiver", "auto") or (legacy and theme == "auto"):
         raise ValueError("Use optiver or auto. Legacy has its own theme.")
-    if mode not in ("auto", "research", "discover", "review"):
+    if mode not in ("auto", "fieldwork", "research", "discover", "review"):
         raise ValueError("Unknown report mode")
     drafts = [key for key, file in (("review", review_path), ("discover", ideas_path),
                                    ("research", issue_path)) if file]
+    if fieldwork_path or connection or priors or sample_sources:
+        if (not fieldwork_path or not connection or legacy or drafts or run_id
+                or mode not in ("auto", "fieldwork")):
+            raise ValueError("Publish using --fieldwork DIR and --connection FILE together")
+        return link_issue.publish(project_root, fieldwork_path, connection, project_root / output_name,
+                                  theme, priors, sample_sources)
     if len(drafts) > 1 or (drafts and mode not in ("auto", drafts[0])):
         raise ValueError("Use one draft with a compatible report mode")
     if run_id and (drafts or not valid_run_id(run_id)):
         raise ValueError("--run is for replaying an archived run without a new draft")
     if not legacy:
+        if mode == "auto" and not drafts:
+            if run_id:
+                if (link_issue.folder(project_root) / "runs" / (run_id + ".json")).exists():
+                    mode = "fieldwork"
+            elif link_issue.latest_id(project_root):
+                mode = "fieldwork"
+        if mode == "fieldwork":
+            return link_issue.replay(project_root, run_id, project_root / output_name, theme)
         if drafts:
             mode = drafts[0]
         elif mode == "auto":
@@ -244,8 +260,13 @@ def main() -> int:
     parser.add_argument("--project", default=".", help="Target project directory (e.g., flagship/)")
     parser.add_argument("--out", default="alphadiff-report.html", help="Output HTML filename")
     parser.add_argument("--open", action="store_true", help="Automatically open the generated report in default browser")
-    parser.add_argument("--mode", choices=["auto", "research", "discover", "review"], default="auto",
-                        help="Default to the latest run across workflows")
+    parser.add_argument("--mode", choices=["auto", "fieldwork", "research", "discover", "review"], default="auto",
+                        help="Prefer the most recent v0.7 issue when available")
+    parser.add_argument("--fieldwork", type=Path, help="External directory containing sealed.json")
+    parser.add_argument("--connection", type=Path, help="Product-only profile and project addendum")
+    parser.add_argument("--sample-sources", type=Path, help="Optional public evidence collected after sealing")
+    parser.add_argument("--prior", type=Path, action="append", default=[],
+                        help="Extra prior HTML/JSON export for deduplication only (repeatable)")
     parser.add_argument("--issue", type=Path, help="v0.6 editorial draft for the current research run")
     parser.add_argument("--ideas", type=Path, help="Product ideas for the current discovery run")
     parser.add_argument("--review", type=Path, help="Agent or human review JSON for this run")
@@ -259,7 +280,9 @@ def main() -> int:
     project_root = Path(args.project).resolve()
     try:
         out_path = build_report_html(project_root, args.out, args.review, args.lang, args.legacy, args.run, args.theme,
-                                     ideas_path=args.ideas, mode=args.mode, issue_path=args.issue)
+                                     ideas_path=args.ideas, mode=args.mode, issue_path=args.issue,
+                                     fieldwork_path=args.fieldwork, connection=args.connection, priors=args.prior,
+                                     sample_sources=args.sample_sources)
     except (OSError, ValueError) as exc:
         parser.error(str(exc))
     print(f"[alphadiff] Built report: {out_path}")

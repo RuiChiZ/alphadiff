@@ -1,0 +1,37 @@
+{
+  "fingerprint": "REPLACE_WITH_FINGERPRINT",
+  "profile": {
+    "name": "Daybook",
+    "audience": "People who keep a diary",
+    "job": "Find a memory",
+    "capability": "Full text search",
+    "basis": "Daybook is a fictional diary with dated entries and full text search."
+  },
+  "application": {
+    "title": "Find the first hint of a project",
+    "fit": "Use the existing diary search to find dates before the first intentional link. Show the first mention per month and let the reader keep one.",
+    "trial": "Hand readers their own dated excerpts. Watch whether they save a forgotten entry or immediately return to search.",
+    "demo": {
+      "prompt": "Which March mention belongs to the project?",
+      "options": [
+        {
+          "label": "March 2",
+          "title": "A walk home",
+          "body": "That empty plot could be a garden.",
+          "outcome": "Save the line with its date beside the May plan."
+        },
+        {
+          "label": "March 9",
+          "title": "The train",
+          "body": "We left Garden City at noon.",
+          "outcome": "Dismiss this match without hiding other mentions."
+        }
+      ]
+    },
+    "from": [
+      "obsidian",
+      "datadog"
+    ],
+    "limit": "Unlike a network, a diary has no reliable signal of traffic between notes. A person must decide which earlier mentions are relevant."
+  }
+}

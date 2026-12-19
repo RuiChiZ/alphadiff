@@ -62,7 +62,7 @@ class PublicRedirect(HTTPRedirectHandler):
 def fetch(url):
     """Anonymous reads only. Never reuse forge credentials or project headers."""
     check_host(url)
-    req = Request(url, headers={"User-Agent": "AlphaDiff/0.6 (public product documentation)"})
+    req = Request(url, headers={"User-Agent": "AlphaDiff/0.7 (public product documentation)"})
     with build_opener(PublicRedirect()).open(req, timeout=15) as response:
         return response.read(MAX_BYTES + 1), response.headers.get_content_type()
 
@@ -151,10 +151,14 @@ def slug(obj):
     return key
 
 
-def prepare(plan):
+def prepare(plan, *, external=False):
     if not isinstance(plan, dict):
         raise ValueError("Expected a research plan")
-    required(plan, "name")
+    if external:
+        if set(plan) - {"terms", "products"}:
+            raise ValueError("Public plans accept only terms and products")
+    else:
+        required(plan, "name")
     terms = plan.get("terms", [])
     if not isinstance(terms, list) or len(terms) > 20 or not all(isinstance(t, str) and t.strip() for t in terms):
         raise ValueError("Use up to 20 local search terms")
@@ -164,15 +168,25 @@ def prepare(plan):
     products, sources, urls = {}, {}, set()
     for p in items:
         key = slug(p)
-        if key in products or p.get("role") not in ("peer", "cross") or not isinstance(p.get("commercial"), bool):
-            raise ValueError("Specify unique product ID, peer/cross and commercial status")
-        products[key] = {"name": required(p, "name"), "role": p["role"], "commercial": p["commercial"]}
+        if key in products or not isinstance(p.get("commercial"), bool):
+            raise ValueError("Specify unique product ID and commercial status")
+        products[key] = {"name": required(p, "name"), "commercial": p["commercial"]}
+        if external:
+            if set(p) - {"id", "name", "field", "commercial", "website", "sources"}:
+                raise ValueError("Describe external products without a target or competitor role")
+            products[key]["field"] = required(p, "field")
+        else:
+            if p.get("role") not in ("peer", "cross"):
+                raise ValueError("Specify peer/cross role")
+            products[key]["role"] = p["role"]
         if "website" in p:
             products[key]["website"] = public_url(required(p, "website"))
         if not isinstance(p.get("sources"), list) or not p["sources"]:
             raise ValueError("Each product needs sources")
         for doc in p["sources"]:
             ident = key + "/" + slug(doc)
+            if external and set(doc) - {"id", "url", "kind", "title", "excerpt"}:
+                raise ValueError("Unexpected source field")
             url = public_url(required(doc, "url"))
             if ident in sources or url in urls or doc.get("kind") not in KINDS:
                 raise ValueError(f"Duplicate or invalid source {ident}")
@@ -214,15 +228,12 @@ def load(root, run_id=None):
     return data
 
 
-def collect(root, plan, get=fetch):
-    products, sources = prepare(plan)
-    previous = latest_id(root)
-    catalog = load(root, previous)["catalog"].copy() if previous else {}
+def read_documents(sources, terms, catalog, get):
     for source in sources.values():
         url = source["url"]
         try:
             if not source.get("supplied"):
-                source.update(extract(url, source["kind"], *get(url), plan.get("terms", [])))
+                source.update(extract(url, source["kind"], *get(url), terms))
             fingerprint = digest(source.get("text") or source["png"])
             source["state"] = ("new" if url not in catalog else
                                "unchanged" if catalog[url] == fingerprint else "updated")
@@ -230,6 +241,13 @@ def collect(root, plan, get=fetch):
         except (OSError, ValueError, KeyError, TypeError, URLError) as error:
             source["error"] = ("HTTP " + str(error.code) if isinstance(error, HTTPError)
                                else type(error).__name__)
+
+
+def collect(root, plan, get=fetch):
+    products, sources = prepare(plan)
+    previous = latest_id(root)
+    catalog = load(root, previous)["catalog"].copy() if previous else {}
+    read_documents(sources, plan.get("terms", []), catalog, get)
     now = dt.datetime.now(dt.timezone.utc)
     ident = now.strftime("%Y%m%dT%H%M%S%fZ")
     snapshot = {"project": plan["name"], "schema_version": "0.6", "date": now.date().isoformat(),

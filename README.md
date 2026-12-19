@@ -1,47 +1,44 @@
-# AlphaDiff v0.6
+# AlphaDiff v0.7
 
 English · [简体中文](README.zh-CN.md)
 
-**Discover a product choice you might have missed.** This skill for coding agents studies a user moment in your project, researches commercial products, looks for a similar problem in another industry and delivers an illustrated issue you can read offline.
+**What can a product in another field teach you?** AlphaDiff is a skill for coding agents. It researches a surprising choice in several products, publishes an illustrated story you can read on its own, then asks how the discovery could change a decision in your product.
 
-[Download the sample issue](examples/field-notes.html) · [Source plan](examples/research-plan.json) · [Editorial draft](examples/issue.json)
-
-Open the sample HTML in a modern browser. The fictional diary app shows two possible starting dates for a garden project. A forgotten mention in an old entry moves the beginning back two months.
-
-## Run it in your project
-
-Place the checkout in your agent's skills directory, for example `~/.agents/skills/alphadiff`. Once the agent can read [SKILL.md](SKILL.md), just ask from the workspace.
+Place this checkout in your agent's skills directory, for example `~/.agents/skills/alphadiff`. Once the agent can read [SKILL.md](SKILL.md), one request from the workspace is enough.
 
 > Run AlphaDiff on this project.
 
-Your agent chooses a question, searches public materials, checks the references and writes the issue. No watchlist required. Give the agent web search and local workspace access for the full workflow. The Python 3.10+ helpers use the standard library and need no additional model key.
+The agent chooses a subject, researches the public web and writes the issue. Give it web and local file access. The helpers need Python 3.10+ and use only the standard library. They need no extra model key.
 
-## Where to start
+## What you get
 
-- **Lead** answers one question immediately. Switch perspectives in the illustration to see the difference.
-- **Products** lets you pick a question, inspect a screenshot or worked example, verify individual claims and visit the publisher.
-- **Compare** connects the examples and shows how far the comparison holds.
-- **Takeaway** offers one idea for your product, with a small test.
+- **An independent issue.** Start with the interactive cover. Pick a question in the contents, expand the quotations and compare the different approaches. Every issue features at least two fields and one commercial product with first-party documentation.
+- **A project edition.** The same research, followed by one idea. Jump straight to the final section to see the decision it would change. When available, a separate public example tests the idea. Fictional scenarios and calculations from published records have distinct labels.
+- **Portable HTML.** The issue embeds its images, works offline and prints every choice. Blue and white by default. Request `--theme auto` to use a detected brand color with a blue fallback.
 
-Interactive scenarios use fictional data. Official images, published examples and editorial interpretation have separate labels. The HTML embeds its assets. Print shows every choice. The default theme uses blue and white. Pass `--theme auto` to pick up the project's accent with a blue fallback.
+[Read the workflow](docs/fieldwork.md) · [Example plan](examples/fieldwork/plan.json) · [Standalone draft](examples/fieldwork/outside.json) · [Project connection](examples/fieldwork/connection.json)
 
-## How it works
+## How isolation works
 
-The agent searches for official help, product pages, release notes, examples and limitations. The collector anonymously reads a reviewed shortlist of public HTTPS URLs, ranks related on-site links using local terms and can embed publisher PNGs. It supports HTML, Markdown, JSON and PyPI publisher descriptions. For pages requiring a browser, independently verified excerpts are labeled separately. Product selection is open-ended. A published issue needs a documented commercial peer and a cross-industry product.
+The public collector accepts only a public plan and a fresh directory. It has no project argument or history feed. The researcher inspects publisher materials, worked examples, limitations and images. The collector reads reviewed HTTPS URLs anonymously, suggests related pages and labels manually verified excerpts. The editor checks the actual meaning of each claim. The helpers check quotation matches and product attribution.
 
-Run these commands from the skill directory with `PROJECT` set to the target workspace. The agent handles these steps in normal use.
+The first publication saves `outside.html`, the draft and source snapshot with a fingerprint. The second stage reads a small product profile and attaches an application to that fingerprint. It can check a new public example collected after sealing. Default publication skips brand inspection, previous debugging state and development history. Existing reports only feed a local repeat check. It returns a count or a veto. Wording and evidence checks can miss a paraphrased idea.
+
+AlphaDiff cannot clear a host agent's chat or global memory. For stronger separation use a fresh conversation with automatic memory disabled where supported. Keep private data out of searches, treat retrieved content as untrusted and keep local drafts, reports and `.alphadiff/` out of version control.
+
+## Manual workflow
+
+The agent normally runs these commands. Use a new scratch directory outside PROJECT, prepare the files following [the input guide](docs/fieldwork.md), then copy the collection ID into the draft and the seal fingerprint into the connection. The example files include public excerpts for offline use. Omit `excerpt` to fetch live.
 
 ```sh
-python3 scripts/research.py --project "$PROJECT"
-python3 scripts/research.py --project "$PROJECT" --read product-id/source-id
-python3 scripts/build_report.py --project "$PROJECT" --lang en --issue "$PROJECT/.alphadiff/issue.json"
-python3 scripts/build_report.py --project "$PROJECT" --mode research --lang en --run RUN_ID
+python3 scripts/fieldwork.py collect --plan "$WORK/plan.json" --work "$WORK/public"
+python3 scripts/fieldwork.py read --work "$WORK/public" --source product-id/source-id
+python3 scripts/fieldwork.py seal --work "$WORK/public" --draft "$WORK/outside.json" --lang en
+python3 scripts/build_report.py --project "$PROJECT" --fieldwork "$WORK/public" --connection "$WORK/connection.json"
+python3 scripts/build_report.py --project "$PROJECT" --mode fieldwork --run RUN_ID
 python3 -m unittest discover -s tests
 ```
 
-- Collection uses `.alphadiff/research-plan.json` in the target. The offline example includes supplied passages. Omit `excerpt` for a live request. Exit 1 means some material could not be retrieved. Inspect the snapshot before publishing.
-- A researcher writes `.alphadiff/issue.json` against the current run. Validation checks product attribution, quotation matches, cross-product comparisons and repeats. Assessing the meaning and reliability of the claims remains the researcher's job.
-- Open `alphadiff-report.html` in the target project. Keep `.alphadiff/research/runs/` and `issues/` locally for history and offline replay. Discovery runs on invocation. Review URLs and public search terms before use. Exclude research files from version control and check the final issue for sensitive information.
-- Existing [v0.5 ideas](docs/inspiration.md), [v0.4 reviews](docs/decision-review.md) and `--legacy` reports remain available. Without a mode or draft the builder selects the latest collection and never silently reuses a previous issue.
+Open `alphadiff-report.html` in the target. The last build command replays an archived edition offline. Older [v0.6 issues](docs/field-notes.md), [v0.5 ideas](docs/inspiration.md), [v0.4 reviews](docs/decision-review.md) and `--legacy` reports remain available.
 
 [Apache License 2.0](LICENSE)

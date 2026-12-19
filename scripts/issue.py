@@ -59,12 +59,18 @@ def exhibit(snapshot, pid, raw):
     return out
 
 
-def check_issue(snapshot, raw):
+def check_issue(snapshot, raw, *, external=False):
     if not isinstance(raw, dict) or raw.get("run_id") != snapshot["run_id"]:
         raise ValueError("Use this research run_id")
+    if external and set(raw) - {"run_id", "headline", "lead", "scope", "cover", "cases", "patterns", "topic"}:
+        raise ValueError("A public story cannot include a project or application")
     out = {"run_id": snapshot["run_id"], "headline": prose(raw, "headline", 90),
            "lead": prose(raw, "lead", 250), "scope": prose(raw, "scope", 360),
-           "cover": demo(raw.get("cover")), "cases": [], "patterns": []}
+           "cases": [], "patterns": []}
+    if external:
+        out["topic"] = prose(raw, "topic", 100)
+    out["cover"] = (None if external and isinstance(raw.get("cover"), dict) and "recount" in raw["cover"]
+                    else demo(raw.get("cover")))
     seen, roles = set(), set()
     commercial_peer = False
     for card in group(raw, "cases", 2, 5):
@@ -73,7 +79,7 @@ def check_issue(snapshot, raw):
         if not product or pid in seen:
             raise ValueError(f"Unknown or repeated product: {pid}")
         seen.add(pid)
-        roles.add(product["role"])
+        roles.add(product["field"].strip().casefold() if external else product["role"])
         facts = []
         refs = set()
         for claim in group(card, "facts", 2, 4):
@@ -83,13 +89,16 @@ def check_issue(snapshot, raw):
         docs = [snapshot["sources"][key] for key in refs]
         if product["commercial"] and not any(d["kind"] in FIRST_PARTY for d in docs):
             raise ValueError(f"Need first-party documentation for {pid}")
-        if product["commercial"] and product["role"] == "peer":
+        if product["commercial"] and (external or product["role"] == "peer"):
             commercial_peer = True
         out["cases"].append({"product": pid, "title": prose(card, "title", 98),
                              "intro": prose(card, "intro", 250), "facts": facts,
                              "exhibit": exhibit(snapshot, pid, card.get("exhibit")),
                              "insight": prose(card, "insight", 260)})
-    if not commercial_peer or "cross" not in roles:
+    if external:
+        if len(roles) < 2 or not commercial_peer:
+            raise ValueError("Research at least two different fields and one commercial product")
+    elif not commercial_peer or "cross" not in roles:
         raise ValueError("Include a documented commercial peer and a product from another field")
     for pattern in group(raw, "patterns", 1, 3):
         products = group(pattern, "products", 2, 5)
@@ -98,10 +107,16 @@ def check_issue(snapshot, raw):
             raise ValueError("Connect at least two distinct featured products")
         out["patterns"].append({"title": prose(pattern, "title", 96),
                                 "text": prose(pattern, "text", 320), "products": products})
-    app = raw.get("application")
-    out["application"] = {k: prose(app, k, size) for k, size in
-                          (("title", 110), ("fit", 300), ("trial", 260))}
-    out["application"]["demo"] = demo(app.get("demo"))
+    if external:
+        return out
+    out["application"] = application(raw.get("application"))
+    return out
+
+
+def application(app):
+    sizes = (("title", 110), ("fit", 300), ("trial", 260))
+    out = {k: prose(app, k, size) for k, size in sizes}
+    out["demo"] = demo(app.get("demo"))
     return out
 
 
