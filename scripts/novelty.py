@@ -48,6 +48,8 @@ def index_issue(data):
         for fact in case.get("facts", []):
             for ref in fact.get("evidence", []):
                 add(index, "quotes", ref.get("quote"))
+    for idea in data.get("opportunities", []):
+        add(index, "titles", idea.get("title"))
     for idea in data.get("ideas", []):
         add(index, "titles", idea.get("title"))
         for ref in idea.get("origins", []):
@@ -64,7 +66,7 @@ class OldReport(HTMLParser):
         self.chunks = []
 
     def handle_starttag(self, tag, attrs):
-        if tag in ("h1", "h2", "blockquote"):
+        if tag in ("h1", "h2", "blockquote") or (tag == "h3" and "data-title" in dict(attrs)):
             self.tag = tag
             self.chunks = []
         elif tag == "br" and self.tag == "blockquote":
@@ -86,7 +88,7 @@ def fingerprints(root, priors=()):
            for path in priors):
         raise ValueError("Use existing HTML or JSON files as historical reports")
     paths = [root / "alphadiff-report.html", *priors]
-    for directory in ("fieldwork/index", "research/issues", "discovery/stories"):
+    for directory in ("strategy/index", "fieldwork/index", "research/issues", "discovery/stories"):
         folder = base / directory
         if folder.resolve().is_relative_to(root.resolve()):
             paths.extend(folder.glob("*.json"))
@@ -103,7 +105,7 @@ def fingerprints(root, priors=()):
                 yield report.index
             else:
                 data = json.loads(path.read_text(encoding="utf-8"))
-                if path.parent == base / "fieldwork/index":
+                if path.parent in (base / "strategy/index", base / "fieldwork/index"):
                     index = {key: data[key] for key in empty()}
                     if not all(isinstance(v, list) for v in index.values()):
                         raise ValueError
@@ -113,6 +115,8 @@ def fingerprints(root, priors=()):
                     if not all(isinstance(v, str) for v in index["topics"] + index["quotes"]):
                         raise ValueError
                     yield index
+                elif "brief" in data and "run" in data:
+                    yield index_issue(data["brief"])
                 elif "packet" in data and "connection" in data:
                     yield index_issue(dict(data["packet"]["draft"], application=data["connection"]["application"],
                                            sample=data["connection"].get("sample", {})))

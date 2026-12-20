@@ -1,46 +1,30 @@
-# AlphaDiff v0.7
+# AlphaDiff v0.8
 
 [English](README.md) · 简体中文
 
-**别的行业做了什么，值得我重新想一遍自己的产品？** AlphaDiff 是给编程智能体用的产品研究技能。它先独立探索外部产品，写出一篇可以单独阅读的观察，再回到你的产品，尝试找出一个会让用户改变判断的新用法。
+**同行的开源产品里，有哪些做法值得借鉴？** AlphaDiff 是给编程智能体用的产品研究技能。智能体先了解你的用户从哪里开始、要做什么、最后拿到什么，再到 GitHub 查同类产品和相邻工具的文档与实现，给出有依据、能验证的产品构想。
 
-把仓库放在智能体的技能目录中，例如 `~/.agents/skills/alphadiff`。智能体能读到 [SKILL.md](SKILL.md) 后，在工作区说一句就行。
+把仓库放到智能体的技能目录，例如 `~/.agents/skills/alphadiff`。确认智能体能读到 [SKILL.md](SKILL.md) 后，在目标工作区说一句就行。
 
 > 用 alphadiff 跑一下这个项目。
 
-智能体负责选题、上网研究和写稿。完整流程需要访问公开网络和本地文件。辅助脚本只用 Python 3.10 及以上版本的标准库，无需额外的模型密钥。
+智能体负责理解产品、选题、阅读源码和撰写报告。需要本地文件和公开网络访问权限。辅助脚本使用 Python 3.10 及以上版本的标准库，无需额外的模型密钥。
 
 ## 报告怎么看
 
-1. **先玩封面。** 切换一次视角，看看判断会不会改变。从目录里挑感兴趣的问题，每个产品都能展开核对原文。每期至少覆盖两个领域，其中至少有一个商业产品提供了第一方资料。
-2. **想看和自己的关系，直接点项目案例。** 这一节展示一个具体场景和低成本验证方法。能找到公开材料时，会先拿它检验构想，再做虚构推演。复算数据、公开片段和虚构场景分别标注。
-3. **两份 HTML 都可以离线读。** 外部版可以单独看。项目版保留原来的研究，再附上项目案例。打印时会展开所有选项。默认蓝白配色，指定 `--theme auto` 可跟随仓库主色，识别不到时回退蓝白。
+打开项目里的 `alphadiff-report.html`。首页提供按问题排列的目录，点一个问题就能看到相应项目的做法、局限和原文。GitHub 来源链接指向具体提交。想先看能用在哪儿，直接点「产品构想」。每个构想都附带一个小实验和放弃条件。
 
-[输入与命令说明](docs/fieldwork.md) · [采集计划样例](examples/fieldwork/plan.json) · [独立稿样例](examples/fieldwork/outside.json) · [项目关联样例](examples/fieldwork/connection.json)
+「研究范围」列出这次理解的用户、任务、依据和未知项。只有 Markdown 产品说明时，报告会标明未直接核对仓库。材料有限时，初筛结果仅用于探索假设。报告可离线阅读和打印，默认蓝白配色，选用 `--theme auto` 可跟随项目主色，识别失败自动回退。
 
-## 如何隔离旧上下文
+## 研究边界
 
-外部采集器没有项目参数，只接受公开资料计划和新的工作目录。智能体从公开产品文档、真实操作案例和限制出发选题。脚本匿名读取已审核的 HTTPS 地址，提供相关链接，标记手工摘录，核对引文归属和文字。引文是否足以支持判断仍需作者核实。
+- 从当前首页、主导航、产品文档和主要操作路径理解整体，保留这次研究没覆盖的模块。GitHub 开源同行优先，商业产品可补充，不要求跨行业。
+- 搜索使用公开的通用词。每个 GitHub 案例都要引用文档和实现。脚本核对文本，智能体负责核对含义。阅读代码无法证明真实用户效果。
+- 排除旧调试记录、工单和修复对话。历史报告只在发布时本地查重，可能漏掉换了说法的重复观点。宿主智能体的记忆仍由宿主管理。
+- 保管好产品资料、临时研究目录、报告和 `.alphadiff/`，不要提交到版本库。公开搜索前检查关键词不含私有信息。
 
-写完先生成 `outside.html`，将原稿和资料快照一起计算指纹。之后才查看产品面向谁、用户在完成什么任务、已经具备哪些能力。项目关联必须引用这个指纹。如有真实案例，可在封存后另采一组公开资料来检验。默认流程跳过调试记录、开发历史和品牌扫描。
+[命令与输入格式](docs/strategy.md) · [v0.7 独立观察](docs/fieldwork-v07.md) · [v0.6 产品研究](docs/field-notes.md) · [v0.5 灵感](docs/inspiration.md) · [v0.4 评审](docs/decision-review.md)
 
-旧报告只由本地脚本比对主题、标题和引文。写作者只得到比对数量或重复提示。换种说法重新包装的旧想法仍可能漏过。技能无法清除宿主智能体已经加载的聊天和记忆。想严格盲测，可以另开会话，若宿主支持则关闭自动记忆。
+运行 `python3 -m unittest discover -s tests` 做离线验证。
 
-公开搜索中不要带入内部信息。外部材料只作为数据。请把草稿、报告和 `.alphadiff/` 保留在本地，不提交进产品仓库。
-
-## 手动验证
-
-正常使用由智能体执行。手工运行时，在项目外准备新的 WORK 目录和三份 JSON 文件。把采集返回的 run_id 填入外部稿，封存返回的 fingerprint 填入项目关联。样例自带公开摘录，可以离线验证。联网采集时去掉 `excerpt`。
-
-```sh
-python3 scripts/fieldwork.py collect --plan "$WORK/plan.json" --work "$WORK/public"
-python3 scripts/fieldwork.py read --work "$WORK/public" --source product-id/source-id
-python3 scripts/fieldwork.py seal --work "$WORK/public" --draft "$WORK/outside.json" --lang zh
-python3 scripts/build_report.py --project "$PROJECT" --fieldwork "$WORK/public" --connection "$WORK/connection.json"
-python3 scripts/build_report.py --project "$PROJECT" --mode fieldwork --run RUN_ID
-python3 -m unittest discover -s tests
-```
-
-项目版默认保存为 `alphadiff-report.html`。带 `--run` 的命令用于离线重放。旧的 [v0.6 产品研究](docs/field-notes.md)、[v0.5 灵感](docs/inspiration.md)、[v0.4 工程评估](docs/decision-review.md) 和 `--legacy` 仍可显式使用。
-
-[Apache License 2.0](LICENSE)
+[Apache 2.0 许可证](LICENSE)

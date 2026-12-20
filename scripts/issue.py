@@ -59,6 +59,20 @@ def exhibit(snapshot, pid, raw):
     return out
 
 
+def checked_facts(snapshot, pid, card):
+    product = snapshot["products"][pid]
+    facts = []
+    refs = set()
+    for claim in group(card, "facts", 2, 4):
+        citations = [evidence(snapshot, pid, e) for e in group(claim, "evidence", 1, 3)]
+        refs.update(c["source"] for c in citations)
+        facts.append({"text": prose(claim, "text", 310), "evidence": citations})
+    docs = [snapshot["sources"][key] for key in refs]
+    if product["commercial"] and not any(d["kind"] in FIRST_PARTY for d in docs):
+        raise ValueError(f"Need first-party documentation for {pid}")
+    return facts
+
+
 def check_issue(snapshot, raw, *, external=False):
     if not isinstance(raw, dict) or raw.get("run_id") != snapshot["run_id"]:
         raise ValueError("Use this research run_id")
@@ -80,15 +94,7 @@ def check_issue(snapshot, raw, *, external=False):
             raise ValueError(f"Unknown or repeated product: {pid}")
         seen.add(pid)
         roles.add(product["field"].strip().casefold() if external else product["role"])
-        facts = []
-        refs = set()
-        for claim in group(card, "facts", 2, 4):
-            citations = [evidence(snapshot, pid, e) for e in group(claim, "evidence", 1, 3)]
-            refs.update(c["source"] for c in citations)
-            facts.append({"text": prose(claim, "text", 310), "evidence": citations})
-        docs = [snapshot["sources"][key] for key in refs]
-        if product["commercial"] and not any(d["kind"] in FIRST_PARTY for d in docs):
-            raise ValueError(f"Need first-party documentation for {pid}")
+        facts = checked_facts(snapshot, pid, card)
         if product["commercial"] and (external or product["role"] == "peer"):
             commercial_peer = True
         out["cases"].append({"product": pid, "title": prose(card, "title", 98),

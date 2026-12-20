@@ -17,6 +17,7 @@ if str(SCRIPT_DIR) not in sys.path:
 import discover
 import research
 import link_issue
+import brief
 from issue import compile_issue
 from render_issue import render as render_issue
 from inspiration import compile_story
@@ -173,13 +174,18 @@ def load_report_payload(project_root: Path) -> dict[str, Any]:
 def build_report_html(project_root: Path, output_name: str = "alphadiff-report.html",
                       review_path=None, lang="en", legacy=False, run_id=None, theme="optiver",
                       ideas_path=None, mode="auto", issue_path=None, fieldwork_path=None,
-                      connection=None, priors=(), sample_sources=None) -> Path:
+                      connection=None, priors=(), sample_sources=None, strategy_path=None, brief_path=None) -> Path:
     if theme not in ("optiver", "auto") or (legacy and theme == "auto"):
         raise ValueError("Use optiver or auto. Legacy has its own theme.")
-    if mode not in ("auto", "fieldwork", "research", "discover", "review"):
+    if mode not in ("auto", "strategy", "fieldwork", "research", "discover", "review"):
         raise ValueError("Unknown report mode")
     drafts = [key for key, file in (("review", review_path), ("discover", ideas_path),
                                    ("research", issue_path)) if file]
+    if strategy_path or brief_path:
+        if (not strategy_path or not brief_path or any((legacy, drafts, run_id, fieldwork_path, connection,
+                                                       sample_sources)) or mode not in ("strategy", "auto")):
+            raise ValueError("Publish using --strategy DIR and --brief FILE together")
+        return brief.publish(project_root, strategy_path, brief_path, project_root / output_name, lang, theme, priors)
     if fieldwork_path or connection or priors or sample_sources:
         if (not fieldwork_path or not connection or legacy or drafts or run_id
                 or mode not in ("auto", "fieldwork")):
@@ -193,10 +199,16 @@ def build_report_html(project_root: Path, output_name: str = "alphadiff-report.h
     if not legacy:
         if mode == "auto" and not drafts:
             if run_id:
-                if (link_issue.folder(project_root) / "runs" / (run_id + ".json")).exists():
+                if (brief.folder(project_root) / "runs" / (run_id + ".json")).exists():
+                    mode = "strategy"
+                elif (link_issue.folder(project_root) / "runs" / (run_id + ".json")).exists():
                     mode = "fieldwork"
+            elif brief.latest_id(project_root):
+                mode = "strategy"
             elif link_issue.latest_id(project_root):
                 mode = "fieldwork"
+        if mode == "strategy":
+            return brief.replay(project_root, run_id, project_root / output_name, theme)
         if mode == "fieldwork":
             return link_issue.replay(project_root, run_id, project_root / output_name, theme)
         if drafts:
@@ -260,8 +272,10 @@ def main() -> int:
     parser.add_argument("--project", default=".", help="Target project directory (e.g., flagship/)")
     parser.add_argument("--out", default="alphadiff-report.html", help="Output HTML filename")
     parser.add_argument("--open", action="store_true", help="Automatically open the generated report in default browser")
-    parser.add_argument("--mode", choices=["auto", "fieldwork", "research", "discover", "review"], default="auto",
-                        help="Prefer the most recent v0.7 issue when available")
+    parser.add_argument("--mode", choices=["auto", "strategy", "fieldwork", "research", "discover", "review"], default="auto",
+                        help="Replay the most recent v0.8 product brief when available")
+    parser.add_argument("--strategy", type=Path, help="v0.8 directory created by strategy.py")
+    parser.add_argument("--brief", type=Path, help="Product-led brief for the current shortlist")
     parser.add_argument("--fieldwork", type=Path, help="External directory containing sealed.json")
     parser.add_argument("--connection", type=Path, help="Product-only profile and project addendum")
     parser.add_argument("--sample-sources", type=Path, help="Optional public evidence collected after sealing")
@@ -282,7 +296,8 @@ def main() -> int:
         out_path = build_report_html(project_root, args.out, args.review, args.lang, args.legacy, args.run, args.theme,
                                      ideas_path=args.ideas, mode=args.mode, issue_path=args.issue,
                                      fieldwork_path=args.fieldwork, connection=args.connection, priors=args.prior,
-                                     sample_sources=args.sample_sources)
+                                     sample_sources=args.sample_sources, strategy_path=args.strategy,
+                                     brief_path=args.brief)
     except (OSError, ValueError) as exc:
         parser.error(str(exc))
     print(f"[alphadiff] Built report: {out_path}")

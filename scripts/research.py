@@ -62,7 +62,7 @@ class PublicRedirect(HTTPRedirectHandler):
 def fetch(url):
     """Anonymous reads only. Never reuse forge credentials or project headers."""
     check_host(url)
-    req = Request(url, headers={"User-Agent": "AlphaDiff/0.7 (public product documentation)"})
+    req = Request(url, headers={"User-Agent": "AlphaDiff/0.8 (public product documentation)"})
     with build_opener(PublicRedirect()).open(req, timeout=15) as response:
         return response.read(MAX_BYTES + 1), response.headers.get_content_type()
 
