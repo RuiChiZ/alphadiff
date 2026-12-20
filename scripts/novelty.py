@@ -88,7 +88,7 @@ def fingerprints(root, priors=()):
            for path in priors):
         raise ValueError("Use existing HTML or JSON files as historical reports")
     paths = [root / "alphadiff-report.html", *priors]
-    for directory in ("strategy/index", "fieldwork/index", "research/issues", "discovery/stories"):
+    for directory in ("hitl/index", "strategy/index", "fieldwork/index", "research/issues", "discovery/stories"):
         folder = base / directory
         if folder.resolve().is_relative_to(root.resolve()):
             paths.extend(folder.glob("*.json"))
@@ -105,7 +105,7 @@ def fingerprints(root, priors=()):
                 yield report.index
             else:
                 data = json.loads(path.read_text(encoding="utf-8"))
-                if path.parent in (base / "strategy/index", base / "fieldwork/index"):
+                if path.parent in (base / "hitl/index", base / "strategy/index", base / "fieldwork/index"):
                     index = {key: data[key] for key in empty()}
                     if not all(isinstance(v, list) for v in index.values()):
                         raise ValueError

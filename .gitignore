@@ -6,3 +6,5 @@ alphadiff-report.html
 alphadiff-report.*.html
 .DS_Store
 Thumbs.db
+
+alphadiff-review-*.html

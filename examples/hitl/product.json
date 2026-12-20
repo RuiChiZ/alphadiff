@@ -1,0 +1,24 @@
+{
+  "name": "Cut Room",
+  "headline": "Where does a review end?",
+  "summary": "Clients may only need to leave a precise note. Editors need to locate the original frame later.",
+  "audience": "Editors and clients",
+  "scope": "A short overview. Final delivery and approval are unverified.",
+  "question": "Who decides the cut is ready, and where does that happen?",
+  "facts": [
+    {"id":"note","text":"Clients can leave a frame note.","quote":"add a note at the current frame","label":"Client review"},
+    {"id":"seek","text":"An editor can return to a note.","quote":"reopen the cut at a saved note","label":"Editor review"}
+  ],
+  "flows": [
+    {"id":"review","title":"Discuss one cut","who":"Editors and clients","trigger":"A draft is ready.",
+     "problem":"A message alone may not identify the right frame.","outcome":"The editor locates the scene.",
+     "reuse":"Notes remain attached to the cut.","unknown":"Do notes survive a recut?",
+     "steps":[
+       {"label":"Leave a note","detail":"Comment at the current frame.","kind":"available","refs":["note"]},
+       {"label":"Locate the frame","detail":"Reopen the clip at the note.","kind":"available","refs":["seek"]}
+     ]}
+  ],
+  "paths":[{"title":"A review","nodes":[{"label":"Client comments","flow":"review"},{"label":"Editor checks","flow":"review"}]}],
+  "positions":[{"id":"clarity","title":"Precise feedback","reason":"Both people can find the frame.",
+    "counter":"Clients may care more about sign-off.","signal":"Do editors still ask which scene?","flows":["review"]}]
+}

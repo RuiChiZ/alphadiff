@@ -64,11 +64,11 @@ def check_mix(items, profile):
         raise ValueError("Keep distant analogies optional and secondary")
 
 
-def prepare(facts, plan, candidates, api):
+def prepare(facts, plan, candidates, api, *, reviewed=False):
     if not isinstance(plan, dict) or set(plan) - {"terms", "products", "records"}:
         raise ValueError("Use products, optional public records and optional local ranking terms")
     products, selection = [], {}
-    for item in group(plan, "products", 2, 12):
+    for item in group(plan, "products", 1 if reviewed else 2, 12):
         key = research.slug(item)
         match = fields(item, role=10, why=180, capability=85)
         if match["role"] not in ("peer", "adjacent", "cross"):
@@ -89,7 +89,8 @@ def prepare(facts, plan, candidates, api):
             raise ValueError("Supplementary products must be documented commercial products")
         selection[key] = match
         products.append(p)
-    check_mix(list(selection.values()), facts)
+    if not reviewed:
+        check_mix(list(selection.values()), facts)
     if "records" in plan:
         for record in group(plan, "records", 1, 4):
             if not isinstance(record, dict) or set(record) != {"id", "name", "sources"}:

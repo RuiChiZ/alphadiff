@@ -5,9 +5,9 @@ from pathlib import Path
 import re
 
 if __package__:
-    from .inspiration import group, prose, normalized
+    from .inspiration import group, prose
 else:
-    from inspiration import group, prose, normalized
+    from inspiration import group, prose
 
 PRIVATE = re.compile(r"(?:^|[_.\-/])(?:debug|logs?|trace|tickets?|backlog|issues?|history|roadmap|"
                      r"alphadiff|changelog|incidents?|test[s]?|fixtures?|secrets?|credentials?|coverage|"
@@ -52,7 +52,7 @@ def surfaces(root):
     return sorted(found, key=lambda name: (name.count("/"), name))[:90]
 
 
-def verify_example(root, item, overview=None):
+def locate_example(root, item, overview=None):
     path = Path(overview.name) if overview else Path(prose(item, "path", 240))
     if not allowed(path) or path.suffix.lower() not in SUFFIXES:
         raise ValueError("Use current product files only")
@@ -61,10 +61,18 @@ def verify_example(root, item, overview=None):
             or not source.is_file() or source.stat().st_size > 1024 * 1024):
         raise ValueError("Expected a local product file up to 1 MiB")
     quote = fields(item, quote=220)["quote"]
-    if len(quote) < 2 or normalized(quote) not in normalized(source.read_text(encoding="utf-8")):
+    text = source.read_text(encoding="utf-8")
+    match = re.search(r"\s+".join(re.escape(word) for word in quote.split()), text)
+    if len(quote) < 2 or not match:
         raise ValueError("Product evidence does not match the current file")
-    # Only report the verified user task. Do not archive or render the path or raw excerpt.
-    return path.as_posix()
+    first = 1 + text.count("\n", 0, match.start())
+    last = first + match.group().count("\n")
+    return path.as_posix(), first, last
+
+
+def verify_example(root, item, overview=None):
+    # Do not archive or render the path or raw excerpt.
+    return locate_example(root, item, overview)[0]
 
 
 def profile(data, root=None, overview=None):

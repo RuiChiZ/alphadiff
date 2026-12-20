@@ -91,6 +91,19 @@ def example(run, raw):
     return data
 
 
+def checked_facts(run, pid, card):
+    facts = issue.checked_facts(run, pid, card)
+    if "repo" in run["selection"][pid]:
+        cited = {r["source"].split("/", 1)[1] for fact in facts for r in fact["evidence"]}
+        for fact in facts:
+            for ref in fact["evidence"]:
+                strategy.github_first.check_lines(run["sources"][ref["source"]], ref["quote"])
+        code = set(run["selection"][pid]["implementations"])
+        if not cited.intersection(code) or not cited.difference(code):
+            raise ValueError("Cite a code passage and a separate product document for each GitHub project")
+    return facts
+
+
 def validate(run, raw):
     strategy.verify(run)
     out = strategy.fields(raw, topic=100, headline=78, lead=230, scope=380)
@@ -106,15 +119,7 @@ def validate(run, raw):
         pid = case["product"]
         if pid not in match or pid in seen:
             raise ValueError("Feature distinct shortlisted products")
-        case["facts"] = issue.checked_facts(run, pid, card)
-        if "repo" in match[pid]:
-            cited = {r["source"].split("/",1)[1] for fact in case["facts"] for r in fact["evidence"]}
-            for fact in case["facts"]:
-                for ref in fact["evidence"]:
-                    strategy.github_first.check_lines(run["sources"][ref["source"]], ref["quote"])
-            code = set(match[pid]["implementations"])
-            if not cited.intersection(code) or not cited.difference(code):
-                raise ValueError("Cite a code passage and a separate product document for each GitHub project")
+        case["facts"] = checked_facts(run, pid, card)
         if "image" in card:
             key = issue.prose(card, "image", 125)
             doc = issue.document(run, pid, key)
